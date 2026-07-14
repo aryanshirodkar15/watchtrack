@@ -12,6 +12,29 @@
   --bad: #d05a4e;
 }
 
+/* Dynamic accent moods: the app shell sets data-mood from the user's
+   most-watched genre, recoloring every --bulb accent. Default is amber. */
+[data-mood="ember"] {
+  --bulb: #fd8a4b;
+  --bulb-dim: #8a4520;
+}
+[data-mood="blood"] {
+  --bulb: #e35d5d;
+  --bulb-dim: #7c2f2f;
+}
+[data-mood="neon"] {
+  --bulb: #52d0dd;
+  --bulb-dim: #23606a;
+}
+[data-mood="verdant"] {
+  --bulb: #7ed07f;
+  --bulb-dim: #3a6b3c;
+}
+[data-mood="rose"] {
+  --bulb: #ef7fa7;
+  --bulb-dim: #7c3a52;
+}
+
 body {
   background: var(--ink);
   color: var(--paper);

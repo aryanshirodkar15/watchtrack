@@ -2,6 +2,12 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth, signOut } from "@/lib/auth";
 import NavLinks from "@/components/NavLinks";
+import { db } from "@/db";
+import { libraryItems } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { getWatchedTotals } from "@/lib/progress";
+import { summarize } from "@/lib/stats";
+import { moodForGenre } from "@/lib/mood";
 
 export default async function AppLayout({
   children,
@@ -10,9 +16,25 @@ export default async function AppLayout({
 }) {
   const session = await auth();
   if (!session?.user) redirect("/login");
+  const userId = (session.user as { id: string }).id;
+
+  // Theme follows taste: the accent color is derived from the genre this
+  // user has spent the most hours watching.
+  let mood: string | null = null;
+  try {
+    const items = await db
+      .select()
+      .from(libraryItems)
+      .where(eq(libraryItems.userId, userId))
+      .all();
+    const totals = await getWatchedTotals(userId);
+    mood = moodForGenre(summarize(items, totals).topGenres[0]?.name);
+  } catch {
+    // theming is cosmetic; never block the app on it
+  }
 
   return (
-    <div className="relative z-10 min-h-screen">
+    <div className="relative z-10 min-h-screen" data-mood={mood ?? undefined}>
       <header
         className="sticky top-0 z-20 backdrop-blur"
         style={{

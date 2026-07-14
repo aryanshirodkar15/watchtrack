@@ -15,7 +15,29 @@ type Result = {
   release_date?: string;
   first_air_date?: string;
   overview: string;
+  vote_average?: number;
+  matchScore?: number;
 };
+
+const RATING_FILTERS = [
+  { label: "Any rating", min: 0 },
+  { label: "6+", min: 6 },
+  { label: "7+", min: 7 },
+  { label: "8+", min: 8 },
+];
+const ERA_FILTERS = [
+  { label: "Any era", from: 0, to: 9999 },
+  { label: "2020s", from: 2020, to: 9999 },
+  { label: "2010s", from: 2010, to: 2019 },
+  { label: "2000s", from: 2000, to: 2009 },
+  { label: "90s", from: 1990, to: 1999 },
+  { label: "Older", from: 0, to: 1989 },
+];
+const TYPE_FILTERS = [
+  { label: "All", value: "all" },
+  { label: "Films", value: "movie" },
+  { label: "Series", value: "tv" },
+];
 
 // Per-result add flow: Add button -> status choice -> (tv/watching only)
 // season picker -> confirmation with undo.
@@ -39,6 +61,17 @@ export default function SearchPage() {
   const [inLibrary, setInLibrary] = useState<Record<string, string>>({});
   const [addState, setAddState] = useState<Record<string, AddState | undefined>>({});
   const abortRef = useRef<AbortController | null>(null);
+  // Title search vs "describe the plot" search.
+  const [mode, setMode] = useState<"title" | "plot">("title");
+  const [plotText, setPlotText] = useState("");
+  const [plotResults, setPlotResults] = useState<Result[]>([]);
+  const [plotLoading, setPlotLoading] = useState(false);
+  const [plotSearched, setPlotSearched] = useState(false);
+  const [plotError, setPlotError] = useState("");
+  // Result filters (title mode).
+  const [fType, setFType] = useState("all");
+  const [fRating, setFRating] = useState(0);
+  const [fEra, setFEra] = useState(0);
 
   useEffect(() => {
     fetch("/api/library")
@@ -108,6 +141,26 @@ export default function SearchPage() {
 
   function setState(key: string, state: AddState | undefined) {
     setAddState((prev) => ({ ...prev, [key]: state }));
+  }
+
+  async function runPlotSearch() {
+    if (plotText.trim().length < 10 || plotLoading) return;
+    setPlotLoading(true);
+    setPlotError("");
+    const res = await fetch("/api/tmdb/plot-search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ description: plotText }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setPlotLoading(false);
+    setPlotSearched(true);
+    if (!res.ok) {
+      setPlotError(data.error ?? "Plot search failed.");
+      setPlotResults([]);
+      return;
+    }
+    setPlotResults(data.results ?? []);
   }
 
   async function choose(r: Result, status: (typeof STATUS_OPTIONS)[number]) {
@@ -200,43 +253,118 @@ export default function SearchPage() {
     await fetch(`/api/library/${st.id}`, { method: "DELETE" });
   }
 
+  const year = (r: Result) => Number((r.release_date ?? r.first_air_date ?? "").slice(0, 4)) || 0;
+  const filtered = results.filter(
+    (r) =>
+      (fType === "all" || r.media_type === fType) &&
+      (r.vote_average ?? 0) >= RATING_FILTERS[fRating].min &&
+      year(r) >= ERA_FILTERS[fEra].from &&
+      year(r) <= ERA_FILTERS[fEra].to
+  );
+  const shown = mode === "plot" ? plotResults : filtered;
+
   return (
     <div>
       <h1 className="display text-4xl mb-2">ADD TITLES</h1>
-      <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
-        Start typing and results appear, most popular first.
+      <p className="text-sm mb-4" style={{ color: "var(--muted)" }}>
+        {mode === "title"
+          ? "Start typing and results appear, most popular first."
+          : "Can't remember the title or the actors? Describe the plot and let the matcher guess."}
       </p>
 
-      <div className="mb-8">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search for a film or series"
-          autoFocus
-          className="field px-4"
-        />
+      <div className="flex gap-2 mb-4">
+        <button className="chip text-xs px-3 py-1.5" data-active={mode === "title"} onClick={() => setMode("title")}>
+          Title search
+        </button>
+        <button className="chip text-xs px-3 py-1.5" data-active={mode === "plot"} onClick={() => setMode("plot")}>
+          ✨ Plot search
+        </button>
       </div>
 
-      {error && (
+      {mode === "title" ? (
+        <div className="mb-4">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search for a film or series"
+            autoFocus
+            className="field px-4"
+          />
+        </div>
+      ) : (
+        <div className="mb-4 space-y-2">
+          <textarea
+            value={plotText}
+            onChange={(e) => setPlotText(e.target.value)}
+            placeholder="e.g. a man who can't form new memories tattoos clues on himself to hunt his wife's killer"
+            rows={3}
+            className="field px-4 resize-y"
+          />
+          <button onClick={runPlotSearch} disabled={plotLoading || plotText.trim().length < 10} className="btn text-sm disabled:opacity-50">
+            {plotLoading ? "Matching..." : "Find it"}
+          </button>
+        </div>
+      )}
+
+      {/* Filters for title results */}
+      {mode === "title" && searched && results.length > 0 && (
+        <div className="flex gap-x-4 gap-y-2 mb-6 flex-wrap items-center">
+          <div className="flex gap-1.5">
+            {TYPE_FILTERS.map((t) => (
+              <button key={t.value} className="chip text-[11px] px-2.5 py-1" data-active={fType === t.value} onClick={() => setFType(t.value)}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-1.5">
+            {RATING_FILTERS.map((f, i) => (
+              <button key={f.label} className="chip text-[11px] px-2.5 py-1" data-active={fRating === i} onClick={() => setFRating(i)}>
+                {i === 0 ? f.label : `★ ${f.label}`}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-1.5 flex-wrap">
+            {ERA_FILTERS.map((f, i) => (
+              <button key={f.label} className="chip text-[11px] px-2.5 py-1" data-active={fEra === i} onClick={() => setFEra(i)}>
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {(mode === "title" ? error : plotError) && (
         <p className="text-sm mb-6" style={{ color: "var(--bad)" }}>
-          {error}
+          {mode === "title" ? error : plotError}
         </p>
       )}
 
-      {loading && (
+      {(mode === "title" ? loading : plotLoading) && (
         <p className="text-sm" style={{ color: "var(--muted)" }}>
-          Searching...
+          {mode === "title" ? "Searching..." : "Reading your description and matching plots..."}
         </p>
       )}
 
-      {!loading && searched && results.length === 0 && !error && (
+      {mode === "title" && !loading && searched && results.length > 0 && filtered.length === 0 && (
+        <p className="text-sm" style={{ color: "var(--muted)" }}>
+          No results pass those filters — loosen one of them.
+        </p>
+      )}
+
+      {mode === "title" && !loading && searched && results.length === 0 && !error && (
         <p className="text-sm" style={{ color: "var(--muted)" }}>
           No matches. Try a different spelling or the original-language title.
         </p>
       )}
 
+      {mode === "plot" && !plotLoading && plotSearched && plotResults.length === 0 && !plotError && (
+        <p className="text-sm" style={{ color: "var(--muted)" }}>
+          Nothing scored high enough. Add more specific plot details — objects, places, twists.
+        </p>
+      )}
+
       <div className="space-y-3">
-        {results.map((r) => {
+        {shown.map((r) => {
           const key = `${r.media_type}-${r.id}`;
           const year = (r.release_date ?? r.first_air_date ?? "").slice(0, 4);
           const st = addState[key];
@@ -271,12 +399,25 @@ export default function SearchPage() {
                       {year}
                     </span>
                   )}
+                  {r.vote_average ? (
+                    <span className="mono text-xs" style={{ color: "var(--muted)" }}>
+                      ★ {r.vote_average.toFixed(1)}
+                    </span>
+                  ) : null}
                   <span
                     className="mono text-[10px] uppercase tracking-wider px-1.5 py-0.5"
                     style={{ background: "var(--bulb-dim)", color: "var(--paper)" }}
                   >
                     {r.media_type === "tv" ? "Series" : "Film"}
                   </span>
+                  {r.matchScore !== undefined && (
+                    <span
+                      className="mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 font-semibold"
+                      style={{ background: "var(--bulb)", color: "var(--ink)" }}
+                    >
+                      {r.matchScore}% match
+                    </span>
+                  )}
                 </div>
 
                 <p className="text-xs mt-1 line-clamp-2" style={{ color: "var(--muted)" }}>
@@ -361,7 +502,7 @@ export default function SearchPage() {
       {/* Until a search happens, show the swipe deck so adding can
           continue without typing anything. Offset past the dashboard's
           batch so the two decks never show the same titles. */}
-      {!searched && !loading && (
+      {mode === "title" && !searched && !loading && (
         <div className="mt-4">
           <Recommendations limit={20} start={12} />
         </div>

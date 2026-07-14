@@ -108,6 +108,33 @@ export async function getCandidates(tmdbId: number, mediaType: "movie" | "tv") {
   return { recs, similar };
 }
 
+// Top keyword ids for a plot term, e.g. "amnesia" -> TMDB keyword ids.
+// Keywords are TMDB's plot tags, which is what makes plot search work.
+export async function searchKeywordIds(term: string): Promise<number[]> {
+  const res = await fetch(
+    `${BASE_URL}/search/keyword?${apiKeyParam()}&query=${encodeURIComponent(term)}`
+  );
+  if (!res.ok) throw new Error(`TMDB keyword search failed: ${res.status}`);
+  const data = await res.json();
+  return ((data.results ?? []) as { id: number }[]).slice(0, 2).map((r) => r.id);
+}
+
+// Popular titles tagged with any of the given keywords.
+export async function discoverByKeywords(
+  type: "movie" | "tv",
+  keywordIds: number[]
+): Promise<TmdbSearchResult[]> {
+  const res = await fetch(
+    `${BASE_URL}/discover/${type}?${apiKeyParam()}&with_keywords=${keywordIds.join("|")}&sort_by=popularity.desc&include_adult=false`
+  );
+  if (!res.ok) throw new Error(`TMDB discover failed: ${res.status}`);
+  const data = await res.json();
+  return ((data.results ?? []) as TmdbSearchResult[]).map((r) => ({
+    ...r,
+    media_type: type,
+  }));
+}
+
 // This week's trending films and series, for backfilling thin libraries.
 export async function getTrending(): Promise<TmdbSearchResult[]> {
   const results = await fetchResults(`${BASE_URL}/trending/all/week?${apiKeyParam()}`);

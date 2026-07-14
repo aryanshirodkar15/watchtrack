@@ -89,7 +89,10 @@ export default async function DashboardPage() {
       {/* Genre breakdown */}
       {s.topGenres.length > 0 && (
         <section data-reveal>
-          <h2 className="display text-2xl mb-5">WHERE THE HOURS WENT</h2>
+          <h2 className="display text-2xl mb-1">WHERE THE HOURS WENT</h2>
+          <p className="mono text-[10px] uppercase tracking-wider mb-5" style={{ color: "var(--bulb)" }}>
+            Your accent color follows your top genre
+          </p>
           <div className="space-y-3">
             {s.topGenres.map((g) => (
               <div key={g.name} className="flex items-center gap-4">
