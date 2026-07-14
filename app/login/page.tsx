@@ -31,7 +31,11 @@ export default function LoginPage() {
 
   return (
     <main className="relative z-10 min-h-screen flex items-center justify-center px-6">
-      <div className="w-full max-w-sm">
+      <div
+        data-reveal
+        className="frame w-full max-w-sm p-8"
+        style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
+      >
         <Link href="/" className="display text-3xl tracking-wide block mb-1">
           WATCH<span style={{ color: "var(--bulb)" }}>TRACK</span>
         </Link>
@@ -49,8 +53,8 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSignIn()}
-              className="w-full px-3 py-2.5 rounded-md text-sm"
-              style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
+              className="field"
+              style={{ background: "var(--ink)" }}
             />
           </div>
 
@@ -63,8 +67,8 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSignIn()}
-              className="w-full px-3 py-2.5 rounded-md text-sm"
-              style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
+              className="field"
+              style={{ background: "var(--ink)" }}
             />
           </div>
 
@@ -77,8 +81,7 @@ export default function LoginPage() {
           <button
             onClick={handleSignIn}
             disabled={pending}
-            className="w-full py-2.5 rounded-md font-semibold text-sm transition-opacity disabled:opacity-50"
-            style={{ background: "var(--bulb)", color: "var(--ink)" }}
+            className="btn w-full py-2.5"
           >
             {pending ? "Signing in..." : "Sign in"}
           </button>

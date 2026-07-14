@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth, signOut } from "@/lib/auth";
+import NavLinks from "@/components/NavLinks";
 
 export default async function AppLayout({
   children,
@@ -19,32 +20,28 @@ export default async function AppLayout({
           borderBottom: "1px solid var(--ink-line)",
         }}
       >
-        <div className="max-w-5xl mx-auto px-6 h-14 flex items-center gap-8">
-          <Link href="/dashboard" className="display text-xl tracking-wide">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-3 sm:gap-8">
+          <Link href="/dashboard" className="display text-lg sm:text-xl tracking-wide shrink-0">
             WATCH<span style={{ color: "var(--bulb)" }}>TRACK</span>
           </Link>
 
-          <nav className="flex items-center gap-6 text-sm">
-            <Link href="/dashboard" className="hover:opacity-70">Dashboard</Link>
-            <Link href="/library" className="hover:opacity-70">Library</Link>
-            <Link href="/search" className="hover:opacity-70">Add titles</Link>
-          </nav>
+          <NavLinks />
 
           <form
-            className="ml-auto"
+            className="ml-auto shrink-0"
             action={async () => {
               "use server";
               await signOut({ redirectTo: "/login" });
             }}
           >
-            <button className="text-sm hover:opacity-70" style={{ color: "var(--muted)" }}>
+            <button className="text-xs sm:text-sm hover:opacity-70" style={{ color: "var(--muted)" }}>
               Sign out
             </button>
           </form>
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-6 py-10">{children}</main>
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10">{children}</main>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SessionProvider } from "next-auth/react";
+import RevealObserver from "@/components/RevealObserver";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,6 +22,9 @@ export default function RootLayout({
         />
       </head>
       <body className="grain">
+        <div aria-hidden className="bg-grid" />
+        <div aria-hidden className="bg-glow" />
+        <RevealObserver />
         <SessionProvider>{children}</SessionProvider>
       </body>
     </html>

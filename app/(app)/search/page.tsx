@@ -79,14 +79,9 @@ export default function SearchPage() {
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && runSearch()}
           placeholder="Search for a film or series"
-          className="flex-1 px-4 py-2.5 rounded-md text-sm"
-          style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
+          className="field flex-1 px-4"
         />
-        <button
-          onClick={runSearch}
-          className="px-5 rounded-md font-semibold text-sm"
-          style={{ background: "var(--bulb)", color: "var(--ink)" }}
-        >
+        <button onClick={runSearch} className="btn px-5 py-0">
           Search
         </button>
       </div>
@@ -116,14 +111,10 @@ export default function SearchPage() {
           const status = added[key];
 
           return (
-            <div
-              key={key}
-              className="flex gap-4 p-3 rounded-lg"
-              style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
-            >
+            <div key={key} data-reveal className="panel flex gap-4 p-3">
               <div
-                className="w-16 shrink-0 aspect-[2/3] rounded overflow-hidden"
-                style={{ background: "var(--ink)" }}
+                className="w-16 shrink-0 aspect-[2/3] overflow-hidden"
+                style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
               >
                 {r.poster_path && (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -144,7 +135,7 @@ export default function SearchPage() {
                     </span>
                   )}
                   <span
-                    className="mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded"
+                    className="mono text-[10px] uppercase tracking-wider px-1.5 py-0.5"
                     style={{ background: "var(--bulb-dim)", color: "var(--paper)" }}
                   >
                     {r.media_type === "tv" ? "Series" : "Film"}
@@ -166,8 +157,7 @@ export default function SearchPage() {
                       <button
                         key={s}
                         onClick={() => add(r, s)}
-                        className="text-xs px-2.5 py-1 rounded capitalize"
-                        style={{ border: "1px solid var(--ink-line)", color: "var(--muted)" }}
+                        className="chip text-xs px-2.5 py-1 capitalize"
                       >
                         {s}
                       </button>

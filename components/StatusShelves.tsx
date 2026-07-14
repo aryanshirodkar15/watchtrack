@@ -31,7 +31,7 @@ export default function StatusShelves({ items }: { items: ShelfItem[] }) {
   return (
     <section className="space-y-10">
       {shelves.map((shelf) => (
-        <div key={shelf.status}>
+        <div key={shelf.status} data-reveal>
           <div className="flex items-baseline justify-between mb-4">
             <h2 className="display text-2xl">
               {shelf.label}{" "}
@@ -53,8 +53,7 @@ export default function StatusShelves({ items }: { items: ShelfItem[] }) {
                 key={item.id}
                 href={`/library?filter=${shelf.status}`}
                 title={item.title}
-                className="w-24 shrink-0 aspect-[2/3] rounded overflow-hidden"
-                style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
+                className="poster w-24 shrink-0 aspect-[2/3]"
               >
                 {item.posterPath ? (
                   // eslint-disable-next-line @next/next/no-img-element

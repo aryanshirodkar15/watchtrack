@@ -89,12 +89,8 @@ export default function LibraryPage() {
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className="text-xs px-3 py-1.5 rounded-full capitalize"
-            style={
-              filter === f
-                ? { background: "var(--bulb)", color: "var(--ink)", fontWeight: 600 }
-                : { border: "1px solid var(--ink-line)", color: "var(--muted)" }
-            }
+            className="chip text-xs px-3 py-1.5 capitalize"
+            data-active={filter === f}
           >
             {f}
           </button>
@@ -113,15 +109,16 @@ export default function LibraryPage() {
       )}
 
       <div className="space-y-3">
-        {shown.map((item) => (
+        {shown.map((item, idx) => (
           <div
             key={item.id}
-            className="flex gap-4 p-3 rounded-lg"
-            style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
+            data-reveal
+            className="panel flex gap-4 p-3"
+            style={{ transitionDelay: `${Math.min(idx, 8) * 45}ms` }}
           >
             <div
-              className="w-16 shrink-0 aspect-[2/3] rounded overflow-hidden"
-              style={{ background: "var(--ink)" }}
+              className="w-16 shrink-0 aspect-[2/3] overflow-hidden"
+              style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
             >
               {item.posterPath && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -144,7 +141,7 @@ export default function LibraryPage() {
                 <select
                   value={item.status}
                   onChange={(e) => patch(item.id, { status: e.target.value })}
-                  className="text-xs px-2 py-1 rounded capitalize"
+                  className="text-xs px-2 py-1 capitalize"
                   style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
                 >
                   {["watchlist", "watching", "completed", "dropped"].map((s) => (
@@ -157,8 +154,7 @@ export default function LibraryPage() {
                     onClick={() =>
                       setExpanded((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
                     }
-                    className="flex items-center gap-1.5 text-xs px-2 py-1 rounded"
-                    style={{ border: "1px solid var(--ink-line)" }}
+                    className="chip flex items-center gap-1.5 text-xs px-2 py-1"
                     aria-expanded={!!expanded[item.id]}
                   >
                     <span className="mono tabular-nums">
@@ -178,7 +174,7 @@ export default function LibraryPage() {
                       rating: e.target.value ? Number(e.target.value) : null,
                     })
                   }
-                  className="text-xs px-2 py-1 rounded"
+                  className="text-xs px-2 py-1"
                   style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
                 >
                   <option value="">Rate</option>

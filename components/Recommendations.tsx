@@ -64,7 +64,7 @@ export default function Recommendations() {
   }
 
   return (
-    <section>
+    <section data-reveal>
       <h2 className="display text-2xl mb-1">WATCH NEXT</h2>
       <p className="text-sm mb-5" style={{ color: "var(--muted)" }}>
         Built from the titles you rated highest.
@@ -73,10 +73,7 @@ export default function Recommendations() {
       <div className="flex gap-4 overflow-x-auto pb-3 -mx-6 px-6">
         {recs.map((rec) => (
           <div key={`${rec.media_type}-${rec.id}`} className="w-36 shrink-0">
-            <div
-              className="aspect-[2/3] rounded-md overflow-hidden mb-2"
-              style={{ background: "var(--ink-raised)" }}
-            >
+            <div className="poster aspect-[2/3] mb-2">
               {rec.poster_path && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -92,8 +89,7 @@ export default function Recommendations() {
             <button
               onClick={() => addToWatchlist(rec)}
               disabled={added.has(rec.id)}
-              className="w-full text-xs py-1.5 rounded disabled:opacity-50"
-              style={{ border: "1px solid var(--ink-line)", color: "var(--muted)" }}
+              className="chip w-full text-xs py-1.5 disabled:opacity-50"
             >
               {added.has(rec.id) ? "On watchlist" : "Add to watchlist"}
             </button>

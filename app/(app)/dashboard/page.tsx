@@ -7,6 +7,7 @@ import { summarize, formatHours, minutesWatched } from "@/lib/stats";
 import { getWatchedTotals } from "@/lib/progress";
 import Recommendations from "@/components/Recommendations";
 import StatusShelves from "@/components/StatusShelves";
+import CountUp from "@/components/CountUp";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -24,16 +25,12 @@ export default async function DashboardPage() {
 
   if (items.length === 0) {
     return (
-      <div className="py-20 text-center">
+      <div data-reveal className="py-20 text-center">
         <h1 className="display text-5xl mb-3">NOTHING LOGGED YET</h1>
         <p className="mb-8" style={{ color: "var(--muted)" }}>
           Add the first film or series you have finished. The hours start counting from there.
         </p>
-        <Link
-          href="/search"
-          className="inline-block px-5 py-2.5 rounded-md font-semibold text-sm"
-          style={{ background: "var(--bulb)", color: "var(--ink)" }}
-        >
+        <Link href="/search" className="btn">
           Add your first title
         </Link>
       </div>
@@ -43,7 +40,7 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-14">
       {/* Signature: the runtime ticker. */}
-      <section>
+      <section data-reveal>
         <p className="mono text-xs uppercase tracking-[0.3em] mb-4" style={{ color: "var(--bulb)" }}>
           Total time on screen
         </p>
@@ -52,7 +49,7 @@ export default async function DashboardPage() {
             className="mono font-semibold tabular-nums leading-none"
             style={{ fontSize: "clamp(3.5rem, 12vw, 7rem)" }}
           >
-            {s.totalHours.toLocaleString()}
+            <CountUp value={s.totalHours} />
           </span>
           <span className="display text-3xl" style={{ color: "var(--muted)" }}>
             HOURS
@@ -66,7 +63,11 @@ export default async function DashboardPage() {
       </section>
 
       {/* Counters */}
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-px" style={{ background: "var(--ink-line)" }}>
+      <section
+        data-reveal
+        className="grid grid-cols-2 md:grid-cols-4 gap-px border"
+        style={{ background: "var(--ink-line)", borderColor: "var(--ink-line)" }}
+      >
         {[
           { label: "Completed", value: s.completedCount },
           { label: "Watching", value: s.watchingCount },
@@ -87,15 +88,15 @@ export default async function DashboardPage() {
 
       {/* Genre breakdown */}
       {s.topGenres.length > 0 && (
-        <section>
+        <section data-reveal>
           <h2 className="display text-2xl mb-5">WHERE THE HOURS WENT</h2>
           <div className="space-y-3">
             {s.topGenres.map((g) => (
               <div key={g.name} className="flex items-center gap-4">
                 <span className="w-32 shrink-0 text-sm truncate">{g.name}</span>
-                <div className="flex-1 h-2.5 rounded-full overflow-hidden" style={{ background: "var(--ink-raised)" }}>
+                <div className="flex-1 h-2.5 overflow-hidden" style={{ background: "var(--ink-raised)" }}>
                   <div
-                    className="h-full rounded-full"
+                    className="h-full growbar"
                     style={{
                       width: `${(g.minutes / maxGenre) * 100}%`,
                       background: "var(--bulb)",
@@ -112,10 +113,7 @@ export default async function DashboardPage() {
       )}
 
       {s.longest && (
-        <section
-          className="p-5 rounded-lg"
-          style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
-        >
+        <section data-reveal className="frame p-5 panel">
           <p className="text-xs uppercase tracking-widest mb-1" style={{ color: "var(--muted)" }}>
             Biggest time sink
           </p>
