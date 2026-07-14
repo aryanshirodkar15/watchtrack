@@ -16,8 +16,31 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const allowed: Record<string, unknown> = {};
   // episodesWatched is intentionally not writable here anymore: it's derived
   // from watched_episodes and kept in sync by the episode/season routes.
-  for (const key of ["status", "rating", "totalEpisodes"]) {
-    if (key in body) allowed[key] = body[key];
+  if ("status" in body) {
+    if (!["watchlist", "watching", "completed", "dropped"].includes(body.status)) {
+      return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+    }
+    allowed.status = body.status;
+  }
+  if ("rating" in body) {
+    const r = body.rating;
+    if (r !== null && (typeof r !== "number" || r < 0 || r > 10)) {
+      return NextResponse.json({ error: "Rating must be 0-10 or null" }, { status: 400 });
+    }
+    allowed.rating = r;
+  }
+  if ("totalEpisodes" in body) {
+    const t = body.totalEpisodes;
+    if (t !== null && (!Number.isInteger(t) || t < 0 || t > 100000)) {
+      return NextResponse.json({ error: "Invalid totalEpisodes" }, { status: 400 });
+    }
+    allowed.totalEpisodes = t;
+  }
+  if (
+    "seasonsWatched" in body &&
+    (!Number.isInteger(body.seasonsWatched) || body.seasonsWatched < 0 || body.seasonsWatched > 200)
+  ) {
+    return NextResponse.json({ error: "Invalid seasonsWatched" }, { status: 400 });
   }
   allowed.updatedAt = new Date().toISOString();
 

@@ -58,6 +58,14 @@ export const watchedEpisodes = sqliteTable(
   (t) => [primaryKey({ columns: [t.libraryItemId, t.seasonNumber, t.episodeNumber] })]
 );
 
+// Rate-limit counters for the auth endpoints, keyed by scope:ip. Stored in
+// the database so limits hold across serverless instances.
+export const authAttempts = sqliteTable("auth_attempts", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull().default(0),
+  resetAt: integer("reset_at").notNull(),
+});
+
 // One row per friend request: requester asked, addressee accepts (status
 // flips to 'accepted') or declines (row is deleted).
 export const friendships = sqliteTable(

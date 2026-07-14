@@ -8,6 +8,8 @@ import { getDetails } from "@/lib/tmdb";
 import { setSeasonsWatched } from "@/lib/watched";
 import { syncProgress } from "@/lib/progress";
 
+const VALID_STATUSES = new Set(["watchlist", "watching", "completed", "dropped"]);
+
 export async function GET() {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -38,8 +40,17 @@ export async function POST(req: Request) {
     seasonsWatched?: number;
   };
 
-  if (!tmdbId || !mediaType) {
+  if (!Number.isInteger(tmdbId) || tmdbId <= 0 || (mediaType !== "movie" && mediaType !== "tv")) {
     return NextResponse.json({ error: "Missing tmdbId or mediaType" }, { status: 400 });
+  }
+  if (status !== undefined && !VALID_STATUSES.has(status)) {
+    return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+  }
+  if (
+    seasonsWatched !== undefined &&
+    (!Number.isInteger(seasonsWatched) || seasonsWatched < 0 || seasonsWatched > 200)
+  ) {
+    return NextResponse.json({ error: "Invalid seasonsWatched" }, { status: 400 });
   }
 
   // Prevent duplicates: one library row per (user, tmdbId, mediaType).

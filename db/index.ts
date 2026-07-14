@@ -62,6 +62,11 @@ CREATE TABLE IF NOT EXISTS watched_episodes (
   watched_at TEXT DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (library_item_id, season_number, episode_number)
 );
+CREATE TABLE IF NOT EXISTS auth_attempts (
+  key TEXT PRIMARY KEY,
+  count INTEGER NOT NULL DEFAULT 0,
+  reset_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS friendships (
   requester_id TEXT NOT NULL REFERENCES users(id),
   addressee_id TEXT NOT NULL REFERENCES users(id),

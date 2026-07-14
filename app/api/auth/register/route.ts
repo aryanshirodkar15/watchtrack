@@ -5,21 +5,38 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { normalizeUsername, usernameError } from "@/lib/username";
+import { clientIp, isRateLimited, recordAttempt } from "@/lib/ratelimit";
 
 export async function POST(req: Request) {
+  // Throttle signups per network: stops bots and bulk account creation.
+  const ip = clientIp(req);
+  if (await isRateLimited(`register:${ip}`, 5)) {
+    return NextResponse.json(
+      { error: "Too many signups from this network. Try again in an hour." },
+      { status: 429 }
+    );
+  }
+  await recordAttempt(`register:${ip}`, 60 * 60 * 1000);
+
   const { name, email, username, password } = await req.json();
 
   if (!name || !email || !username || !password) {
     return NextResponse.json({ error: "Missing fields." }, { status: 400 });
   }
-  if (password.length < 8) {
+  if (typeof password !== "string" || password.length < 8 || password.length > 128) {
     return NextResponse.json(
-      { error: "Password must be at least 8 characters." },
+      { error: "Password must be 8-128 characters." },
       { status: 400 }
     );
   }
+  if (String(name).trim().length === 0 || String(name).length > 60) {
+    return NextResponse.json({ error: "Name must be 1-60 characters." }, { status: 400 });
+  }
 
   const normalizedEmail = String(email).toLowerCase().trim();
+  if (normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizedEmail)) {
+    return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
+  }
   const normalizedUsername = normalizeUsername(String(username));
   const usernameProblem = usernameError(normalizedUsername);
   if (usernameProblem) {
