@@ -26,12 +26,18 @@ type RankedResult = TmdbSearchResult & {
 // 3. Ranking: seed score + genre affinity (how much of the user's watch
 //    history shares the candidate's genres) + a popularity-damped TMDB
 //    rating so obscure 10.0s don't outrank well-loved 8.5s.
-// 4. Fill: if the library is too thin to produce a full shelf, top up with
-//    this week's trending titles so the shelf is never empty.
-export async function GET() {
+// 4. Fill: if the pool is too thin for a few refreshes, top up with this
+//    week's trending titles so the shelf is never empty.
+// 5. Paging: ?offset=&limit= return a wrap-around window over the ranked
+//    pool, so refresh buttons and different pages can rotate through it.
+export async function GET(req: Request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const userId = (session.user as { id: string }).id;
+
+  const url = new URL(req.url);
+  const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 12, 1), 30);
+  const offset = Math.max(Number(url.searchParams.get("offset")) || 0, 0);
 
   const items = await db
     .select()
@@ -129,14 +135,14 @@ export async function GET() {
       return { item: c.item, final: c.score + genreBoost * 0.9 + quality * 0.5 };
     })
     .sort((a, b) => b.final - a.final)
-    .slice(0, 30)
+    .slice(0, 100)
     .map((c) => c.item);
 
   const results: RankedResult[] = ranked;
 
-  // Thin library (or brand new user): top up with trending so the shelf
-  // is always worth scrolling.
-  if (results.length < 12) {
+  // Thin pool (or brand new user): top up with trending so the shelf is
+  // never empty and refreshes have somewhere to rotate.
+  if (results.length < 40) {
     try {
       const trending = await getTrending();
       const seen = new Set(results.map((r) => `${r.media_type}-${r.id}`));
@@ -144,7 +150,6 @@ export async function GET() {
         const key = `${t.media_type}-${t.id}`;
         if (libraryKeys.has(key) || seen.has(key) || !t.poster_path) continue;
         results.push({ ...t, media_type: t.media_type as "movie" | "tv", because: null });
-        if (results.length >= 18) break;
       }
     } catch {
       // Trending is best-effort; personalized results still go out.
@@ -154,9 +159,19 @@ export async function GET() {
   if (results.length === 0) {
     return NextResponse.json({
       results: [],
+      total: 0,
       note: "Could not reach TMDB for recommendations. Try again in a minute.",
     });
   }
 
-  return NextResponse.json({ results });
+  // Stamp global ranks, then cut the requested wrap-around window.
+  const pool = results.map((r, i) => ({ ...r, rank: i + 1 }));
+  const total = pool.length;
+  const start = offset % total;
+  let page = pool.slice(start, start + limit);
+  if (page.length < limit && total > limit) {
+    page = page.concat(pool.slice(0, limit - page.length));
+  }
+
+  return NextResponse.json({ results: page, total });
 }

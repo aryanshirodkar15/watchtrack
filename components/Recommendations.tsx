@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type Rec = {
   id: number;
@@ -13,24 +13,51 @@ type Rec = {
   first_air_date?: string;
   vote_average?: number;
   because: string | null;
+  rank: number;
 };
 
-export default function Recommendations() {
+type Props = {
+  // "row" is a horizontal shelf (dashboard); "grid" fills the page width.
+  layout?: "row" | "grid";
+  limit?: number;
+  // Starting offset into the ranked pool. Give each page a different start
+  // so the dashboard and Add Titles never show the same batch.
+  start?: number;
+};
+
+export default function Recommendations({ layout = "row", limit = 12, start = 0 }: Props) {
   const [recs, setRecs] = useState<Rec[]>([]);
+  const [total, setTotal] = useState(0);
+  const [offset, setOffset] = useState(start);
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(true);
   const [logged, setLogged] = useState<Record<string, "completed" | "watchlist">>({});
 
+  const load = useCallback(
+    (off: number) => {
+      setLoading(true);
+      fetch(`/api/tmdb/recommend?offset=${off}&limit=${limit}`)
+        .then((r) => r.json())
+        .then((d) => {
+          setRecs(d.results ?? []);
+          setTotal(d.total ?? 0);
+          setNote(d.note ?? "");
+          setLoading(false);
+        })
+        .catch(() => setLoading(false));
+    },
+    [limit]
+  );
+
   useEffect(() => {
-    fetch("/api/tmdb/recommend")
-      .then((r) => r.json())
-      .then((d) => {
-        setRecs(d.results ?? []);
-        setNote(d.note ?? "");
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, []);
+    load(start);
+  }, [load, start]);
+
+  function refresh() {
+    const next = total > 0 ? (offset + limit) % total : 0;
+    setOffset(next);
+    load(next);
+  }
 
   async function mark(rec: Rec, status: "completed" | "watchlist") {
     const key = `${rec.media_type}-${rec.id}`;
@@ -46,14 +73,35 @@ export default function Recommendations() {
     });
   }
 
+  const canRefresh = total > limit;
+
   const header = (
     <div className="flex items-baseline gap-3 mb-1">
       <h2 className="display text-2xl">WATCH NEXT</h2>
       <span className="mono text-[10px] uppercase tracking-[0.25em]" style={{ color: "var(--bulb)" }}>
         Picked for you
       </span>
+      {canRefresh && (
+        <button
+          onClick={refresh}
+          disabled={loading}
+          className="chip mono text-[10px] uppercase tracking-wider px-3 py-1.5 ml-auto disabled:opacity-50"
+          title="Show a fresh batch"
+        >
+          ↻ Refresh
+        </button>
+      )}
     </div>
   );
+
+  const containerClass =
+    layout === "grid"
+      ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5 gap-y-8 pt-2"
+      : "flex gap-5 overflow-x-auto pb-3 -mx-4 px-4 sm:-mx-6 sm:px-6 pt-2";
+  const cardClass =
+    layout === "grid"
+      ? "flex flex-col transition-opacity duration-500"
+      : "w-40 shrink-0 flex flex-col transition-opacity duration-500";
 
   if (loading) {
     return (
@@ -62,9 +110,9 @@ export default function Recommendations() {
         <p className="text-sm mb-5" style={{ color: "var(--muted)" }}>
           Working out what fits...
         </p>
-        <div className="flex gap-5 overflow-hidden">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="w-40 shrink-0">
+        <div className={layout === "grid" ? containerClass : "flex gap-5 overflow-hidden"}>
+          {Array.from({ length: layout === "grid" ? Math.min(limit, 10) : 6 }, (_, i) => (
+            <div key={i} className={layout === "grid" ? "" : "w-40 shrink-0"}>
               <div className="skeleton aspect-[2/3] mb-2" />
               <div className="skeleton h-4 w-3/4" />
             </div>
@@ -96,19 +144,15 @@ export default function Recommendations() {
           : "Trending this week to get you started. Log what you have seen, and these become personal."}
       </p>
 
-      <div className="flex gap-5 overflow-x-auto pb-3 -mx-4 px-4 sm:-mx-6 sm:px-6 pt-2">
-        {recs.map((rec, idx) => {
+      <div className={containerClass}>
+        {recs.map((rec) => {
           const key = `${rec.media_type}-${rec.id}`;
           const state = logged[key];
           const year = (rec.release_date ?? rec.first_air_date ?? "").slice(0, 4);
           const rating = rec.vote_average ? rec.vote_average.toFixed(1) : null;
 
           return (
-            <div
-              key={key}
-              className="w-40 shrink-0 flex flex-col transition-opacity duration-500"
-              style={state ? { opacity: 0.55 } : undefined}
-            >
+            <div key={key} className={cardClass} style={state ? { opacity: 0.55 } : undefined}>
               <div className="relative">
                 <div className="poster aspect-[2/3]" title={rec.overview || undefined}>
                   {rec.poster_path ? (
@@ -135,7 +179,7 @@ export default function Recommendations() {
                     textShadow: "3px 3px 0 rgba(0,0,0,0.6)",
                   }}
                 >
-                  {idx + 1}
+                  {rec.rank}
                 </span>
               </div>
 

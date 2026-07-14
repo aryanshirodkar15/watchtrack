@@ -109,7 +109,9 @@ export default function SearchPage() {
           adding can continue without typing anything. */}
       {!searched && !loading && (
         <div className="mt-4">
-          <Recommendations />
+          {/* Grid layout, offset past the dashboard's batch so the two
+              pages never show the same titles. */}
+          <Recommendations layout="grid" limit={20} start={12} />
         </div>
       )}
 
