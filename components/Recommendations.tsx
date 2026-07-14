@@ -101,7 +101,7 @@ export default function Recommendations() {
           return (
             <div
               key={key}
-              className="w-40 shrink-0 transition-opacity duration-500"
+              className="w-40 shrink-0 flex flex-col transition-opacity duration-500"
               style={state ? { opacity: 0.55 } : undefined}
             >
               <div className="relative">
@@ -134,7 +134,7 @@ export default function Recommendations() {
                 </span>
               </div>
 
-              <div className="mt-3 pl-8 min-h-10">
+              <div className="mt-3 mb-2 pl-8">
                 <p className="text-sm leading-tight line-clamp-2 font-semibold">
                   {rec.title ?? rec.name}
                 </p>
@@ -147,7 +147,7 @@ export default function Recommendations() {
 
               {state ? (
                 <p
-                  className="mt-2 text-xs py-1.5 text-center border"
+                  className="mt-auto text-xs py-1.5 text-center border"
                   style={{
                     color: "var(--good)",
                     borderColor: "var(--ink-line)",
@@ -157,7 +157,7 @@ export default function Recommendations() {
                   {state === "completed" ? "✓ Logged as watched" : "✓ On your watchlist"}
                 </p>
               ) : (
-                <div className="grid grid-cols-2 gap-px mt-2 border" style={{ borderColor: "var(--ink-line)", background: "var(--ink-line)" }}>
+                <div className="grid grid-cols-2 gap-px mt-auto border" style={{ borderColor: "var(--ink-line)", background: "var(--ink-line)" }}>
                   <button
                     onClick={() => mark(rec, "completed")}
                     className="text-[11px] py-1.5 font-semibold transition-colors"
