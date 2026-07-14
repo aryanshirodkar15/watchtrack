@@ -4,10 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/library", label: "Library" },
-  { href: "/search", label: "Add titles" },
-  { href: "/friends", label: "Friends" },
+  { href: "/dashboard", label: "Dashboard", short: "Home" },
+  { href: "/library", label: "Library", short: "Library" },
+  { href: "/search", label: "Add titles", short: "Add" },
+  { href: "/friends", label: "Friends", short: "Friends" },
 ];
 
 export default function NavLinks() {
@@ -21,7 +21,8 @@ export default function NavLinks() {
           className="nav-link"
           data-active={pathname.startsWith(link.href)}
         >
-          {link.label}
+          <span className="sm:hidden">{link.short}</span>
+          <span className="hidden sm:inline">{link.label}</span>
         </Link>
       ))}
     </nav>

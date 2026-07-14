@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
-type Person = { id: string; name: string; email: string };
+type Person = { id: string; name: string; username: string | null };
 
 export default function FriendsPage() {
   const [friends, setFriends] = useState<Person[]>([]);
   const [incoming, setIncoming] = useState<Person[]>([]);
   const [outgoing, setOutgoing] = useState<Person[]>([]);
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -28,19 +28,19 @@ export default function FriendsPage() {
   useEffect(load, []);
 
   async function sendRequest() {
-    if (!email.trim() || sending) return;
+    if (!username.trim() || sending) return;
     setSending(true);
     setMessage(null);
     const res = await fetch("/api/friends", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ username }),
     });
     const data = await res.json().catch(() => ({}));
     setSending(false);
     if (res.ok) {
       setMessage({ text: `Request sent to ${data.name}.`, ok: true });
-      setEmail("");
+      setUsername("");
       load();
     } else {
       setMessage({ text: data.error ?? "Could not send the request.", ok: false });
@@ -76,11 +76,10 @@ export default function FriendsPage() {
         </p>
         <div className="flex gap-2">
           <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && sendRequest()}
-            placeholder="friend@email.com"
+            placeholder="@username"
             className="field"
             style={{ background: "var(--ink)" }}
           />
@@ -88,6 +87,9 @@ export default function FriendsPage() {
             Send
           </button>
         </div>
+        <p className="text-xs mt-2" style={{ color: "var(--muted)" }}>
+          Ask your friend for their username — it&apos;s on their Profile page.
+        </p>
         {message && (
           <p className="text-xs mt-2" style={{ color: message.ok ? "var(--good)" : "var(--bad)" }}>
             {message.text}
@@ -112,7 +114,9 @@ export default function FriendsPage() {
                   <div key={p.id} className="panel flex items-center gap-3 p-3">
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-sm truncate">{p.name}</p>
-                      <p className="mono text-xs truncate" style={{ color: "var(--muted)" }}>{p.email}</p>
+                      <p className="mono text-xs truncate" style={{ color: "var(--muted)" }}>
+                        {p.username ? `@${p.username}` : "no username yet"}
+                      </p>
                     </div>
                     <button onClick={() => respond(p.id, "accept")} className="btn text-xs py-1.5 px-3">
                       Accept
@@ -148,7 +152,7 @@ export default function FriendsPage() {
                   >
                     <p className="display text-xl truncate">{p.name.toUpperCase()}</p>
                     <p className="mono text-xs truncate mt-1" style={{ color: "var(--muted)" }}>
-                      {p.email}
+                      {p.username ? `@${p.username}` : "no username yet"}
                     </p>
                     <p className="mono text-[10px] uppercase tracking-wider mt-3" style={{ color: "var(--bulb)" }}>
                       View profile & blend →
@@ -167,7 +171,9 @@ export default function FriendsPage() {
                   <div key={p.id} className="panel flex items-center gap-3 p-3">
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-sm truncate">{p.name}</p>
-                      <p className="mono text-xs truncate" style={{ color: "var(--muted)" }}>{p.email}</p>
+                      <p className="mono text-xs truncate" style={{ color: "var(--muted)" }}>
+                        {p.username ? `@${p.username}` : "no username yet"}
+                      </p>
                     </div>
                     <span className="mono text-[10px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
                       Pending

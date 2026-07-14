@@ -8,6 +8,7 @@ import Link from "next/link";
 export default function SignupPage() {
   const router = useRouter();
   const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -20,7 +21,7 @@ export default function SignupPage() {
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({ name, username, email, password }),
     });
 
     if (!res.ok) {
@@ -53,6 +54,7 @@ export default function SignupPage() {
         <div className="space-y-4">
           {[
             { label: "Name", value: name, set: setName, type: "text" },
+            { label: "Username", value: username, set: setUsername, type: "text" },
             { label: "Email", value: email, set: setEmail, type: "email" },
             { label: "Password", value: password, set: setPassword, type: "password" },
           ].map((f) => (
@@ -72,7 +74,8 @@ export default function SignupPage() {
           ))}
 
           <p className="text-xs" style={{ color: "var(--muted)" }}>
-            Use at least 8 characters.
+            Username is your unique handle friends use to find you — lowercase letters,
+            numbers, and underscores. Password needs at least 8 characters.
           </p>
 
           {error && (

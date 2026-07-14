@@ -4,11 +4,12 @@ import { randomUUID } from "crypto";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { normalizeUsername, usernameError } from "@/lib/username";
 
 export async function POST(req: Request) {
-  const { name, email, password } = await req.json();
+  const { name, email, username, password } = await req.json();
 
-  if (!name || !email || !password) {
+  if (!name || !email || !username || !password) {
     return NextResponse.json({ error: "Missing fields." }, { status: 400 });
   }
   if (password.length < 8) {
@@ -19,16 +20,32 @@ export async function POST(req: Request) {
   }
 
   const normalizedEmail = String(email).toLowerCase().trim();
+  const normalizedUsername = normalizeUsername(String(username));
+  const usernameProblem = usernameError(normalizedUsername);
+  if (usernameProblem) {
+    return NextResponse.json({ error: usernameProblem }, { status: 400 });
+  }
 
-  const existing = await db
+  const existingEmail = await db
     .select()
     .from(users)
     .where(eq(users.email, normalizedEmail))
     .get();
-
-  if (existing) {
+  if (existingEmail) {
     return NextResponse.json(
       { error: "An account with that email already exists." },
+      { status: 409 }
+    );
+  }
+
+  const existingUsername = await db
+    .select()
+    .from(users)
+    .where(eq(users.username, normalizedUsername))
+    .get();
+  if (existingUsername) {
+    return NextResponse.json(
+      { error: "That username is taken. Try another." },
       { status: 409 }
     );
   }
@@ -39,6 +56,7 @@ export async function POST(req: Request) {
     id: randomUUID(),
     name,
     email: normalizedEmail,
+    username: normalizedUsername,
     passwordHash,
   });
 

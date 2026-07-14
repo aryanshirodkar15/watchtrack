@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { friendships, users } from "@/db/schema";
 import { and, eq, inArray, or } from "drizzle-orm";
+import { normalizeUsername } from "@/lib/username";
 
 // Everyone I'm connected to, split by state from my point of view.
 export async function GET() {
@@ -22,7 +23,7 @@ export async function GET() {
   const people =
     otherIds.length > 0
       ? await db
-          .select({ id: users.id, name: users.name, email: users.email })
+          .select({ id: users.id, name: users.name, username: users.username })
           .from(users)
           .where(inArray(users.id, otherIds))
           .all()
@@ -43,25 +44,25 @@ export async function GET() {
   return NextResponse.json({ friends, incoming, outgoing });
 }
 
-// Send a friend request by email.
+// Send a friend request by username.
 export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const userId = (session.user as { id: string }).id;
 
-  const { email } = (await req.json()) as { email?: string };
-  if (!email?.trim()) {
-    return NextResponse.json({ error: "Enter an email address." }, { status: 400 });
+  const { username } = (await req.json()) as { username?: string };
+  if (!username?.trim()) {
+    return NextResponse.json({ error: "Enter a username." }, { status: 400 });
   }
 
   const target = await db
     .select({ id: users.id, name: users.name })
     .from(users)
-    .where(eq(users.email, email.trim().toLowerCase()))
+    .where(eq(users.username, normalizeUsername(username)))
     .get();
   if (!target) {
     return NextResponse.json(
-      { error: "No Watchtrack account with that email." },
+      { error: "No Watchtrack account with that username." },
       { status: 404 }
     );
   }

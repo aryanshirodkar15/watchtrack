@@ -5,6 +5,9 @@ export const users = sqliteTable("users", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
+  // Unique handle for finding friends; lowercase letters, digits, underscores.
+  // Nullable because accounts predating usernames set theirs on /profile.
+  username: text("username").unique(),
   passwordHash: text("password_hash").notNull(),
   createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });

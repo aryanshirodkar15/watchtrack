@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   email TEXT NOT NULL UNIQUE,
+  username TEXT,
   password_hash TEXT NOT NULL,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
@@ -76,4 +77,13 @@ CREATE TABLE IF NOT EXISTS provider_cache (
   PRIMARY KEY (tmdb_id, media_type)
 );
 `);
+
+  // Migration for databases created before usernames existed. ALTER ADD
+  // COLUMN throws if the column is already there — that's fine.
+  try {
+    await client.execute("ALTER TABLE users ADD COLUMN username TEXT");
+  } catch {}
+  await client.execute(
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username)"
+  );
 }
