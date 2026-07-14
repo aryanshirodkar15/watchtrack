@@ -55,6 +55,19 @@ export const watchedEpisodes = sqliteTable(
   (t) => [primaryKey({ columns: [t.libraryItemId, t.seasonNumber, t.episodeNumber] })]
 );
 
+// One row per friend request: requester asked, addressee accepts (status
+// flips to 'accepted') or declines (row is deleted).
+export const friendships = sqliteTable(
+  "friendships",
+  {
+    requesterId: text("requester_id").notNull().references(() => users.id),
+    addresseeId: text("addressee_id").notNull().references(() => users.id),
+    status: text("status").notNull().default("pending"), // pending | accepted
+    createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [primaryKey({ columns: [t.requesterId, t.addresseeId] })]
+);
+
 // Cached TMDB watch-provider data, one row per title, so repeated page loads
 // don't re-hit TMDB. `providers` is the JSON-encoded US provider list.
 export const providerCache = sqliteTable(

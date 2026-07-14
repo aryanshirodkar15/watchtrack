@@ -61,6 +61,13 @@ CREATE TABLE IF NOT EXISTS watched_episodes (
   watched_at TEXT DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (library_item_id, season_number, episode_number)
 );
+CREATE TABLE IF NOT EXISTS friendships (
+  requester_id TEXT NOT NULL REFERENCES users(id),
+  addressee_id TEXT NOT NULL REFERENCES users(id),
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (requester_id, addressee_id)
+);
 CREATE TABLE IF NOT EXISTS provider_cache (
   tmdb_id INTEGER NOT NULL,
   media_type TEXT NOT NULL,

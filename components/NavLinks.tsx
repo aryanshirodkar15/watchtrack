@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/library", label: "Library" },
   { href: "/search", label: "Add titles" },
+  { href: "/friends", label: "Friends" },
 ];
 
 export default function NavLinks() {
