@@ -8,6 +8,7 @@ import { getWatchedTotals } from "@/lib/progress";
 import Recommendations from "@/components/Recommendations";
 import StatusShelves from "@/components/StatusShelves";
 import CountUp from "@/components/CountUp";
+import FriendRecs from "@/components/FriendRecs";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -25,14 +26,17 @@ export default async function DashboardPage() {
 
   if (items.length === 0) {
     return (
-      <div data-reveal className="py-20 text-center">
-        <h1 className="display text-5xl mb-3">NOTHING LOGGED YET</h1>
-        <p className="mb-8" style={{ color: "var(--muted)" }}>
-          Add the first film or series you have finished. The hours start counting from there.
-        </p>
-        <Link href="/search" className="btn">
-          Add your first title
-        </Link>
+      <div className="space-y-14">
+        <div data-reveal className="py-20 text-center">
+          <h1 className="display text-5xl mb-3">NOTHING LOGGED YET</h1>
+          <p className="mb-8" style={{ color: "var(--muted)" }}>
+            Add the first film or series you have finished. The hours start counting from there.
+          </p>
+          <Link href="/search" className="btn">
+            Add your first title
+          </Link>
+        </div>
+        <FriendRecs />
       </div>
     );
   }
@@ -126,6 +130,8 @@ export default async function DashboardPage() {
           </p>
         </section>
       )}
+
+      <FriendRecs />
 
       <StatusShelves items={items} />
 

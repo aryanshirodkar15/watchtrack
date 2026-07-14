@@ -62,6 +62,16 @@ CREATE TABLE IF NOT EXISTS watched_episodes (
   watched_at TEXT DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (library_item_id, season_number, episode_number)
 );
+CREATE TABLE IF NOT EXISTS friend_recs (
+  from_user TEXT NOT NULL REFERENCES users(id),
+  to_user TEXT NOT NULL REFERENCES users(id),
+  media_type TEXT NOT NULL,
+  tmdb_id INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  poster_path TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (from_user, to_user, media_type, tmdb_id)
+);
 CREATE TABLE IF NOT EXISTS rec_passes (
   user_id TEXT NOT NULL REFERENCES users(id),
   media_type TEXT NOT NULL,

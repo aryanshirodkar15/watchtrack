@@ -14,6 +14,7 @@ type ShelfItem = {
 
 type Profile = {
   friend: { id: string; name: string };
+  topRated: ShelfItem[];
   stats: {
     totalHours: number;
     totalDays: number;
@@ -28,37 +29,59 @@ type Profile = {
   blend: { match: number; common: ShelfItem[]; forYou: ShelfItem[] };
 };
 
-function PosterRow({ items, showRating }: { items: ShelfItem[]; showRating?: boolean }) {
+function PosterRow({
+  items,
+  showRating,
+  ranked,
+}: {
+  items: ShelfItem[];
+  showRating?: boolean;
+  ranked?: boolean;
+}) {
   if (items.length === 0) return null;
   return (
     <div className="flex gap-3 overflow-x-auto pb-2 pt-1">
-      {items.map((i) => (
-        <Link
-          key={`${i.mediaType}-${i.tmdbId}`}
-          href={`/title/${i.mediaType}/${i.tmdbId}`}
-          title={i.title}
-          className="poster w-24 shrink-0 aspect-[2/3] relative"
-        >
-          {i.posterPath ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={`https://image.tmdb.org/t/p/w200${i.posterPath}`}
-              alt={i.title}
-              loading="lazy"
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <span className="block p-2 text-[11px] leading-tight font-semibold">{i.title}</span>
-          )}
-          {showRating && i.rating != null && (
+      {items.map((i, idx) => (
+        <div key={`${i.mediaType}-${i.tmdbId}`} className="relative shrink-0">
+          <Link
+            href={`/title/${i.mediaType}/${i.tmdbId}`}
+            title={i.title}
+            className={`poster block ${ranked ? "w-28" : "w-24"} aspect-[2/3] relative`}
+          >
+            {i.posterPath ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={`https://image.tmdb.org/t/p/w200${i.posterPath}`}
+                alt={i.title}
+                loading="lazy"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span className="block p-2 text-[11px] leading-tight font-semibold">{i.title}</span>
+            )}
+            {showRating && i.rating != null && (
+              <span
+                className="mono absolute top-0 right-0 text-[10px] px-1.5 py-0.5"
+                style={{ background: "var(--bulb)", color: "var(--ink)" }}
+              >
+                ★ {i.rating}
+              </span>
+            )}
+          </Link>
+          {ranked && (
             <span
-              className="mono absolute top-0 right-0 text-[10px] px-1.5 py-0.5"
-              style={{ background: "var(--bulb)", color: "var(--ink)" }}
+              aria-hidden
+              className="display absolute -bottom-3 -left-1 text-5xl leading-none pointer-events-none select-none"
+              style={{
+                color: "transparent",
+                WebkitTextStroke: "2px var(--paper)",
+                textShadow: "3px 3px 0 rgba(0,0,0,0.6)",
+              }}
             >
-              ★ {i.rating}
+              {idx + 1}
             </span>
           )}
-        </Link>
+        </div>
       ))}
     </div>
   );
@@ -93,7 +116,7 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
     return <p className="text-sm" style={{ color: "var(--muted)" }}>Loading profile...</p>;
   }
 
-  const { friend, stats, shelves, blend } = profile;
+  const { friend, topRated, stats, shelves, blend } = profile;
   const maxGenre = stats.topGenres[0]?.minutes ?? 1;
 
   return (
@@ -153,6 +176,18 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
           </div>
         )}
       </section>
+
+      {topRated.length > 0 && (
+        <section data-reveal>
+          <h2 className="display text-2xl mb-1">
+            {friend.name.split(" ")[0].toUpperCase()}&apos;S TOP {topRated.length}
+          </h2>
+          <p className="text-sm mb-3" style={{ color: "var(--muted)" }}>
+            Their highest-rated watches. Tap one to see it or add it.
+          </p>
+          <PosterRow items={topRated} ranked showRating />
+        </section>
+      )}
 
       {/* Counters */}
       <section

@@ -58,6 +58,21 @@ export const watchedEpisodes = sqliteTable(
   (t) => [primaryKey({ columns: [t.libraryItemId, t.seasonNumber, t.episodeNumber] })]
 );
 
+// A title one friend sent to another. Deleted when dismissed or added.
+export const friendRecs = sqliteTable(
+  "friend_recs",
+  {
+    fromUser: text("from_user").notNull().references(() => users.id),
+    toUser: text("to_user").notNull().references(() => users.id),
+    mediaType: text("media_type").notNull(),
+    tmdbId: integer("tmdb_id").notNull(),
+    title: text("title").notNull(),
+    posterPath: text("poster_path"),
+    createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [primaryKey({ columns: [t.fromUser, t.toUser, t.mediaType, t.tmdbId] })]
+);
+
 // One row per recommendation the user swiped away. Feeds the recommender:
 // passed titles never come back, and their genres get down-ranked.
 export const recPasses = sqliteTable(

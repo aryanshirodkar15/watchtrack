@@ -100,8 +100,19 @@ export async function GET(_req: Request, { params }: Params) {
     .sort((x, y) => (y.rating ?? 7) - (x.rating ?? 7))
     .slice(0, 12);
 
+  // Their top 10: best-rated watched titles.
+  const topRated = theirItems
+    .filter((i) => i.rating != null && watchedStatuses.has(i.status))
+    .sort(
+      (a, b) =>
+        (b.rating ?? 0) - (a.rating ?? 0) ||
+        (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "")
+    )
+    .slice(0, 10);
+
   return NextResponse.json({
     friend,
+    topRated: topRated.map(shelfItem),
     stats: {
       totalHours: stats.totalHours,
       totalDays: stats.totalDays,
