@@ -170,12 +170,18 @@ body[data-mood="rose"] .bg-grid {
   opacity: 0.16;
 }
 
-/* Drama: stage-curtain drapes lit by a spotlight from above. */
+/* Drama: out-of-focus stage lights — soft bokeh orbs, no lines. */
 body[data-mood="velvet"] .bg-grid {
-  background-image: repeating-linear-gradient(90deg, var(--ink-line) 0 2px, transparent 2px 44px);
-  opacity: 0.16;
-  mask-image: radial-gradient(ellipse 85% 95% at 50% 0%, black, transparent 88%);
-  -webkit-mask-image: radial-gradient(ellipse 85% 95% at 50% 0%, black, transparent 88%);
+  background-image: radial-gradient(circle 340px at 12% 18%, var(--bulb), transparent 70%),
+    radial-gradient(circle 240px at 86% 10%, var(--paper), transparent 70%),
+    radial-gradient(circle 300px at 78% 72%, var(--bulb), transparent 70%),
+    radial-gradient(circle 190px at 28% 88%, var(--paper), transparent 70%),
+    radial-gradient(circle 150px at 55% 42%, var(--bulb), transparent 70%);
+  background-repeat: no-repeat;
+  background-size: auto;
+  opacity: 0.12;
+  mask-image: none;
+  -webkit-mask-image: none;
 }
 
 /* Documentary & history: ruled ledger paper with a margin line. */
