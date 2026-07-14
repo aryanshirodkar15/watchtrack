@@ -126,7 +126,7 @@ export default async function DashboardPage() {
 
       <StatusShelves items={items} />
 
-      <Recommendations layout="row" limit={12} start={0} />
+      <Recommendations limit={12} start={0} />
     </div>
   );
 }

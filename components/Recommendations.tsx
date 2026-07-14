@@ -17,100 +17,168 @@ type Rec = {
   rank: number;
 };
 
+// Tinder-style deck phases for the top card: browsing (swipeable), the
+// three-status choice after a right swipe, then the same season-picker /
+// confirmation flow as the Add Titles page.
+type Phase =
+  | { name: "browse" }
+  | { name: "choosing" }
+  | { name: "saving" }
+  | { name: "seasons"; id: string; totalSeasons: number }
+  | { name: "added"; id: string; status: string; detail?: string };
+
+const STATUS_OPTIONS = ["completed", "watching", "watchlist"] as const;
+const SWIPE_THRESHOLD = 90;
+
 type Props = {
-  // "row" is a horizontal shelf (dashboard); "grid" fills the page width.
-  layout?: "row" | "grid";
   limit?: number;
-  // Starting offset into the ranked pool. Give each page a different start
-  // so the dashboard and Add Titles never show the same batch.
+  // Starting offset into the ranked pool, so the dashboard and Add Titles
+  // decks show different titles.
   start?: number;
 };
 
-export default function Recommendations({ layout = "row", limit = 12, start = 0 }: Props) {
-  const [recs, setRecs] = useState<Rec[]>([]);
+export default function Recommendations({ limit = 12, start = 0 }: Props) {
+  const [deck, setDeck] = useState<Rec[]>([]);
   const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(start);
+  const [nextOffset, setNextOffset] = useState(start);
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(true);
-  // Per-card action state; id arrives from the POST so Undo can delete it.
-  const [logged, setLogged] = useState<
-    Record<string, { status: "completed" | "watchlist"; id?: string }>
-  >({});
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [phase, setPhase] = useState<Phase>({ name: "browse" });
+  const [dx, setDx] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [leaving, setLeaving] = useState<"left" | "right" | null>(null);
+  const startX = useRef(0);
+  const fetching = useRef(false);
 
-  // Fresh batch: snap the shelf back to the first title. (React reuses the
-  // scroller node across renders, so its scroll position would otherwise stick.)
-  useEffect(() => {
-    if (scrollerRef.current) scrollerRef.current.scrollLeft = 0;
-  }, [recs]);
-
-  const load = useCallback(
-    (off: number) => {
-      setLoading(true);
-      fetch(`/api/tmdb/recommend?offset=${off}&limit=${limit}`)
-        .then((r) => r.json())
-        .then((d) => {
-          setRecs(d.results ?? []);
-          setTotal(d.total ?? 0);
-          setNote(d.note ?? "");
-          setLoading(false);
-        })
-        .catch(() => setLoading(false));
+  const fetchBatch = useCallback(
+    async (off: number, replace = false) => {
+      if (fetching.current) return;
+      fetching.current = true;
+      if (replace) setLoading(true);
+      try {
+        const d = await fetch(`/api/tmdb/recommend?offset=${off}&limit=${limit}`).then((r) =>
+          r.json()
+        );
+        const results: Rec[] = d.results ?? [];
+        setTotal(d.total ?? 0);
+        setNote(d.note ?? "");
+        setNextOffset(off + limit);
+        setDeck((prev) => {
+          const base = replace ? [] : prev;
+          const seen = new Set(base.map((r) => `${r.media_type}-${r.id}`));
+          return [...base, ...results.filter((r) => !seen.has(`${r.media_type}-${r.id}`))];
+        });
+      } catch {
+        // leave the deck as-is; the empty state covers a failed first load
+      } finally {
+        fetching.current = false;
+        setLoading(false);
+      }
     },
     [limit]
   );
 
   useEffect(() => {
-    load(start);
-  }, [load, start]);
+    fetchBatch(start, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetchBatch, start]);
 
-  function refresh() {
-    const next = total > 0 ? (offset + limit) % total : 0;
-    setOffset(next);
-    load(next);
+  const top = deck[0];
+
+  function advance() {
+    setPhase({ name: "browse" });
+    setDx(0);
+    setDragging(false);
+    setLeaving(null);
+    setDeck((prev) => prev.slice(1));
+    if (deck.length - 1 <= 3 && total > 0) {
+      fetchBatch(nextOffset % total);
+    }
   }
 
-  async function mark(rec: Rec, status: "completed" | "watchlist") {
-    const key = `${rec.media_type}-${rec.id}`;
-    setLogged((prev) => ({ ...prev, [key]: { status } }));
+  function pass() {
+    if (leaving) return;
+    setLeaving("left");
+    setTimeout(advance, 260);
+  }
+
+  function openOptions() {
+    setDx(0);
+    setDragging(false);
+    setPhase({ name: "choosing" });
+  }
+
+  function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (phase.name !== "browse" || leaving) return;
+    startX.current = e.clientX;
+    setDragging(true);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // capture is a nicety; dragging works without it
+    }
+  }
+  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (!dragging) return;
+    setDx(e.clientX - startX.current);
+  }
+  function onPointerUp() {
+    if (!dragging) return;
+    setDragging(false);
+    if (dx < -SWIPE_THRESHOLD) pass();
+    else if (dx > SWIPE_THRESHOLD) openOptions();
+    else setDx(0);
+  }
+
+  async function choose(status: (typeof STATUS_OPTIONS)[number]) {
+    if (!top) return;
+    setPhase({ name: "saving" });
     const res = await fetch("/api/library", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        tmdbId: rec.id,
-        mediaType: rec.media_type,
-        status,
-      }),
+      body: JSON.stringify({ tmdbId: top.id, mediaType: top.media_type, status }),
     });
     const data = await res.json().catch(() => ({}));
-    const id: string | undefined = data.id ?? data.item?.id;
-    if (res.ok && id) {
-      setLogged((prev) =>
-        prev[key] ? { ...prev, [key]: { ...prev[key], id } } : prev
-      );
-    } else if (!res.ok) {
-      // Add failed: put the buttons back so it can be retried.
-      setLogged((prev) => {
-        const next = { ...prev };
-        delete next[key];
-        return next;
+    if (!res.ok) {
+      setPhase({ name: "choosing" });
+      return;
+    }
+    if (top.media_type === "tv" && status === "watching" && (data.totalSeasons ?? 0) > 0) {
+      setPhase({ name: "seasons", id: data.id, totalSeasons: data.totalSeasons });
+    } else {
+      setPhase({
+        name: "added",
+        id: data.id,
+        status,
+        detail:
+          top.media_type === "tv" && status === "completed" ? "All seasons logged" : undefined,
       });
     }
   }
 
-  async function undo(rec: Rec) {
-    const key = `${rec.media_type}-${rec.id}`;
-    const entry = logged[key];
-    if (!entry?.id) return;
-    setLogged((prev) => {
-      const next = { ...prev };
-      delete next[key];
-      return next;
+  async function pickSeasons(k: number) {
+    if (phase.name !== "seasons") return;
+    if (k > 0) {
+      await fetch(`/api/library/${phase.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seasonsWatched: k }),
+      });
+    }
+    setPhase({
+      name: "added",
+      id: phase.id,
+      status: "watching",
+      detail: k > 0 ? `${k} season${k === 1 ? "" : "s"} logged` : undefined,
     });
-    await fetch(`/api/library/${entry.id}`, { method: "DELETE" });
   }
 
-  const canRefresh = total > limit;
+  async function undo() {
+    if (phase.name !== "added") return;
+    const id = phase.id;
+    setPhase({ name: "browse" });
+    await fetch(`/api/library/${id}`, { method: "DELETE" });
+  }
 
   const header = (
     <div className="flex items-baseline gap-3 mb-1">
@@ -118,12 +186,15 @@ export default function Recommendations({ layout = "row", limit = 12, start = 0 
       <span className="mono text-[10px] uppercase tracking-[0.25em]" style={{ color: "var(--bulb)" }}>
         Picked for you
       </span>
-      {canRefresh && (
+      {total > limit && (
         <button
-          onClick={refresh}
+          onClick={() => {
+            setPhase({ name: "browse" });
+            fetchBatch(nextOffset % Math.max(total, 1), true);
+          }}
           disabled={loading}
           className="chip mono text-[10px] uppercase tracking-wider px-3 py-1.5 ml-auto disabled:opacity-50"
-          title="Show a fresh batch"
+          title="Deal a fresh batch"
         >
           ↻ Refresh
         </button>
@@ -131,167 +202,250 @@ export default function Recommendations({ layout = "row", limit = 12, start = 0 
     </div>
   );
 
-  const containerClass =
-    layout === "grid"
-      ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5 gap-y-8 pt-2"
-      : "flex gap-5 overflow-x-auto pb-3 -mx-4 px-4 sm:-mx-6 sm:px-6 pt-2";
-  const cardClass =
-    layout === "grid"
-      ? "flex flex-col transition-opacity duration-500"
-      : "w-40 shrink-0 flex flex-col transition-opacity duration-500";
-
-  if (loading) {
+  if (loading && deck.length === 0) {
     return (
       <section>
         {header}
         <p className="text-sm mb-5" style={{ color: "var(--muted)" }}>
-          Working out what fits...
+          Shuffling the deck...
         </p>
-        <div className={layout === "grid" ? containerClass : "flex gap-5 overflow-hidden"}>
-          {Array.from({ length: layout === "grid" ? Math.min(limit, 10) : 6 }, (_, i) => (
-            <div key={i} className={layout === "grid" ? "" : "w-40 shrink-0"}>
-              <div className="skeleton aspect-[2/3] mb-2" />
-              <div className="skeleton h-4 w-3/4" />
-            </div>
-          ))}
+        <div className="flex justify-center">
+          <div className="skeleton w-64 aspect-[2/3]" />
         </div>
       </section>
     );
   }
 
-  if (recs.length === 0) {
+  if (!top) {
     return (
       <section>
         {header}
         <p className="text-sm" style={{ color: "var(--muted)" }}>
-          {note || "Recommendations appear once you have marked a few titles as completed."}
+          {note ||
+            "That's the whole deck for now — log a few more titles (or hit refresh) for new picks."}
         </p>
       </section>
     );
   }
 
-  const hasPersonal = recs.some((r) => r.because);
+  const year = (top.release_date ?? top.first_air_date ?? "").slice(0, 4);
+  const rating = top.vote_average ? top.vote_average.toFixed(1) : null;
+  const stampOpacity = Math.min(Math.abs(dx) / SWIPE_THRESHOLD, 1);
+  const cardTransform = leaving
+    ? `translateX(${leaving === "left" ? "-150%" : "150%"}) rotate(${leaving === "left" ? -18 : 18}deg)`
+    : `translateX(${dx}px) rotate(${dx * 0.06}deg)`;
 
   return (
     <section data-reveal>
       {header}
-      <p className="text-sm mb-5" style={{ color: "var(--muted)" }}>
-        {hasPersonal
-          ? "Ranked from the titles you rated highest. Seen one already? Log it in one tap."
-          : "Trending this week to get you started. Log what you have seen, and these become personal."}
+      <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
+        Swipe right (or hit +) to add it, swipe left to pass.
       </p>
 
-      <div ref={scrollerRef} className={containerClass}>
-        {recs.map((rec) => {
-          const key = `${rec.media_type}-${rec.id}`;
-          const state = logged[key];
-          const year = (rec.release_date ?? rec.first_air_date ?? "").slice(0, 4);
-          const rating = rec.vote_average ? rec.vote_average.toFixed(1) : null;
+      <div className="relative mx-auto w-64 sm:w-72" style={{ height: "30rem" }}>
+        {/* Next card peeking from behind */}
+        {deck[1] && (
+          <div
+            className="absolute inset-x-0 top-0 aspect-[2/3] border"
+            style={{
+              background: "var(--ink-raised)",
+              borderColor: "var(--ink-line)",
+              transform: "scale(0.94) translateY(14px)",
+              opacity: 0.55,
+            }}
+          >
+            {deck[1].poster_path && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={`https://image.tmdb.org/t/p/w342${deck[1].poster_path}`}
+                alt=""
+                className="w-full h-full object-cover"
+                draggable={false}
+              />
+            )}
+          </div>
+        )}
 
-          return (
-            <div key={key} className={cardClass} style={state ? { opacity: 0.55 } : undefined}>
-              <div className="relative">
+        {/* Top card */}
+        <div
+          className="absolute inset-x-0 top-0 select-none"
+          style={{
+            transform: cardTransform,
+            opacity: leaving ? 0 : 1,
+            transition: dragging ? "none" : "transform 0.26s ease, opacity 0.26s ease",
+            touchAction: "pan-y",
+            cursor: phase.name === "browse" ? "grab" : "default",
+          }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        >
+          <div
+            className="relative aspect-[2/3] overflow-hidden border"
+            style={{ background: "var(--ink-raised)", borderColor: "var(--ink-line)" }}
+          >
+            {top.poster_path ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={`https://image.tmdb.org/t/p/w500${top.poster_path}`}
+                alt={top.title ?? top.name}
+                className="w-full h-full object-cover"
+                draggable={false}
+              />
+            ) : (
+              <span className="block p-4 text-sm font-semibold">{top.title ?? top.name}</span>
+            )}
+
+            {/* Swipe stamps */}
+            {dx > 8 && phase.name === "browse" && (
+              <span
+                className="display absolute top-4 left-4 text-3xl px-3 py-1 border-4 rotate-[-14deg]"
+                style={{ color: "var(--good)", borderColor: "var(--good)", opacity: stampOpacity }}
+              >
+                ADD
+              </span>
+            )}
+            {dx < -8 && phase.name === "browse" && (
+              <span
+                className="display absolute top-4 right-4 text-3xl px-3 py-1 border-4 rotate-[14deg]"
+                style={{ color: "var(--bad)", borderColor: "var(--bad)", opacity: stampOpacity }}
+              >
+                PASS
+              </span>
+            )}
+
+            {/* Rank badge */}
+            <span
+              aria-hidden
+              className="display absolute -bottom-1 left-2 text-6xl leading-none pointer-events-none"
+              style={{
+                color: "transparent",
+                WebkitTextStroke: "2px var(--paper)",
+                textShadow: "3px 3px 0 rgba(0,0,0,0.6)",
+              }}
+            >
+              {top.rank}
+            </span>
+
+            {/* Info gradient */}
+            <div
+              className="absolute inset-x-0 bottom-0 pt-16 pb-3 px-4 pl-16 pointer-events-none"
+              style={{ background: "linear-gradient(to top, rgba(0,0,0,0.92), transparent)" }}
+            >
+              <p className="text-base font-semibold leading-tight line-clamp-2">
+                {top.title ?? top.name}
+              </p>
+              <p className="mono text-[10px] mt-1 uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+                {[year, rating && `★ ${rating}`, top.media_type === "tv" ? "Series" : "Film"]
+                  .filter(Boolean)
+                  .join("  ·  ")}
+              </p>
+              <p className="mono text-[9px] mt-1 uppercase tracking-wider line-clamp-1" style={{ color: "var(--bulb)" }}>
+                {top.because ? `Because: ${top.because}` : "Trending this week"}
+              </p>
+            </div>
+          </div>
+
+          {/* Action area under the card */}
+          <div className="mt-3 min-h-20">
+            {phase.name === "browse" && (
+              <div className="flex items-center gap-2">
+                <button onClick={pass} className="chip flex-1 text-xs py-2.5">
+                  ✗ Pass
+                </button>
                 <Link
-                  href={`/title/${rec.media_type}/${rec.id}`}
-                  className="poster block aspect-[2/3]"
-                  title={rec.overview || undefined}
+                  href={`/title/${top.media_type}/${top.id}`}
+                  className="chip text-xs py-2.5 px-3 text-center"
+                  title="Full details"
                 >
-                  {rec.poster_path ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={`https://image.tmdb.org/t/p/w342${rec.poster_path}`}
-                      alt={rec.title ?? rec.name}
-                      loading="lazy"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span className="block p-3 text-xs leading-tight font-semibold">
-                      {rec.title ?? rec.name}
+                  ⓘ
+                </Link>
+                <button
+                  onClick={openOptions}
+                  className="btn flex-1 text-xs py-2.5"
+                  style={{ paddingLeft: 0, paddingRight: 0 }}
+                >
+                  + Add
+                </button>
+              </div>
+            )}
+
+            {phase.name === "choosing" && (
+              <div className="flex flex-col gap-1.5">
+                <div className="flex gap-1.5">
+                  {STATUS_OPTIONS.map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => choose(s)}
+                      className="chip flex-1 text-xs py-2 capitalize whitespace-nowrap"
+                    >
+                      {s === "watchlist" ? "+ List" : s === "completed" ? "✓ Seen" : "▶ Watching"}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  onClick={() => setPhase({ name: "browse" })}
+                  className="mono text-[10px] uppercase tracking-wider py-1"
+                  style={{ color: "var(--muted)" }}
+                >
+                  ← Back
+                </button>
+              </div>
+            )}
+
+            {phase.name === "saving" && (
+              <p className="text-xs text-center py-2.5" style={{ color: "var(--muted)" }}>
+                Saving...
+              </p>
+            )}
+
+            {phase.name === "seasons" && (
+              <div className="flex flex-col gap-1.5">
+                <p className="mono text-[10px] uppercase tracking-wider text-center" style={{ color: "var(--bulb)" }}>
+                  How far in are you?
+                </p>
+                <select
+                  defaultValue=""
+                  onChange={(e) => pickSeasons(Number(e.target.value))}
+                  className="field text-xs py-2"
+                  style={{ background: "var(--ink)" }}
+                >
+                  <option value="" disabled>
+                    Seasons finished
+                  </option>
+                  {Array.from({ length: phase.totalSeasons + 1 }, (_, k) => (
+                    <option key={k} value={k}>
+                      {k === 0 ? "Just starting" : `${k} season${k === 1 ? "" : "s"}`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {phase.name === "added" && (
+              <div className="flex items-stretch gap-1.5">
+                <p
+                  className="flex-1 text-xs text-center py-2 border capitalize"
+                  style={{ color: "var(--good)", borderColor: "var(--ink-line)", background: "var(--ink-raised)" }}
+                >
+                  ✓ {phase.status}
+                  {phase.detail && (
+                    <span className="block mono text-[9px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+                      {phase.detail}
                     </span>
                   )}
-                </Link>
-                {/* Top-10-style rank, overlapping the poster's corner. */}
-                <span
-                  aria-hidden
-                  className="display absolute -bottom-4 -left-1 text-6xl leading-none pointer-events-none select-none"
-                  style={{
-                    color: "transparent",
-                    WebkitTextStroke: "2px var(--paper)",
-                    textShadow: "3px 3px 0 rgba(0,0,0,0.6)",
-                  }}
-                >
-                  {rec.rank}
-                </span>
-              </div>
-
-              <div className="mt-3 mb-2 pl-8">
-                <Link
-                  href={`/title/${rec.media_type}/${rec.id}`}
-                  className="text-sm leading-tight line-clamp-2 font-semibold hover:underline"
-                >
-                  {rec.title ?? rec.name}
-                </Link>
-                <p className="mono text-[10px] mt-1 uppercase tracking-wider" style={{ color: "var(--muted)" }}>
-                  {[year, rating && `★ ${rating}`, rec.media_type === "tv" ? "Series" : "Film"]
-                    .filter(Boolean)
-                    .join("  ·  ")}
                 </p>
-                <p
-                  className="mono text-[9px] mt-1.5 uppercase tracking-wider line-clamp-1"
-                  style={{ color: "var(--bulb)" }}
-                  title={rec.because ? `Because you watched ${rec.because}` : "Trending this week"}
-                >
-                  {rec.because ? `Because: ${rec.because}` : "Trending this week"}
-                </p>
+                <button onClick={undo} className="chip text-xs px-3">
+                  Undo
+                </button>
+                <button onClick={advance} className="btn text-xs px-3 py-0">
+                  Next →
+                </button>
               </div>
-
-              {state ? (
-                <div
-                  className="mt-auto flex items-stretch border"
-                  style={{
-                    borderColor: "var(--ink-line)",
-                    background: "var(--ink-raised)",
-                  }}
-                >
-                  <span
-                    className="flex-1 text-xs py-1.5 text-center"
-                    style={{ color: "var(--good)" }}
-                  >
-                    {state.status === "completed" ? "✓ Watched" : "✓ Watchlisted"}
-                  </span>
-                  <button
-                    onClick={() => undo(rec)}
-                    disabled={!state.id}
-                    className="text-xs px-2.5 font-semibold disabled:opacity-40"
-                    style={{ borderLeft: "1px solid var(--ink-line)", color: "var(--muted)" }}
-                    title="Remove it from your library again"
-                  >
-                    Undo
-                  </button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-px mt-auto border" style={{ borderColor: "var(--ink-line)", background: "var(--ink-line)" }}>
-                  <button
-                    onClick={() => mark(rec, "completed")}
-                    className="text-[11px] py-1.5 font-semibold transition-colors"
-                    style={{ background: "var(--ink)", color: "var(--paper)" }}
-                    title="Already watched it — log it as completed"
-                  >
-                    ✓ Seen it
-                  </button>
-                  <button
-                    onClick={() => mark(rec, "watchlist")}
-                    className="text-[11px] py-1.5 font-semibold transition-colors"
-                    style={{ background: "var(--bulb)", color: "var(--ink)" }}
-                    title="Save it to watch later"
-                  >
-                    + Watchlist
-                  </button>
-                </div>
-              )}
-            </div>
-          );
-        })}
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );

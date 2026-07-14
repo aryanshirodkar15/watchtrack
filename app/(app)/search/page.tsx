@@ -325,11 +325,12 @@ export default function SearchPage() {
         })}
       </div>
 
-      {/* Until a search happens, fill the page with the reco shelf so
-          adding can continue without typing anything. */}
+      {/* Until a search happens, show the swipe deck so adding can
+          continue without typing anything. Offset past the dashboard's
+          batch so the two decks never show the same titles. */}
       {!searched && !loading && (
         <div className="mt-4">
-          <Recommendations layout="grid" limit={20} start={12} />
+          <Recommendations limit={20} start={12} />
         </div>
       )}
     </div>
