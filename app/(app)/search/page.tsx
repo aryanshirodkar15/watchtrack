@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import ProviderBadges, { type Provider } from "@/components/ProviderBadges";
+import Recommendations from "@/components/Recommendations";
 
 type Result = {
   id: number;
@@ -102,6 +103,14 @@ export default function SearchPage() {
         <p className="text-sm" style={{ color: "var(--muted)" }}>
           No matches. Try a different spelling or the original-language title.
         </p>
+      )}
+
+      {/* Until a search happens, fill the page with the reco shelf so
+          adding can continue without typing anything. */}
+      {!searched && !loading && (
+        <div className="mt-4">
+          <Recommendations />
+        </div>
       )}
 
       <div className="space-y-3">

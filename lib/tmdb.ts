@@ -25,6 +25,39 @@ export type TmdbSearchResult = {
   overview: string;
   genre_ids: number[];
   vote_average?: number;
+  vote_count?: number;
+};
+
+// TMDB's stable numeric genre ids (movie + tv), so candidate genre_ids can
+// be matched against the genre names stored on library rows.
+export const TMDB_GENRE_NAMES: Record<number, string> = {
+  28: "Action",
+  12: "Adventure",
+  16: "Animation",
+  35: "Comedy",
+  80: "Crime",
+  99: "Documentary",
+  18: "Drama",
+  10751: "Family",
+  14: "Fantasy",
+  36: "History",
+  27: "Horror",
+  10402: "Music",
+  9648: "Mystery",
+  10749: "Romance",
+  878: "Science Fiction",
+  10770: "TV Movie",
+  53: "Thriller",
+  10752: "War",
+  37: "Western",
+  10759: "Action & Adventure",
+  10762: "Kids",
+  10763: "News",
+  10764: "Reality",
+  10765: "Sci-Fi & Fantasy",
+  10766: "Soap",
+  10767: "Talk",
+  10768: "War & Politics",
 };
 
 export async function searchMulti(query: string) {
@@ -46,13 +79,28 @@ export async function getDetails(tmdbId: number, mediaType: "movie" | "tv") {
   return res.json();
 }
 
-export async function getSimilar(tmdbId: number, mediaType: "movie" | "tv") {
-  const res = await fetch(
-    `${BASE_URL}/${mediaType}/${tmdbId}/recommendations?${apiKeyParam()}`
-  );
-  if (!res.ok) throw new Error(`TMDB recommendations failed: ${res.status}`);
+async function fetchResults(url: string): Promise<TmdbSearchResult[]> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`TMDB request failed: ${res.status}`);
   const data = await res.json();
-  return data.results as TmdbSearchResult[];
+  return (data.results ?? []) as TmdbSearchResult[];
+}
+
+// Both candidate pools for one seed title. "recommendations" is TMDB's
+// behavioral co-watch signal (stronger); "similar" is metadata-based
+// (weaker but wider), so each seed contributes up to ~40 candidates.
+export async function getCandidates(tmdbId: number, mediaType: "movie" | "tv") {
+  const [recs, similar] = await Promise.all([
+    fetchResults(`${BASE_URL}/${mediaType}/${tmdbId}/recommendations?${apiKeyParam()}`),
+    fetchResults(`${BASE_URL}/${mediaType}/${tmdbId}/similar?${apiKeyParam()}`),
+  ]);
+  return { recs, similar };
+}
+
+// This week's trending films and series, for backfilling thin libraries.
+export async function getTrending(): Promise<TmdbSearchResult[]> {
+  const results = await fetchResults(`${BASE_URL}/trending/all/week?${apiKeyParam()}`);
+  return results.filter((r) => r.media_type === "movie" || r.media_type === "tv");
 }
 
 export type TmdbEpisode = {

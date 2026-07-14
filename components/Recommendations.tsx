@@ -12,6 +12,7 @@ type Rec = {
   release_date?: string;
   first_air_date?: string;
   vote_average?: number;
+  because: string | null;
 };
 
 export default function Recommendations() {
@@ -84,11 +85,15 @@ export default function Recommendations() {
     );
   }
 
+  const hasPersonal = recs.some((r) => r.because);
+
   return (
     <section data-reveal>
       {header}
       <p className="text-sm mb-5" style={{ color: "var(--muted)" }}>
-        Ranked from the titles you rated highest. Seen one already? Log it in one tap.
+        {hasPersonal
+          ? "Ranked from the titles you rated highest. Seen one already? Log it in one tap."
+          : "Trending this week to get you started. Log what you have seen, and these become personal."}
       </p>
 
       <div className="flex gap-5 overflow-x-auto pb-3 -mx-4 px-4 sm:-mx-6 sm:px-6 pt-2">
@@ -142,6 +147,13 @@ export default function Recommendations() {
                   {[year, rating && `★ ${rating}`, rec.media_type === "tv" ? "Series" : "Film"]
                     .filter(Boolean)
                     .join("  ·  ")}
+                </p>
+                <p
+                  className="mono text-[9px] mt-1.5 uppercase tracking-wider line-clamp-1"
+                  style={{ color: "var(--bulb)" }}
+                  title={rec.because ? `Because you watched ${rec.because}` : "Trending this week"}
+                >
+                  {rec.because ? `Because: ${rec.because}` : "Trending this week"}
                 </p>
               </div>
 
