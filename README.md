@@ -3,6 +3,13 @@
 Track every film and series you finish, see the hours add up, and get
 recommendations for what to watch next.
 
+![Dashboard — total hours, counters, genre breakdown](docs/screenshots/dashboard.png)
+
+<p align="center">
+  <img src="docs/screenshots/library.png" alt="Library — statuses, episode progress, stream-on badges" width="49%">
+  <img src="docs/screenshots/search.png" alt="Search — TMDB results with streaming availability" width="49%">
+</p>
+
 ## What works right now
 
 - **Email + password login** (Auth.js / NextAuth v5, JWT sessions, bcrypt hashing)
