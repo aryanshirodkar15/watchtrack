@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { summarize, formatHours, minutesWatched } from "@/lib/stats";
 import { getWatchedTotals } from "@/lib/progress";
 import Recommendations from "@/components/Recommendations";
+import StatusShelves from "@/components/StatusShelves";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -124,6 +125,8 @@ export default async function DashboardPage() {
           </p>
         </section>
       )}
+
+      <StatusShelves items={items} />
 
       <Recommendations />
     </div>

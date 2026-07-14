@@ -28,6 +28,12 @@ export default function LibraryPage() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [providers, setProviders] = useState<Record<string, Provider[]>>({});
 
+  // Honor ?filter= links from the dashboard shelves.
+  useEffect(() => {
+    const f = new URLSearchParams(window.location.search).get("filter");
+    if (f && FILTERS.includes(f)) setFilter(f);
+  }, []);
+
   useEffect(() => {
     fetch("/api/library")
       .then((r) => r.json())
