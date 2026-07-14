@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Rec = {
   id: number;
@@ -31,7 +31,17 @@ export default function Recommendations({ layout = "row", limit = 12, start = 0 
   const [offset, setOffset] = useState(start);
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(true);
-  const [logged, setLogged] = useState<Record<string, "completed" | "watchlist">>({});
+  // Per-card action state; id arrives from the POST so Undo can delete it.
+  const [logged, setLogged] = useState<
+    Record<string, { status: "completed" | "watchlist"; id?: string }>
+  >({});
+  const scrollerRef = useRef<HTMLDivElement>(null);
+
+  // Fresh batch: snap the shelf back to the first title. (React reuses the
+  // scroller node across renders, so its scroll position would otherwise stick.)
+  useEffect(() => {
+    if (scrollerRef.current) scrollerRef.current.scrollLeft = 0;
+  }, [recs]);
 
   const load = useCallback(
     (off: number) => {
@@ -61,8 +71,8 @@ export default function Recommendations({ layout = "row", limit = 12, start = 0 
 
   async function mark(rec: Rec, status: "completed" | "watchlist") {
     const key = `${rec.media_type}-${rec.id}`;
-    setLogged((prev) => ({ ...prev, [key]: status }));
-    await fetch("/api/library", {
+    setLogged((prev) => ({ ...prev, [key]: { status } }));
+    const res = await fetch("/api/library", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -71,6 +81,32 @@ export default function Recommendations({ layout = "row", limit = 12, start = 0 
         status,
       }),
     });
+    const data = await res.json().catch(() => ({}));
+    const id: string | undefined = data.id ?? data.item?.id;
+    if (res.ok && id) {
+      setLogged((prev) =>
+        prev[key] ? { ...prev, [key]: { ...prev[key], id } } : prev
+      );
+    } else if (!res.ok) {
+      // Add failed: put the buttons back so it can be retried.
+      setLogged((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  }
+
+  async function undo(rec: Rec) {
+    const key = `${rec.media_type}-${rec.id}`;
+    const entry = logged[key];
+    if (!entry?.id) return;
+    setLogged((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    await fetch(`/api/library/${entry.id}`, { method: "DELETE" });
   }
 
   const canRefresh = total > limit;
@@ -144,7 +180,7 @@ export default function Recommendations({ layout = "row", limit = 12, start = 0 
           : "Trending this week to get you started. Log what you have seen, and these become personal."}
       </p>
 
-      <div className={containerClass}>
+      <div ref={scrollerRef} className={containerClass}>
         {recs.map((rec) => {
           const key = `${rec.media_type}-${rec.id}`;
           const state = logged[key];
@@ -202,16 +238,29 @@ export default function Recommendations({ layout = "row", limit = 12, start = 0 
               </div>
 
               {state ? (
-                <p
-                  className="mt-auto text-xs py-1.5 text-center border"
+                <div
+                  className="mt-auto flex items-stretch border"
                   style={{
-                    color: "var(--good)",
                     borderColor: "var(--ink-line)",
                     background: "var(--ink-raised)",
                   }}
                 >
-                  {state === "completed" ? "✓ Logged as watched" : "✓ On your watchlist"}
-                </p>
+                  <span
+                    className="flex-1 text-xs py-1.5 text-center"
+                    style={{ color: "var(--good)" }}
+                  >
+                    {state.status === "completed" ? "✓ Watched" : "✓ Watchlisted"}
+                  </span>
+                  <button
+                    onClick={() => undo(rec)}
+                    disabled={!state.id}
+                    className="text-xs px-2.5 font-semibold disabled:opacity-40"
+                    style={{ borderLeft: "1px solid var(--ink-line)", color: "var(--muted)" }}
+                    title="Remove it from your library again"
+                  >
+                    Undo
+                  </button>
+                </div>
               ) : (
                 <div className="grid grid-cols-2 gap-px mt-auto border" style={{ borderColor: "var(--ink-line)", background: "var(--ink-line)" }}>
                   <button
