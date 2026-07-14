@@ -24,6 +24,7 @@ export type TmdbSearchResult = {
   first_air_date?: string;
   overview: string;
   genre_ids: number[];
+  vote_average?: number;
 };
 
 export async function searchMulti(query: string) {

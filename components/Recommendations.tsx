@@ -9,13 +9,16 @@ type Rec = {
   name?: string;
   poster_path: string | null;
   overview: string;
+  release_date?: string;
+  first_air_date?: string;
+  vote_average?: number;
 };
 
 export default function Recommendations() {
   const [recs, setRecs] = useState<Rec[]>([]);
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(true);
-  const [added, setAdded] = useState<Set<number>>(new Set());
+  const [logged, setLogged] = useState<Record<string, "completed" | "watchlist">>({});
 
   useEffect(() => {
     fetch("/api/tmdb/recommend")
@@ -28,26 +31,44 @@ export default function Recommendations() {
       .catch(() => setLoading(false));
   }, []);
 
-  async function addToWatchlist(rec: Rec) {
+  async function mark(rec: Rec, status: "completed" | "watchlist") {
+    const key = `${rec.media_type}-${rec.id}`;
+    setLogged((prev) => ({ ...prev, [key]: status }));
     await fetch("/api/library", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         tmdbId: rec.id,
         mediaType: rec.media_type,
-        status: "watchlist",
+        status,
       }),
     });
-    setAdded((prev) => new Set(prev).add(rec.id));
   }
+
+  const header = (
+    <div className="flex items-baseline gap-3 mb-1">
+      <h2 className="display text-2xl">WATCH NEXT</h2>
+      <span className="mono text-[10px] uppercase tracking-[0.25em]" style={{ color: "var(--bulb)" }}>
+        Picked for you
+      </span>
+    </div>
+  );
 
   if (loading) {
     return (
       <section>
-        <h2 className="display text-2xl mb-5">WATCH NEXT</h2>
-        <p className="text-sm" style={{ color: "var(--muted)" }}>
+        {header}
+        <p className="text-sm mb-5" style={{ color: "var(--muted)" }}>
           Working out what fits...
         </p>
+        <div className="flex gap-5 overflow-hidden">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="w-40 shrink-0">
+              <div className="skeleton aspect-[2/3] mb-2" />
+              <div className="skeleton h-4 w-3/4" />
+            </div>
+          ))}
+        </div>
       </section>
     );
   }
@@ -55,7 +76,7 @@ export default function Recommendations() {
   if (recs.length === 0) {
     return (
       <section>
-        <h2 className="display text-2xl mb-5">WATCH NEXT</h2>
+        {header}
         <p className="text-sm" style={{ color: "var(--muted)" }}>
           {note || "Recommendations appear once you have marked a few titles as completed."}
         </p>
@@ -65,36 +86,99 @@ export default function Recommendations() {
 
   return (
     <section data-reveal>
-      <h2 className="display text-2xl mb-1">WATCH NEXT</h2>
+      {header}
       <p className="text-sm mb-5" style={{ color: "var(--muted)" }}>
-        Built from the titles you rated highest.
+        Ranked from the titles you rated highest. Seen one already? Log it in one tap.
       </p>
 
-      <div className="flex gap-4 overflow-x-auto pb-3 -mx-6 px-6">
-        {recs.map((rec) => (
-          <div key={`${rec.media_type}-${rec.id}`} className="w-36 shrink-0">
-            <div className="poster aspect-[2/3] mb-2">
-              {rec.poster_path && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={`https://image.tmdb.org/t/p/w342${rec.poster_path}`}
-                  alt=""
-                  className="w-full h-full object-cover"
-                />
+      <div className="flex gap-5 overflow-x-auto pb-3 -mx-4 px-4 sm:-mx-6 sm:px-6 pt-2">
+        {recs.map((rec, idx) => {
+          const key = `${rec.media_type}-${rec.id}`;
+          const state = logged[key];
+          const year = (rec.release_date ?? rec.first_air_date ?? "").slice(0, 4);
+          const rating = rec.vote_average ? rec.vote_average.toFixed(1) : null;
+
+          return (
+            <div
+              key={key}
+              className="w-40 shrink-0 transition-opacity duration-500"
+              style={state ? { opacity: 0.55 } : undefined}
+            >
+              <div className="relative">
+                <div className="poster aspect-[2/3]" title={rec.overview || undefined}>
+                  {rec.poster_path ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={`https://image.tmdb.org/t/p/w342${rec.poster_path}`}
+                      alt={rec.title ?? rec.name}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="block p-3 text-xs leading-tight font-semibold">
+                      {rec.title ?? rec.name}
+                    </span>
+                  )}
+                </div>
+                {/* Top-10-style rank, overlapping the poster's corner. */}
+                <span
+                  aria-hidden
+                  className="display absolute -bottom-4 -left-1 text-6xl leading-none pointer-events-none select-none"
+                  style={{
+                    color: "transparent",
+                    WebkitTextStroke: "2px var(--paper)",
+                    textShadow: "3px 3px 0 rgba(0,0,0,0.6)",
+                  }}
+                >
+                  {idx + 1}
+                </span>
+              </div>
+
+              <div className="mt-3 pl-8 min-h-10">
+                <p className="text-sm leading-tight line-clamp-2 font-semibold">
+                  {rec.title ?? rec.name}
+                </p>
+                <p className="mono text-[10px] mt-1 uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+                  {[year, rating && `★ ${rating}`, rec.media_type === "tv" ? "Series" : "Film"]
+                    .filter(Boolean)
+                    .join("  ·  ")}
+                </p>
+              </div>
+
+              {state ? (
+                <p
+                  className="mt-2 text-xs py-1.5 text-center border"
+                  style={{
+                    color: "var(--good)",
+                    borderColor: "var(--ink-line)",
+                    background: "var(--ink-raised)",
+                  }}
+                >
+                  {state === "completed" ? "✓ Logged as watched" : "✓ On your watchlist"}
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 gap-px mt-2 border" style={{ borderColor: "var(--ink-line)", background: "var(--ink-line)" }}>
+                  <button
+                    onClick={() => mark(rec, "completed")}
+                    className="text-[11px] py-1.5 font-semibold transition-colors"
+                    style={{ background: "var(--ink)", color: "var(--paper)" }}
+                    title="Already watched it — log it as completed"
+                  >
+                    ✓ Seen it
+                  </button>
+                  <button
+                    onClick={() => mark(rec, "watchlist")}
+                    className="text-[11px] py-1.5 font-semibold transition-colors"
+                    style={{ background: "var(--bulb)", color: "var(--ink)" }}
+                    title="Save it to watch later"
+                  >
+                    + Watchlist
+                  </button>
+                </div>
               )}
             </div>
-            <p className="text-sm leading-tight mb-2 line-clamp-2">
-              {rec.title ?? rec.name}
-            </p>
-            <button
-              onClick={() => addToWatchlist(rec)}
-              disabled={added.has(rec.id)}
-              className="chip w-full text-xs py-1.5 disabled:opacity-50"
-            >
-              {added.has(rec.id) ? "On watchlist" : "Add to watchlist"}
-            </button>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

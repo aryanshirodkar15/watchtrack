@@ -283,6 +283,27 @@ body {
   }
 }
 
+/* Loading placeholder: raised block with a slow sheen passing over. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--ink-raised);
+  border: 1px solid var(--ink-line);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(232, 228, 220, 0.06), transparent);
+  animation: shimmer 1.6s infinite;
+}
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
 /* Landing-page marquee: outline type drifting past, doubled for a
    seamless loop. */
 .marquee {
