@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { libraryItems, seasons } from "@/db/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import { getDetails } from "@/lib/tmdb";
 import { setSeasonsWatched } from "@/lib/watched";
 import { syncProgress } from "@/lib/progress";
@@ -12,10 +12,12 @@ export async function GET() {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  // Stack order: the most recently added title sits on top.
   const items = await db
     .select()
     .from(libraryItems)
     .where(eq(libraryItems.userId, (session.user as { id: string }).id))
+    .orderBy(desc(libraryItems.createdAt), desc(libraryItems.updatedAt))
     .all();
 
   return NextResponse.json({ items });

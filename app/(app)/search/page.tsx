@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ProviderBadges, { type Provider } from "@/components/ProviderBadges";
 import Recommendations from "@/components/Recommendations";
+import RatingSlider from "@/components/RatingSlider";
 
 type Result = {
   id: number;
@@ -22,6 +23,7 @@ type AddState =
   | { phase: "choosing" }
   | { phase: "saving" }
   | { phase: "seasons"; id: string; totalSeasons: number }
+  | { phase: "rate"; id: string; status: string; detail?: string }
   | { phase: "added"; id?: string; status: string; detail?: string };
 
 const STATUS_OPTIONS = ["completed", "watching", "watchlist"] as const;
@@ -124,15 +126,18 @@ export default function SearchPage() {
     if (r.media_type === "tv" && status === "watching" && (data.totalSeasons ?? 0) > 0) {
       // Ask how far in they are before confirming.
       setState(key, { phase: "seasons", id: data.id, totalSeasons: data.totalSeasons });
-    } else {
+    } else if (status === "completed") {
+      // Completed anything: ask for a rating on the spot.
       setInLibrary((prev) => ({ ...prev, [key]: status }));
       setState(key, {
-        phase: "added",
+        phase: "rate",
         id: data.id,
         status,
-        detail:
-          r.media_type === "tv" && status === "completed" ? "All seasons logged" : undefined,
+        detail: r.media_type === "tv" ? "All seasons logged" : undefined,
       });
+    } else {
+      setInLibrary((prev) => ({ ...prev, [key]: status }));
+      setState(key, { phase: "added", id: data.id, status });
     }
   }
 
@@ -147,13 +152,39 @@ export default function SearchPage() {
         body: JSON.stringify({ seasonsWatched: k }),
       });
     }
-    setInLibrary((prev) => ({ ...prev, [key]: "watching" }));
+    const detail = k > 0 ? `${k} season${k === 1 ? "" : "s"} logged` : undefined;
+    if (k === st.totalSeasons) {
+      // Finished every season -> the show is completed; rate it.
+      setInLibrary((prev) => ({ ...prev, [key]: "completed" }));
+      setState(key, { phase: "rate", id: st.id, status: "completed", detail });
+    } else {
+      setInLibrary((prev) => ({ ...prev, [key]: "watching" }));
+      setState(key, { phase: "added", id: st.id, status: "watching", detail });
+    }
+  }
+
+  async function rate(r: Result, rating: number) {
+    const key = `${r.media_type}-${r.id}`;
+    const st = addState[key];
+    if (st?.phase !== "rate") return;
     setState(key, {
       phase: "added",
       id: st.id,
-      status: "watching",
-      detail: k > 0 ? `${k} season${k === 1 ? "" : "s"} logged` : undefined,
+      status: st.status,
+      detail: [st.detail, `★ ${rating}/10`].filter(Boolean).join(" · "),
     });
+    await fetch(`/api/library/${st.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating }),
+    });
+  }
+
+  function skipRate(r: Result) {
+    const key = `${r.media_type}-${r.id}`;
+    const st = addState[key];
+    if (st?.phase !== "rate") return;
+    setState(key, { phase: "added", id: st.id, status: st.status, detail: st.detail });
   }
 
   async function undoAdd(r: Result) {
@@ -293,6 +324,8 @@ export default function SearchPage() {
                       ))}
                     </select>
                   </div>
+                ) : st?.phase === "rate" ? (
+                  <RatingSlider onSave={(v) => rate(r, v)} onSkip={() => skipRate(r)} />
                 ) : st?.phase === "saving" ? (
                   <p className="flex-1 sm:flex-none text-xs text-center py-1.5" style={{ color: "var(--muted)" }}>
                     Saving...

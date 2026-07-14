@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import RatingSlider from "@/components/RatingSlider";
 
 // Add-to-library controls for the title page: Add -> status choice ->
 // (series + watching) season picker -> confirmation with undo. Mirrors the
@@ -12,6 +13,7 @@ type Phase =
   | { name: "choosing" }
   | { name: "saving" }
   | { name: "seasons"; id: string; totalSeasons: number }
+  | { name: "rate"; id: string; status: string; detail?: string }
   | { name: "added"; id: string; status: string; detail?: string };
 
 const STATUS_OPTIONS = ["completed", "watching", "watchlist"] as const;
@@ -52,13 +54,16 @@ export default function TitleActions({
     }
     if (mediaType === "tv" && status === "watching" && (data.totalSeasons ?? 0) > 0) {
       setPhase({ name: "seasons", id: data.id, totalSeasons: data.totalSeasons });
-    } else {
+    } else if (status === "completed") {
+      // Completed anything: ask for a rating on the spot.
       setPhase({
-        name: "added",
+        name: "rate",
         id: data.id,
         status,
-        detail: mediaType === "tv" && status === "completed" ? "All seasons logged" : undefined,
+        detail: mediaType === "tv" ? "All seasons logged" : undefined,
       });
+    } else {
+      setPhase({ name: "added", id: data.id, status });
     }
   }
 
@@ -71,11 +76,28 @@ export default function TitleActions({
         body: JSON.stringify({ seasonsWatched: k }),
       });
     }
+    const detail = k > 0 ? `${k} season${k === 1 ? "" : "s"} logged` : undefined;
+    if (k === phase.totalSeasons) {
+      // Finished every season -> the show is completed; rate it.
+      setPhase({ name: "rate", id: phase.id, status: "completed", detail });
+    } else {
+      setPhase({ name: "added", id: phase.id, status: "watching", detail });
+    }
+  }
+
+  async function saveRating(rating: number) {
+    if (phase.name !== "rate") return;
+    const { id, status, detail } = phase;
     setPhase({
       name: "added",
-      id: phase.id,
-      status: "watching",
-      detail: k > 0 ? `${k} season${k === 1 ? "" : "s"} logged` : undefined,
+      id,
+      status,
+      detail: [detail, `★ ${rating}/10`].filter(Boolean).join(" · "),
+    });
+    await fetch(`/api/library/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating }),
     });
   }
 
@@ -118,6 +140,19 @@ export default function TitleActions({
         <button onClick={undo} className="chip text-xs px-3">
           Undo
         </button>
+      </div>
+    );
+  }
+
+  if (phase.name === "rate") {
+    return (
+      <div className="max-w-xs">
+        <RatingSlider
+          onSave={saveRating}
+          onSkip={() =>
+            setPhase({ name: "added", id: phase.id, status: phase.status, detail: phase.detail })
+          }
+        />
       </div>
     );
   }
