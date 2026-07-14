@@ -306,6 +306,22 @@ body {
   }
 }
 
+/* Swipe deck: a freshly promoted card rises from where the peeking card
+   sat behind the one that just flew off. */
+@keyframes card-in {
+  from {
+    transform: scale(0.94) translateY(14px);
+    opacity: 0.75;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.card-in {
+  animation: card-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* Loading placeholder: raised block with a slow sheen passing over. */
 .skeleton {
   position: relative;

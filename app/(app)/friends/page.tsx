@@ -66,7 +66,7 @@ export default function FriendsPage() {
       <div>
         <h1 className="display text-4xl mb-2">FRIENDS</h1>
         <p className="text-sm" style={{ color: "var(--muted)" }}>
-          Add friends by email, browse their libraries, and see how your tastes blend.
+          Add friends by username, browse their libraries, and see how your tastes blend.
         </p>
       </div>
 
@@ -139,8 +139,9 @@ export default function FriendsPage() {
             </h2>
             {friends.length === 0 ? (
               <p className="text-sm" style={{ color: "var(--muted)" }}>
-                No friends yet. Send a request above — they sign up with the same email, accept, and
-                you can browse each other&apos;s watch history.
+                No friends yet. Ask a friend for their username (it&apos;s on their Profile page),
+                send a request above, and once they accept you can browse each other&apos;s
+                watch history.
               </p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

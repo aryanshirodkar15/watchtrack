@@ -58,6 +58,20 @@ export const watchedEpisodes = sqliteTable(
   (t) => [primaryKey({ columns: [t.libraryItemId, t.seasonNumber, t.episodeNumber] })]
 );
 
+// One row per recommendation the user swiped away. Feeds the recommender:
+// passed titles never come back, and their genres get down-ranked.
+export const recPasses = sqliteTable(
+  "rec_passes",
+  {
+    userId: text("user_id").notNull().references(() => users.id),
+    mediaType: text("media_type").notNull(),
+    tmdbId: integer("tmdb_id").notNull(),
+    genreIds: text("genre_ids").notNull().default("[]"), // JSON array of TMDB genre ids
+    createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.mediaType, t.tmdbId] })]
+);
+
 // Rate-limit counters for the auth endpoints, keyed by scope:ip. Stored in
 // the database so limits hold across serverless instances.
 export const authAttempts = sqliteTable("auth_attempts", {

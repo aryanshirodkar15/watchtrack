@@ -14,6 +14,7 @@ type Rec = {
   release_date?: string;
   first_air_date?: string;
   vote_average?: number;
+  genre_ids?: number[];
   because: string | null;
   rank: number;
 };
@@ -99,9 +100,19 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
   }
 
   function pass() {
-    if (leaving) return;
+    if (leaving || !top) return;
+    // Tell the recommender: don't show this again, cool down its genres.
+    fetch("/api/recs/pass", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mediaType: top.media_type,
+        tmdbId: top.id,
+        genreIds: top.genre_ids ?? [],
+      }),
+    }).catch(() => {});
     setLeaving("left");
-    setTimeout(advance, 260);
+    setTimeout(advance, 320);
   }
 
   function openOptions() {
@@ -258,7 +269,7 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
   const rating = top.vote_average ? top.vote_average.toFixed(1) : null;
   const stampOpacity = Math.min(Math.abs(dx) / SWIPE_THRESHOLD, 1);
   const cardTransform = leaving
-    ? `translateX(${leaving === "left" ? "-150%" : "150%"}) rotate(${leaving === "left" ? -18 : 18}deg)`
+    ? `translateX(${leaving === "left" ? "-165%" : "165%"}) rotate(${leaving === "left" ? -24 : 24}deg)`
     : `translateX(${dx}px) rotate(${dx * 0.06}deg)`;
 
   return (
@@ -292,13 +303,19 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
           </div>
         )}
 
-        {/* Top card */}
+        {/* Top card. Keyed by title so a swiped-away card unmounts instead
+            of the same DOM node animating back into place with the next
+            card's content; card-in makes the replacement rise from where
+            the peeking card sat. */}
         <div
-          className="absolute inset-x-0 top-0 select-none"
+          key={`${top.media_type}-${top.id}`}
+          className="absolute inset-x-0 top-0 select-none card-in"
           style={{
             transform: cardTransform,
             opacity: leaving ? 0 : 1,
-            transition: dragging ? "none" : "transform 0.26s ease, opacity 0.26s ease",
+            transition: dragging
+              ? "none"
+              : "transform 0.32s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.24s ease-out",
             touchAction: "pan-y",
             cursor: phase.name === "browse" ? "grab" : "default",
           }}

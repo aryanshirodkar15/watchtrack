@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
-import { libraryItems } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { libraryItems, recPasses } from "@/db/schema";
+import { desc, eq } from "drizzle-orm";
 import {
   getCandidates,
   getTrending,
@@ -46,6 +46,29 @@ export async function GET(req: Request) {
     .all();
 
   const libraryKeys = new Set(items.map((i) => `${i.mediaType}-${i.tmdbId}`));
+
+  // Left-swipe memory: passed titles never resurface, and their genres are
+  // cooled down so what the user actually watches fills the gap.
+  const passes = await db
+    .select()
+    .from(recPasses)
+    .where(eq(recPasses.userId, userId))
+    .orderBy(desc(recPasses.createdAt))
+    .limit(300)
+    .all();
+  for (const p of passes) libraryKeys.add(`${p.mediaType}-${p.tmdbId}`);
+  const genrePassCount = new Map<number, number>();
+  let totalPasses = 0;
+  for (const p of passes) {
+    let gids: number[] = [];
+    try {
+      gids = JSON.parse(p.genreIds) as number[];
+    } catch {}
+    for (const gid of gids) {
+      genrePassCount.set(gid, (genrePassCount.get(gid) ?? 0) + 1);
+      totalPasses++;
+    }
+  }
 
   // Genre affinity: minutes-agnostic, rating-weighted share of each genre
   // across everything the user has filed.
@@ -132,7 +155,19 @@ export async function GET(req: Request) {
       const quality =
         ((c.item.vote_average ?? 0) / 10) *
         Math.min((c.item.vote_count ?? 0) / 300, 1);
-      return { item: c.item, final: c.score + genreBoost * 0.9 + quality * 0.5 };
+      // Down-rank genres the user keeps swiping away: multiplicative, so
+      // it bites regardless of how strong the base score is.
+      let passShare = 0;
+      if (totalPasses > 0) {
+        for (const gid of c.item.genre_ids ?? []) {
+          passShare += (genrePassCount.get(gid) ?? 0) / totalPasses;
+        }
+      }
+      const damp = 1 - 0.6 * Math.min(passShare, 1);
+      return {
+        item: c.item,
+        final: (c.score + genreBoost * 0.9 + quality * 0.5) * damp,
+      };
     })
     .sort((a, b) => b.final - a.final)
     .slice(0, 100)

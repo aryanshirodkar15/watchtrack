@@ -62,6 +62,14 @@ CREATE TABLE IF NOT EXISTS watched_episodes (
   watched_at TEXT DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (library_item_id, season_number, episode_number)
 );
+CREATE TABLE IF NOT EXISTS rec_passes (
+  user_id TEXT NOT NULL REFERENCES users(id),
+  media_type TEXT NOT NULL,
+  tmdb_id INTEGER NOT NULL,
+  genre_ids TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, media_type, tmdb_id)
+);
 CREATE TABLE IF NOT EXISTS auth_attempts (
   key TEXT PRIMARY KEY,
   count INTEGER NOT NULL DEFAULT 0,
