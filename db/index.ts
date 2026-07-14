@@ -1,16 +1,27 @@
-import Database from "better-sqlite3";
-import { drizzle } from "drizzle-orm/better-sqlite3";
+import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
 import * as schema from "./schema";
-import path from "path";
 
-const sqlite = new Database(path.join(process.cwd(), "watchtrack.db"));
-sqlite.pragma("journal_mode = WAL");
+// Local file database in development; Turso (hosted libSQL) in production,
+// where serverless filesystems are ephemeral. Set TURSO_DATABASE_URL and
+// TURSO_AUTH_TOKEN in the deployment environment.
+const client = createClient({
+  url: process.env.TURSO_DATABASE_URL ?? "file:watchtrack.db",
+  authToken: process.env.TURSO_AUTH_TOKEN,
+});
 
-export const db = drizzle(sqlite, { schema });
+export const db = drizzle(client, { schema });
 
 // Create tables on first run if they don't exist. Simple approach for a
-// small local-first app; swap for real drizzle-kit migrations later.
-sqlite.exec(`
+// small app; swap for real drizzle-kit migrations later. Skipped during
+// `next build`, where parallel page-data workers would contend for the DB.
+if (process.env.NEXT_PHASE !== "phase-production-build") {
+  if (!process.env.TURSO_DATABASE_URL) {
+    // Local file mode: tolerate concurrent processes (dev server + scripts).
+    await client.execute("PRAGMA busy_timeout = 10000");
+    await client.execute("PRAGMA journal_mode = WAL");
+  }
+  await client.executeMultiple(`
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -58,3 +69,4 @@ CREATE TABLE IF NOT EXISTS provider_cache (
   PRIMARY KEY (tmdb_id, media_type)
 );
 `);
+}
