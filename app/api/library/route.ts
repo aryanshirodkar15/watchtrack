@@ -5,6 +5,8 @@ import { db } from "@/db";
 import { libraryItems, seasons } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getDetails } from "@/lib/tmdb";
+import { setSeasonsWatched } from "@/lib/watched";
+import { syncProgress } from "@/lib/progress";
 
 export async function GET() {
   const session = await auth();
@@ -25,10 +27,13 @@ export async function POST(req: Request) {
   const userId = (session.user as { id: string }).id;
 
   const body = await req.json();
-  const { tmdbId, mediaType, status } = body as {
+  const { tmdbId, mediaType, status, seasonsWatched } = body as {
     tmdbId: number;
     mediaType: "movie" | "tv";
     status?: string;
+    // For tv: how many regular seasons are already watched. Ignored for
+    // movies; "completed" tv items get every season regardless.
+    seasonsWatched?: number;
   };
 
   if (!tmdbId || !mediaType) {
@@ -48,7 +53,7 @@ export async function POST(req: Request) {
     )
     .get();
   if (existing) {
-    return NextResponse.json({ item: existing });
+    return NextResponse.json({ id: existing.id, item: existing, existing: true });
   }
 
   const details = await getDetails(tmdbId, mediaType);
@@ -77,6 +82,7 @@ export async function POST(req: Request) {
   // Record the show's season structure up front. The details response already
   // includes it, so this costs no extra TMDB calls; per-episode lists are
   // fetched lazily when a season is expanded or toggled.
+  let totalSeasons = 0;
   if (mediaType === "tv" && Array.isArray(details.seasons) && details.seasons.length > 0) {
     await db.insert(seasons).values(
       details.seasons.map(
@@ -94,7 +100,20 @@ export async function POST(req: Request) {
         })
       )
     );
+    totalSeasons = details.seasons.filter(
+      (s: { season_number: number }) => s.season_number > 0
+    ).length;
+
+    // "Completed" means the whole show was watched, so log every episode;
+    // otherwise honor an explicit "watched up to season k" from the client.
+    if (status === "completed") {
+      await setSeasonsWatched(id, tmdbId, runtimeMinutes, "all");
+      await syncProgress(id);
+    } else if (typeof seasonsWatched === "number" && seasonsWatched > 0) {
+      await setSeasonsWatched(id, tmdbId, runtimeMinutes, seasonsWatched);
+      await syncProgress(id);
+    }
   }
 
-  return NextResponse.json({ id });
+  return NextResponse.json({ id, totalSeasons });
 }

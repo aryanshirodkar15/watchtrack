@@ -3,6 +3,8 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { libraryItems, seasons, watchedEpisodes } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
+import { setSeasonsWatched } from "@/lib/watched";
+import { syncProgress } from "@/lib/progress";
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -23,6 +25,28 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     .update(libraryItems)
     .set(allowed)
     .where(and(eq(libraryItems.id, id), eq(libraryItems.userId, userId)));
+
+  // Season-level progress writes need the item itself (tmdbId, runtime).
+  const wantsSeasons = typeof body.seasonsWatched === "number";
+  const completing = body.status === "completed";
+  if (wantsSeasons || completing) {
+    const item = await db
+      .select()
+      .from(libraryItems)
+      .where(and(eq(libraryItems.id, id), eq(libraryItems.userId, userId)))
+      .get();
+    if (item?.mediaType === "tv") {
+      // Completing a show logs every episode; otherwise "watched up to
+      // season k" from the add flow's picker.
+      await setSeasonsWatched(
+        id,
+        item.tmdbId,
+        item.runtimeMinutes,
+        completing ? "all" : (body.seasonsWatched as number)
+      );
+      await syncProgress(id);
+    }
+  }
 
   return NextResponse.json({ ok: true });
 }

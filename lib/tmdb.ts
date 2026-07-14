@@ -26,6 +26,7 @@ export type TmdbSearchResult = {
   genre_ids: number[];
   vote_average?: number;
   vote_count?: number;
+  popularity?: number;
 };
 
 // TMDB's stable numeric genre ids (movie + tv), so candidate genre_ids can
@@ -68,9 +69,9 @@ export async function searchMulti(query: string) {
   );
   if (!res.ok) throw new Error(`TMDB search failed: ${res.status}`);
   const data = await res.json();
-  return (data.results as TmdbSearchResult[]).filter(
-    (r) => r.media_type === "movie" || r.media_type === "tv"
-  );
+  return (data.results as TmdbSearchResult[])
+    .filter((r) => r.media_type === "movie" || r.media_type === "tv")
+    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
 }
 
 export async function getDetails(tmdbId: number, mediaType: "movie" | "tv") {

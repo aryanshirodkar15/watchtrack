@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ProviderBadges, { type Provider } from "@/components/ProviderBadges";
 import Recommendations from "@/components/Recommendations";
 
@@ -15,76 +15,174 @@ type Result = {
   overview: string;
 };
 
+// Per-result add flow: Add button -> status choice -> (tv/watching only)
+// season picker -> confirmation with undo.
+type AddState =
+  | { phase: "choosing" }
+  | { phase: "saving" }
+  | { phase: "seasons"; id: string; totalSeasons: number }
+  | { phase: "added"; id?: string; status: string; detail?: string };
+
+const STATUS_OPTIONS = ["completed", "watching", "watchlist"] as const;
+
 export default function SearchPage() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Result[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
-  const [added, setAdded] = useState<Record<string, string>>({});
   const [providers, setProviders] = useState<Record<string, Provider[]>>({});
+  // What's already in the library, so results can say so: key -> status.
+  const [inLibrary, setInLibrary] = useState<Record<string, string>>({});
+  const [addState, setAddState] = useState<Record<string, AddState | undefined>>({});
+  const abortRef = useRef<AbortController | null>(null);
 
-  async function runSearch() {
-    if (!query.trim()) return;
-    setLoading(true);
-    setError("");
-    const res = await fetch(`/api/tmdb/search?q=${encodeURIComponent(query)}`);
-    const data = await res.json();
-    setLoading(false);
-    setSearched(true);
-    if (!res.ok) {
-      setError(data.error ?? "Search failed.");
+  useEffect(() => {
+    fetch("/api/library")
+      .then((r) => r.json())
+      .then((d) => {
+        const map: Record<string, string> = {};
+        for (const i of d.items ?? []) map[`${i.mediaType}-${i.tmdbId}`] = i.status;
+        setInLibrary(map);
+      })
+      .catch(() => {});
+  }, []);
+
+  // Live search: debounce keystrokes, cancel stale requests. Results come
+  // back popularity-ranked from the API.
+  useEffect(() => {
+    abortRef.current?.abort();
+    const q = query.trim();
+    if (q.length < 2) {
+      setResults([]);
+      setSearched(false);
+      setLoading(false);
+      setError("");
       return;
     }
-    const found: Result[] = data.results ?? [];
-    setResults(found);
-    setProviders({});
-    if (found.length > 0) {
-      fetch("/api/tmdb/providers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          titles: found.map((r) => ({ tmdbId: r.id, mediaType: r.media_type })),
-        }),
-      })
-        .then((r) => r.json())
-        .then((d) => setProviders(d.providers ?? {}))
-        .catch(() => {});
+    setLoading(true);
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/tmdb/search?q=${encodeURIComponent(q)}`, {
+          signal: ctrl.signal,
+        });
+        const data = await res.json();
+        if (ctrl.signal.aborted) return;
+        setLoading(false);
+        setSearched(true);
+        if (!res.ok) {
+          setError(data.error ?? "Search failed.");
+          setResults([]);
+          return;
+        }
+        setError("");
+        const found: Result[] = data.results ?? [];
+        setResults(found);
+        setProviders({});
+        if (found.length > 0) {
+          fetch("/api/tmdb/providers", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              titles: found.map((r) => ({ tmdbId: r.id, mediaType: r.media_type })),
+            }),
+          })
+            .then((r) => r.json())
+            .then((d) => setProviders(d.providers ?? {}))
+            .catch(() => {});
+        }
+      } catch {
+        if (!ctrl.signal.aborted) setLoading(false);
+      }
+    }, 350);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [query]);
+
+  function setState(key: string, state: AddState | undefined) {
+    setAddState((prev) => ({ ...prev, [key]: state }));
+  }
+
+  async function choose(r: Result, status: (typeof STATUS_OPTIONS)[number]) {
+    const key = `${r.media_type}-${r.id}`;
+    setState(key, { phase: "saving" });
+    const res = await fetch("/api/library", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tmdbId: r.id, mediaType: r.media_type, status }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setState(key, { phase: "choosing" });
+      return;
+    }
+    if (r.media_type === "tv" && status === "watching" && (data.totalSeasons ?? 0) > 0) {
+      // Ask how far in they are before confirming.
+      setState(key, { phase: "seasons", id: data.id, totalSeasons: data.totalSeasons });
+    } else {
+      setInLibrary((prev) => ({ ...prev, [key]: status }));
+      setState(key, {
+        phase: "added",
+        id: data.id,
+        status,
+        detail:
+          r.media_type === "tv" && status === "completed" ? "All seasons logged" : undefined,
+      });
     }
   }
 
-  async function add(result: Result, status: string) {
-    const key = `${result.media_type}-${result.id}`;
-    await fetch("/api/library", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        tmdbId: result.id,
-        mediaType: result.media_type,
-        status,
-      }),
+  async function pickSeasons(r: Result, k: number) {
+    const key = `${r.media_type}-${r.id}`;
+    const st = addState[key];
+    if (st?.phase !== "seasons") return;
+    if (k > 0) {
+      await fetch(`/api/library/${st.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seasonsWatched: k }),
+      });
+    }
+    setInLibrary((prev) => ({ ...prev, [key]: "watching" }));
+    setState(key, {
+      phase: "added",
+      id: st.id,
+      status: "watching",
+      detail: k > 0 ? `${k} season${k === 1 ? "" : "s"} logged` : undefined,
     });
-    setAdded((prev) => ({ ...prev, [key]: status }));
+  }
+
+  async function undoAdd(r: Result) {
+    const key = `${r.media_type}-${r.id}`;
+    const st = addState[key];
+    if (st?.phase !== "added" || !st.id) return;
+    setState(key, undefined);
+    setInLibrary((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    await fetch(`/api/library/${st.id}`, { method: "DELETE" });
   }
 
   return (
     <div>
       <h1 className="display text-4xl mb-2">ADD TITLES</h1>
       <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
-        Search films and series, then file them under watching, completed, or your watchlist.
+        Start typing and results appear, most popular first.
       </p>
 
-      <div className="flex gap-2 mb-8">
+      <div className="mb-8">
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && runSearch()}
           placeholder="Search for a film or series"
-          className="field flex-1 px-4"
+          autoFocus
+          className="field px-4"
         />
-        <button onClick={runSearch} className="btn px-5 py-0">
-          Search
-        </button>
       </div>
 
       {error && (
@@ -105,24 +203,15 @@ export default function SearchPage() {
         </p>
       )}
 
-      {/* Until a search happens, fill the page with the reco shelf so
-          adding can continue without typing anything. */}
-      {!searched && !loading && (
-        <div className="mt-4">
-          {/* Grid layout, offset past the dashboard's batch so the two
-              pages never show the same titles. */}
-          <Recommendations layout="grid" limit={20} start={12} />
-        </div>
-      )}
-
       <div className="space-y-3">
         {results.map((r) => {
           const key = `${r.media_type}-${r.id}`;
           const year = (r.release_date ?? r.first_air_date ?? "").slice(0, 4);
-          const status = added[key];
+          const st = addState[key];
+          const libStatus = inLibrary[key];
 
           return (
-            <div key={key} data-reveal className="panel flex gap-4 p-3">
+            <div key={key} data-reveal className="panel flex flex-wrap gap-4 p-3">
               <div
                 className="w-16 shrink-0 aspect-[2/3] overflow-hidden"
                 style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
@@ -157,29 +246,81 @@ export default function SearchPage() {
                   {r.overview || "No description available."}
                 </p>
                 <ProviderBadges providers={providers[key]} />
+              </div>
 
-                {status ? (
-                  <p className="text-xs mt-3" style={{ color: "var(--good)" }}>
-                    Added to {status}
+              {/* Action column, pinned right. */}
+              <div className="w-full sm:w-40 shrink-0 flex flex-col justify-center gap-1.5">
+                {st?.phase === "added" ? (
+                  <>
+                    <p className="text-xs text-center py-1.5 border capitalize"
+                      style={{ color: "var(--good)", borderColor: "var(--ink-line)", background: "var(--ink)" }}>
+                      ✓ {st.status}
+                      {st.detail && (
+                        <span className="block mt-0.5 mono text-[9px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+                          {st.detail}
+                        </span>
+                      )}
+                    </p>
+                    <button onClick={() => undoAdd(r)} className="chip text-xs py-1">
+                      Undo
+                    </button>
+                  </>
+                ) : st?.phase === "seasons" ? (
+                  <>
+                    <p className="mono text-[10px] uppercase tracking-wider text-center" style={{ color: "var(--bulb)" }}>
+                      How far in are you?
+                    </p>
+                    <select
+                      defaultValue=""
+                      onChange={(e) => pickSeasons(r, Number(e.target.value))}
+                      className="field text-xs py-1.5"
+                      style={{ background: "var(--ink)" }}
+                    >
+                      <option value="" disabled>
+                        Seasons finished
+                      </option>
+                      {Array.from({ length: st.totalSeasons + 1 }, (_, k) => (
+                        <option key={k} value={k}>
+                          {k === 0 ? "Just starting" : `${k} season${k === 1 ? "" : "s"}`}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                ) : st?.phase === "saving" ? (
+                  <p className="text-xs text-center" style={{ color: "var(--muted)" }}>
+                    Saving...
+                  </p>
+                ) : st?.phase === "choosing" ? (
+                  STATUS_OPTIONS.map((s) => (
+                    <button key={s} onClick={() => choose(r, s)} className="chip text-xs py-1.5 capitalize">
+                      {s === "watchlist" ? "+ Watchlist" : s === "completed" ? "✓ Completed" : "▶ Watching"}
+                    </button>
+                  ))
+                ) : libStatus ? (
+                  <p
+                    className="text-xs text-center py-1.5 border capitalize"
+                    style={{ color: "var(--good)", borderColor: "var(--ink-line)", background: "var(--ink)" }}
+                  >
+                    ✓ In library · {libStatus}
                   </p>
                 ) : (
-                  <div className="flex gap-2 mt-3">
-                    {["completed", "watching", "watchlist"].map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => add(r, s)}
-                        className="chip text-xs px-2.5 py-1 capitalize"
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
+                  <button onClick={() => setState(key, { phase: "choosing" })} className="btn text-sm py-2">
+                    + Add
+                  </button>
                 )}
               </div>
             </div>
           );
         })}
       </div>
+
+      {/* Until a search happens, fill the page with the reco shelf so
+          adding can continue without typing anything. */}
+      {!searched && !loading && (
+        <div className="mt-4">
+          <Recommendations layout="grid" limit={20} start={12} />
+        </div>
+      )}
     </div>
   );
 }
