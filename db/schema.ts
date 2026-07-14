@@ -1,0 +1,69 @@
+import { sqliteTable, text, integer, real, primaryKey } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+});
+
+// One row per title a user has added to their library.
+export const libraryItems = sqliteTable("library_items", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id),
+  tmdbId: integer("tmdb_id").notNull(),
+  mediaType: text("media_type").notNull(), // 'movie' | 'tv'
+  title: text("title").notNull(),
+  posterPath: text("poster_path"),
+  runtimeMinutes: integer("runtime_minutes").notNull().default(0), // per-episode for tv, total for movie
+  genres: text("genres").notNull().default(""), // comma-separated genre names, for recs
+  status: text("status").notNull().default("watchlist"), // watchlist | watching | completed | dropped
+  rating: real("rating"), // user's own 0-10 rating, optional
+  episodesWatched: integer("episodes_watched").notNull().default(0), // for tv shows
+  totalEpisodes: integer("total_episodes"), // for tv shows, if known
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+});
+
+// One row per TMDB season of a series in someone's library. Populated when
+// the title is added; episode lists are fetched lazily per season.
+export const seasons = sqliteTable(
+  "seasons",
+  {
+    libraryItemId: text("library_item_id").notNull().references(() => libraryItems.id),
+    seasonNumber: integer("season_number").notNull(), // TMDB season number; 0 = specials
+    name: text("name").notNull(),
+    episodeCount: integer("episode_count").notNull().default(0),
+    airDate: text("air_date"),
+  },
+  (t) => [primaryKey({ columns: [t.libraryItemId, t.seasonNumber] })]
+);
+
+// One row per episode a user has marked watched, with the episode's own
+// runtime so stats can sum real minutes instead of a show-wide average.
+export const watchedEpisodes = sqliteTable(
+  "watched_episodes",
+  {
+    libraryItemId: text("library_item_id").notNull().references(() => libraryItems.id),
+    seasonNumber: integer("season_number").notNull(),
+    episodeNumber: integer("episode_number").notNull(),
+    runtimeMinutes: integer("runtime_minutes").notNull().default(0),
+    watchedAt: text("watched_at").default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [primaryKey({ columns: [t.libraryItemId, t.seasonNumber, t.episodeNumber] })]
+);
+
+// Cached TMDB watch-provider data, one row per title, so repeated page loads
+// don't re-hit TMDB. `providers` is the JSON-encoded US provider list.
+export const providerCache = sqliteTable(
+  "provider_cache",
+  {
+    tmdbId: integer("tmdb_id").notNull(),
+    mediaType: text("media_type").notNull(), // 'movie' | 'tv'
+    providers: text("providers").notNull().default("[]"),
+    fetchedAt: text("fetched_at").default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [primaryKey({ columns: [t.tmdbId, t.mediaType] })]
+);

@@ -1,0 +1,100 @@
+import { NextResponse } from "next/server";
+import { randomUUID } from "crypto";
+import { auth } from "@/lib/auth";
+import { db } from "@/db";
+import { libraryItems, seasons } from "@/db/schema";
+import { eq, and } from "drizzle-orm";
+import { getDetails } from "@/lib/tmdb";
+
+export async function GET() {
+  const session = await auth();
+  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const items = await db
+    .select()
+    .from(libraryItems)
+    .where(eq(libraryItems.userId, (session.user as { id: string }).id))
+    .all();
+
+  return NextResponse.json({ items });
+}
+
+export async function POST(req: Request) {
+  const session = await auth();
+  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const userId = (session.user as { id: string }).id;
+
+  const body = await req.json();
+  const { tmdbId, mediaType, status } = body as {
+    tmdbId: number;
+    mediaType: "movie" | "tv";
+    status?: string;
+  };
+
+  if (!tmdbId || !mediaType) {
+    return NextResponse.json({ error: "Missing tmdbId or mediaType" }, { status: 400 });
+  }
+
+  // Prevent duplicates: one library row per (user, tmdbId, mediaType).
+  const existing = await db
+    .select()
+    .from(libraryItems)
+    .where(
+      and(
+        eq(libraryItems.userId, userId),
+        eq(libraryItems.tmdbId, tmdbId),
+        eq(libraryItems.mediaType, mediaType)
+      )
+    )
+    .get();
+  if (existing) {
+    return NextResponse.json({ item: existing });
+  }
+
+  const details = await getDetails(tmdbId, mediaType);
+  const genres = (details.genres ?? []).map((g: { name: string }) => g.name).join(",");
+  const title = mediaType === "movie" ? details.title : details.name;
+  const runtimeMinutes =
+    mediaType === "movie"
+      ? details.runtime ?? 0
+      : Math.round((details.episode_run_time?.[0] ?? 30));
+  const totalEpisodes = mediaType === "tv" ? details.number_of_episodes ?? null : null;
+
+  const id = randomUUID();
+  await db.insert(libraryItems).values({
+    id,
+    userId,
+    tmdbId,
+    mediaType,
+    title,
+    posterPath: details.poster_path,
+    runtimeMinutes,
+    genres,
+    status: status ?? "watchlist",
+    totalEpisodes,
+  });
+
+  // Record the show's season structure up front. The details response already
+  // includes it, so this costs no extra TMDB calls; per-episode lists are
+  // fetched lazily when a season is expanded or toggled.
+  if (mediaType === "tv" && Array.isArray(details.seasons) && details.seasons.length > 0) {
+    await db.insert(seasons).values(
+      details.seasons.map(
+        (s: {
+          season_number: number;
+          name: string;
+          episode_count: number;
+          air_date: string | null;
+        }) => ({
+          libraryItemId: id,
+          seasonNumber: s.season_number,
+          name: s.name ?? `Season ${s.season_number}`,
+          episodeCount: s.episode_count ?? 0,
+          airDate: s.air_date,
+        })
+      )
+    );
+  }
+
+  return NextResponse.json({ id });
+}
