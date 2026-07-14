@@ -100,12 +100,12 @@ scripts/
 
 ## Where to take it next
 
-- **Yearly recap** ("Wrapped"-style) — the stats layer already has what it needs
+- **Yearly recap** ("Wrapped"-style) - the stats layer already has what it needs
 - **Collaborative filtering** once you have enough users for it to beat the
   current content-based approach
 - Swap SQLite for Postgres when you deploy
 
 Note on streaming services: Netflix, Prime, and Crunchyroll do not expose
 personal watch history to third parties, so auto-importing what you've
-watched is not possible — the badges show where a title is available, and
+watched is not possible - the badges show where a title is available, and
 logging stays manual.
