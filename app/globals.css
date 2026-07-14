@@ -34,6 +34,18 @@
   --bulb: #ef7fa7;
   --bulb-dim: #7c3a52;
 }
+[data-mood="velvet"] {
+  --bulb: #a98ff0;
+  --bulb-dim: #55418a;
+}
+[data-mood="archive"] {
+  --bulb: #d2b178;
+  --bulb-dim: #6b5837;
+}
+[data-mood="groove"] {
+  --bulb: #e0509b;
+  --bulb-dim: #772a54;
+}
 
 body {
   background: var(--ink);
@@ -156,6 +168,29 @@ body[data-mood="verdant"] .bg-grid {
 body[data-mood="rose"] .bg-grid {
   background-image: repeating-linear-gradient(-45deg, var(--ink-line) 0 1px, transparent 1px 30px);
   opacity: 0.16;
+}
+
+/* Drama: stage-curtain drapes lit by a spotlight from above. */
+body[data-mood="velvet"] .bg-grid {
+  background-image: repeating-linear-gradient(90deg, var(--ink-line) 0 2px, transparent 2px 44px);
+  opacity: 0.16;
+  mask-image: radial-gradient(ellipse 85% 95% at 50% 0%, black, transparent 88%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 95% at 50% 0%, black, transparent 88%);
+}
+
+/* Documentary & history: ruled ledger paper with a margin line. */
+body[data-mood="archive"] .bg-grid {
+  background-image: repeating-linear-gradient(0deg, var(--ink-line) 0 1px, transparent 1px 26px),
+    linear-gradient(90deg, transparent calc(12% - 1px), var(--bulb-dim) calc(12% - 1px), var(--bulb-dim) 12%, transparent 12%);
+  opacity: 0.16;
+}
+
+/* Music: vinyl grooves sweeping up from the bottom edge. */
+body[data-mood="groove"] .bg-grid {
+  background-image: repeating-radial-gradient(circle at 50% 130%, var(--ink-line) 0 1px, transparent 1px 30px);
+  opacity: 0.22;
+  mask-image: none;
+  -webkit-mask-image: none;
 }
 
 @keyframes drift {
