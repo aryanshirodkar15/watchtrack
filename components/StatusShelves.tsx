@@ -2,6 +2,8 @@ import Link from "next/link";
 
 type ShelfItem = {
   id: string;
+  tmdbId: number;
+  mediaType: string;
   title: string;
   posterPath: string | null;
   status: string;
@@ -51,7 +53,7 @@ export default function StatusShelves({ items }: { items: ShelfItem[] }) {
             {shelf.items.map((item) => (
               <Link
                 key={item.id}
-                href={`/library?filter=${shelf.status}`}
+                href={`/title/${item.mediaType}/${item.tmdbId}`}
                 title={item.title}
                 className="poster w-24 shrink-0 aspect-[2/3]"
               >

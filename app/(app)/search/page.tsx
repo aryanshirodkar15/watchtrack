@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import ProviderBadges, { type Provider } from "@/components/ProviderBadges";
 import Recommendations from "@/components/Recommendations";
 
@@ -212,8 +213,9 @@ export default function SearchPage() {
 
           return (
             <div key={key} data-reveal className="panel flex flex-wrap gap-4 p-3">
-              <div
-                className="w-16 shrink-0 aspect-[2/3] overflow-hidden"
+              <Link
+                href={`/title/${r.media_type}/${r.id}`}
+                className="w-16 shrink-0 aspect-[2/3] overflow-hidden block"
                 style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
               >
                 {r.poster_path && (
@@ -224,11 +226,15 @@ export default function SearchPage() {
                     className="w-full h-full object-cover"
                   />
                 )}
-              </div>
+              </Link>
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-semibold">{r.title ?? r.name}</h3>
+                  <h3 className="font-semibold">
+                    <Link href={`/title/${r.media_type}/${r.id}`} className="hover:underline">
+                      {r.title ?? r.name}
+                    </Link>
+                  </h3>
                   {year && (
                     <span className="mono text-xs" style={{ color: "var(--muted)" }}>
                       {year}

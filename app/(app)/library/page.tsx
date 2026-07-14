@@ -116,8 +116,9 @@ export default function LibraryPage() {
             className="panel flex gap-4 p-3"
             style={{ transitionDelay: `${Math.min(idx, 8) * 45}ms` }}
           >
-            <div
-              className="w-16 shrink-0 aspect-[2/3] overflow-hidden"
+            <Link
+              href={`/title/${item.mediaType}/${item.tmdbId}`}
+              className="w-16 shrink-0 aspect-[2/3] overflow-hidden block"
               style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
             >
               {item.posterPath && (
@@ -128,10 +129,14 @@ export default function LibraryPage() {
                   className="w-full h-full object-cover"
                 />
               )}
-            </div>
+            </Link>
 
             <div className="min-w-0 flex-1">
-              <h3 className="font-semibold">{item.title}</h3>
+              <h3 className="font-semibold">
+                <Link href={`/title/${item.mediaType}/${item.tmdbId}`} className="hover:underline">
+                  {item.title}
+                </Link>
+              </h3>
               <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
                 {item.genres.split(",").filter(Boolean).join(" / ") || "No genres listed"}
               </p>

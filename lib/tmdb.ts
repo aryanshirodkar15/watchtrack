@@ -80,6 +80,16 @@ export async function getDetails(tmdbId: number, mediaType: "movie" | "tv") {
   return res.json();
 }
 
+// Everything the title page needs in one request: details plus cast and
+// (US) streaming providers.
+export async function getFullDetails(tmdbId: number, mediaType: "movie" | "tv") {
+  const res = await fetch(
+    `${BASE_URL}/${mediaType}/${tmdbId}?${apiKeyParam()}&append_to_response=credits,watch/providers`
+  );
+  if (!res.ok) throw new Error(`TMDB details failed: ${res.status}`);
+  return res.json();
+}
+
 async function fetchResults(url: string): Promise<TmdbSearchResult[]> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`TMDB request failed: ${res.status}`);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 
 type Rec = {
   id: number;
@@ -190,7 +191,11 @@ export default function Recommendations({ layout = "row", limit = 12, start = 0 
           return (
             <div key={key} className={cardClass} style={state ? { opacity: 0.55 } : undefined}>
               <div className="relative">
-                <div className="poster aspect-[2/3]" title={rec.overview || undefined}>
+                <Link
+                  href={`/title/${rec.media_type}/${rec.id}`}
+                  className="poster block aspect-[2/3]"
+                  title={rec.overview || undefined}
+                >
                   {rec.poster_path ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -204,7 +209,7 @@ export default function Recommendations({ layout = "row", limit = 12, start = 0 
                       {rec.title ?? rec.name}
                     </span>
                   )}
-                </div>
+                </Link>
                 {/* Top-10-style rank, overlapping the poster's corner. */}
                 <span
                   aria-hidden
@@ -220,9 +225,12 @@ export default function Recommendations({ layout = "row", limit = 12, start = 0 
               </div>
 
               <div className="mt-3 mb-2 pl-8">
-                <p className="text-sm leading-tight line-clamp-2 font-semibold">
+                <Link
+                  href={`/title/${rec.media_type}/${rec.id}`}
+                  className="text-sm leading-tight line-clamp-2 font-semibold hover:underline"
+                >
                   {rec.title ?? rec.name}
-                </p>
+                </Link>
                 <p className="mono text-[10px] mt-1 uppercase tracking-wider" style={{ color: "var(--muted)" }}>
                   {[year, rating && `★ ${rating}`, rec.media_type === "tv" ? "Series" : "Film"]
                     .filter(Boolean)
