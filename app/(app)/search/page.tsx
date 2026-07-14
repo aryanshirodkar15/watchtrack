@@ -254,11 +254,12 @@ export default function SearchPage() {
                 <ProviderBadges providers={providers[key]} />
               </div>
 
-              {/* Action column, pinned right. */}
-              <div className="w-full sm:w-40 shrink-0 flex flex-col justify-center gap-1.5">
+              {/* Actions: compact chips in a row on phones, a column pinned
+                  right on wider screens — same controls either way. */}
+              <div className="w-full sm:w-40 shrink-0 flex flex-row sm:flex-col justify-center gap-1.5">
                 {st?.phase === "added" ? (
                   <>
-                    <p className="text-xs text-center py-1.5 border capitalize"
+                    <p className="flex-1 sm:flex-none text-xs text-center py-1.5 border capitalize"
                       style={{ color: "var(--good)", borderColor: "var(--ink-line)", background: "var(--ink)" }}>
                       ✓ {st.status}
                       {st.detail && (
@@ -267,12 +268,12 @@ export default function SearchPage() {
                         </span>
                       )}
                     </p>
-                    <button onClick={() => undoAdd(r)} className="chip text-xs py-1">
+                    <button onClick={() => undoAdd(r)} className="chip text-xs py-1 px-3 sm:px-0">
                       Undo
                     </button>
                   </>
                 ) : st?.phase === "seasons" ? (
-                  <>
+                  <div className="w-full flex flex-col gap-1.5">
                     <p className="mono text-[10px] uppercase tracking-wider text-center" style={{ color: "var(--bulb)" }}>
                       How far in are you?
                     </p>
@@ -291,26 +292,30 @@ export default function SearchPage() {
                         </option>
                       ))}
                     </select>
-                  </>
+                  </div>
                 ) : st?.phase === "saving" ? (
-                  <p className="text-xs text-center" style={{ color: "var(--muted)" }}>
+                  <p className="flex-1 sm:flex-none text-xs text-center py-1.5" style={{ color: "var(--muted)" }}>
                     Saving...
                   </p>
                 ) : st?.phase === "choosing" ? (
                   STATUS_OPTIONS.map((s) => (
-                    <button key={s} onClick={() => choose(r, s)} className="chip text-xs py-1.5 capitalize">
+                    <button
+                      key={s}
+                      onClick={() => choose(r, s)}
+                      className="chip flex-1 sm:flex-none text-xs py-1.5 capitalize whitespace-nowrap"
+                    >
                       {s === "watchlist" ? "+ Watchlist" : s === "completed" ? "✓ Completed" : "▶ Watching"}
                     </button>
                   ))
                 ) : libStatus ? (
                   <p
-                    className="text-xs text-center py-1.5 border capitalize"
+                    className="flex-1 sm:flex-none text-xs text-center py-1.5 border capitalize"
                     style={{ color: "var(--good)", borderColor: "var(--ink-line)", background: "var(--ink)" }}
                   >
                     ✓ In library · {libStatus}
                   </p>
                 ) : (
-                  <button onClick={() => setState(key, { phase: "choosing" })} className="btn text-sm py-2">
+                  <button onClick={() => setState(key, { phase: "choosing" })} className="btn flex-1 sm:flex-none text-sm py-2">
                     + Add
                   </button>
                 )}
