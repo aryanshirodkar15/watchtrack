@@ -219,7 +219,7 @@ export async function GET(req: Request) {
       total: 0,
       note: tmdbFailed
         ? "Could not reach TMDB for recommendations. Try again in a minute."
-        : "You've swiped through everything for now — log or rate a few more titles and fresh picks will appear.",
+        : "You've swiped through everything for now. Log or rate a few more titles and fresh picks will appear.",
     });
   }
 

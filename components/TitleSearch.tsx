@@ -281,7 +281,7 @@ export default function TitleSearch() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search a film or series — or describe a plot with ✨"
+            placeholder="Search a film or series, or describe a plot with ✨"
             className="field px-4"
           />
         </div>
@@ -341,7 +341,7 @@ export default function TitleSearch() {
 
       {mode === "title" && !loading && searched && results.length > 0 && filtered.length === 0 && (
         <p className="text-sm" style={{ color: "var(--muted)" }}>
-          No results pass those filters — loosen one of them.
+          No results pass those filters. Loosen one of them.
         </p>
       )}
 
@@ -353,7 +353,7 @@ export default function TitleSearch() {
 
       {mode === "plot" && !plotLoading && plotSearched && plotResults.length === 0 && !plotError && (
         <p className="text-sm" style={{ color: "var(--muted)" }}>
-          Nothing scored high enough. Add more specific plot details — objects, places, twists.
+          Nothing scored high enough. Add more specific plot details: objects, places, twists.
         </p>
       )}
 
@@ -421,7 +421,7 @@ export default function TitleSearch() {
               </div>
 
               {/* Actions: compact chips in a row on phones, a column pinned
-                  right on wider screens — same controls either way. */}
+                  right on wider screens; same controls either way. */}
               <div className="w-full sm:w-40 shrink-0 flex flex-row sm:flex-col justify-center gap-1.5">
                 {st?.phase === "added" ? (
                   <>

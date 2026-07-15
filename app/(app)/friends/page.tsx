@@ -88,7 +88,7 @@ export default function FriendsPage() {
           </button>
         </div>
         <p className="text-xs mt-2" style={{ color: "var(--muted)" }}>
-          Ask your friend for their username — it&apos;s on their Profile page.
+          Ask your friend for their username, it&apos;s on their Profile page.
         </p>
         {message && (
           <p className="text-xs mt-2" style={{ color: message.ok ? "var(--good)" : "var(--bad)" }}>

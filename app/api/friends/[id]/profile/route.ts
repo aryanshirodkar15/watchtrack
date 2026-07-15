@@ -17,7 +17,7 @@ const shelfItem = (i: typeof libraryItems.$inferSelect) => ({
   status: i.status,
 });
 
-// A friend's profile: their stats and shelves, plus the "blend" — taste
+// A friend's profile: their stats and shelves, plus the "blend": taste
 // match score, titles you both watched, and picks from their library you
 // haven't seen. Only visible to accepted friends.
 export async function GET(_req: Request, { params }: Params) {

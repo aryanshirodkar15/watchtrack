@@ -48,7 +48,7 @@ export async function POST(req: Request) {
   // Each plot search fans out to ~a dozen TMDB calls; keep it civil.
   if (await isRateLimited(`plot:${userId}`, 20)) {
     return NextResponse.json(
-      { error: "Too many plot searches — give it a few minutes." },
+      { error: "Too many plot searches. Give it a few minutes." },
       { status: 429 }
     );
   }

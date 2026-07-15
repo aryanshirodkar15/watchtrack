@@ -63,7 +63,7 @@ export default function ProfilePage() {
           className="text-sm p-4 border"
           style={{ borderColor: "var(--bulb-dim)", background: "var(--ink-raised)", color: "var(--bulb)" }}
         >
-          You haven&apos;t picked a username yet — set one below so friends can add you.
+          You haven&apos;t picked a username yet. Set one below so friends can add you.
         </p>
       )}
 

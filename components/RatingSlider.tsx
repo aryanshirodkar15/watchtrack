@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 // Inline 1-10 rating prompt shown right after something is marked
-// completed. Saving is optional — Skip moves on without a rating.
+// completed. Saving is optional; Skip moves on without a rating.
 export default function RatingSlider({
   onSave,
   onSkip,

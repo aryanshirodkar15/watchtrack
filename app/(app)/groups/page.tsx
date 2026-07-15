@@ -36,7 +36,7 @@ export default function GroupsPage() {
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (res.ok) {
-      setMessage({ text: `Created "${data.name}" — share code ${data.code}.`, ok: true });
+      setMessage({ text: `Created "${data.name}". Share code ${data.code}.`, ok: true });
       setName("");
       load();
     } else {
@@ -132,7 +132,7 @@ export default function GroupsPage() {
           <p className="text-sm" style={{ color: "var(--muted)" }}>Loading...</p>
         ) : groupList.length === 0 ? (
           <p className="text-sm" style={{ color: "var(--muted)" }}>
-            No groups yet — create one above and send your people the code.
+            No groups yet. Create one above and send your people the code.
           </p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

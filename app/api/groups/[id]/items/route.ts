@@ -48,7 +48,7 @@ export async function POST(req: Request, { params }: Params) {
   return NextResponse.json({ ok: true });
 }
 
-// Remove a title — any member may prune the list.
+// Remove a title. Any member may prune the list.
 export async function DELETE(req: Request, { params }: Params) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

@@ -262,7 +262,7 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
         {header}
         <p className="text-sm" style={{ color: "var(--muted)" }}>
           {note ||
-            "That's the whole deck for now — log a few more titles (or hit refresh) for new picks."}
+            "That's the whole deck for now. Log a few more titles (or hit refresh) for new picks."}
         </p>
       </section>
     );
@@ -409,7 +409,7 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
           <div className="mt-3 min-h-16">
             {phase.name === "browse" && (
               <button onClick={markSeen} className="chip w-full text-xs py-2.5">
-                ✓ Seen it — log &amp; rate
+                ✓ Seen it, log &amp; rate
               </button>
             )}
 

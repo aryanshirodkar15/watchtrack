@@ -74,7 +74,7 @@ export default function SignupPage() {
           ))}
 
           <p className="text-xs" style={{ color: "var(--muted)" }}>
-            Username is your unique handle friends use to find you — lowercase letters,
+            Username is your unique handle friends use to find you: lowercase letters,
             numbers, and underscores. Password needs at least 8 characters.
           </p>
 

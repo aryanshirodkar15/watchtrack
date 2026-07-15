@@ -199,7 +199,7 @@ export default function GroupPage({ params }: { params: Promise<{ id: string }> 
         </h2>
         {items.length === 0 ? (
           <p className="text-sm" style={{ color: "var(--muted)" }}>
-            Nothing here yet — search above and start the pile.
+            Nothing here yet. Search above and start the pile.
           </p>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5 gap-y-8">

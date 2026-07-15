@@ -108,7 +108,7 @@ export default function ShareSheet({
               </div>
             ) : targets.length === 0 ? (
               <p className="text-sm py-4" style={{ color: "var(--muted)" }}>
-                Add friends or create a group first — then you can share titles here.
+                Add friends or create a group first, then you can share titles here.
               </p>
             ) : (
               <div className="grid grid-cols-4 gap-3 max-h-72 overflow-y-auto pt-1">

@@ -184,7 +184,7 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
         </Link>
         <h1 className="display text-5xl mt-2 mb-1">{friend.name.toUpperCase()}</h1>
         <p className="text-sm" style={{ color: "var(--muted)" }}>
-          {stats.totalHours.toLocaleString()} hours on screen — {stats.totalDays} days straight,
+          {stats.totalHours.toLocaleString()} hours on screen, {stats.totalDays} days straight,
           across {stats.movieCount} {stats.movieCount === 1 ? "film" : "films"} and{" "}
           {stats.episodesWatched} episodes.
         </p>

@@ -8,7 +8,7 @@ function apiKeyParam() {
   const key = process.env.TMDB_API_KEY;
   if (!key) {
     throw new Error(
-      "TMDB_API_KEY is not set. Add it to .env.local — get a free key at https://www.themoviedb.org/settings/api"
+      "TMDB_API_KEY is not set. Add it to .env.local. Get a free key at https://www.themoviedb.org/settings/api"
     );
   }
   return `api_key=${key}`;
@@ -180,7 +180,7 @@ export type TmdbProvider = {
 };
 
 // US watch providers for a title. Streaming-style availability only
-// (subscription, free, ads) — not rental or purchase.
+// (subscription, free, ads), not rental or purchase.
 export async function getWatchProviders(tmdbId: number, mediaType: "movie" | "tv") {
   const res = await fetch(
     `${BASE_URL}/${mediaType}/${tmdbId}/watch/providers?${apiKeyParam()}`
