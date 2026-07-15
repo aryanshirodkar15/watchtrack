@@ -1,6 +1,7 @@
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import * as schema from "./schema";
+import { defaultUsernameBase, uniqueUsername } from "@/lib/username";
 
 // Local file database in development; Turso (hosted libSQL) in production,
 // where serverless filesystems are ephemeral. Set TURSO_DATABASE_URL and
@@ -125,11 +126,41 @@ CREATE TABLE IF NOT EXISTS provider_cache (
 `);
 
   // Migration for databases created before usernames existed. ALTER ADD
-  // COLUMN throws if the column is already there — that's fine.
+  // COLUMN throws if the column is already there, which is fine.
   try {
     await client.execute("ALTER TABLE users ADD COLUMN username TEXT");
   } catch {}
   await client.execute(
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username)"
   );
+
+  // Give every account a handle. Signup requires one, so this only ever
+  // catches accounts made before usernames existed; once they all have one
+  // the select comes back empty and this costs nothing.
+  const legacy = await client.execute(
+    "SELECT id, name, email FROM users WHERE username IS NULL OR trim(username) = ''"
+  );
+  if (legacy.rows.length > 0) {
+    const existing = await client.execute(
+      "SELECT username FROM users WHERE username IS NOT NULL AND trim(username) != ''"
+    );
+    const taken = new Set(existing.rows.map((r) => String(r.username)));
+    for (const row of legacy.rows) {
+      const base = defaultUsernameBase(
+        row.name == null ? null : String(row.name),
+        String(row.email ?? "")
+      );
+      const username = uniqueUsername(base, taken);
+      taken.add(username);
+      try {
+        await client.execute({
+          sql: "UPDATE users SET username = ? WHERE id = ?",
+          args: [username, String(row.id)],
+        });
+      } catch {
+        // Another instance won the race for this handle; it'll get one on
+        // the next boot rather than blocking startup.
+      }
+    }
+  }
 }
