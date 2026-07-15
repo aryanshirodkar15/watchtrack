@@ -25,7 +25,7 @@ export default function LibraryPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [filter, setFilter] = useState("all");
   const [genreFilter, setGenreFilter] = useState("all");
-  const [sortBy, setSortBy] = useState("recent");
+  const [sortBy, setSortBy] = useState("genre");
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [providers, setProviders] = useState<Record<string, Provider[]>>({});
