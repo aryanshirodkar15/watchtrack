@@ -48,12 +48,14 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [leaving, setLeaving] = useState<"left" | "right" | null>(null);
-  const [lastAdded, setLastAdded] = useState<{ id: string; title: string } | null>(null);
+  // The swipe-right add that can still be undone, with the card itself so
+  // undo can put it back.
+  const [lastAdded, setLastAdded] = useState<{ id: string; rec: Rec } | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   // Hinge-style rewind: the last few passed cards, newest first.
   const [passHistory, setPassHistory] = useState<Rec[]>([]);
-  // Key of a card brought back by rewind, so it slides in from the left.
-  const [rewoundKey, setRewoundKey] = useState<string | null>(null);
+  // A card put back on the deck, and which side it should fly in from.
+  const [returning, setReturning] = useState<{ key: string; from: "left" | "right" } | null>(null);
   const startX = useRef(0);
   const lastDx = useRef(0);
   const fetching = useRef(false);
@@ -123,17 +125,24 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
     setTimeout(advance, 320);
   }
 
-  // Bring back the most recently passed card and lift its pass on the server.
-  async function rewind() {
-    if (!passHistory.length || leaving) return;
-    const [rec, ...rest] = passHistory;
+  // Put a card back on top of the deck, sliding in from the side it left,
+  // and reset the deck to a clean browsing state. Shared by rewind (undo a
+  // pass) and undo (undo a swipe-right add).
+  function restoreCard(rec: Rec, from: "left" | "right") {
     const key = `${rec.media_type}-${rec.id}`;
-    setPassHistory(rest);
-    setRewoundKey(key);
+    setReturning({ key, from });
     setPhase({ name: "browse" });
     setDx(0);
     setLeaving(null);
     setDeck((prev) => [rec, ...prev.filter((r) => `${r.media_type}-${r.id}` !== key)]);
+  }
+
+  // Bring back the most recently passed card and lift its pass on the server.
+  async function rewind() {
+    if (!passHistory.length || leaving) return;
+    const [rec, ...rest] = passHistory;
+    setPassHistory(rest);
+    restoreCard(rec, "left");
     await fetch("/api/recs/pass", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
@@ -154,7 +163,7 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.id) {
-          setLastAdded({ id: data.id, title: rec.title ?? rec.name ?? "Added" });
+          setLastAdded({ id: data.id, rec });
         }
       })
       .catch(() => {});
@@ -162,10 +171,12 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
     setTimeout(advance, 320);
   }
 
+  // Undo a swipe-right: drop the library row and deal the card back.
   async function undoLastAdded() {
     if (!lastAdded) return;
-    const id = lastAdded.id;
+    const { id, rec } = lastAdded;
     setLastAdded(null);
+    restoreCard(rec, "right");
     await fetch(`/api/library/${id}`, { method: "DELETE" });
   }
 
@@ -351,7 +362,11 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
         <div
           key={`${top.media_type}-${top.id}`}
           className={`absolute inset-x-0 top-0 select-none ${
-            rewoundKey === `${top.media_type}-${top.id}` ? "card-in-left" : "card-in"
+            returning?.key === `${top.media_type}-${top.id}`
+              ? returning.from === "left"
+                ? "card-in-left"
+                : "card-in-right"
+              : "card-in"
           }`}
           style={{
             transform: cardTransform,
@@ -501,7 +516,7 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
           style={{ borderColor: "var(--ink-line)", background: "var(--ink-raised)" }}
         >
           <span className="flex-1 truncate" style={{ color: "var(--good)" }}>
-            ✓ {lastAdded.title} → watchlist
+            ✓ {lastAdded.rec.title ?? lastAdded.rec.name} → watchlist
           </span>
           <button onClick={undoLastAdded} className="mono text-[10px] uppercase tracking-wider hover:opacity-70" style={{ color: "var(--muted)" }}>
             Undo

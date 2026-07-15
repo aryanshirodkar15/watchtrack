@@ -488,6 +488,21 @@ body[data-mood="groove"] .bg-grid {
   animation: card-in-left 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Undo an add: the card flies back in from the right, where it left. */
+@keyframes card-in-right {
+  from {
+    transform: translateX(165%) rotate(22deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.card-in-right {
+  animation: card-in-right 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* Loading placeholder: raised block with a slow sheen passing over. */
 .skeleton {
   position: relative;
