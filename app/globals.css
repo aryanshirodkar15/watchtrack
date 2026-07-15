@@ -387,25 +387,59 @@ body[data-mood="groove"] .bg-grid {
     border-right: 2px solid var(--bulb);
   }
 
+  /* Segmented-control nav: a tinted chip marks the current page. */
   .nav-link {
-    padding: 0.375rem 0.25rem;
+    padding: 0.3rem 0.4rem;
     color: var(--muted);
-    border-bottom: 2px solid transparent;
+    border: 1px solid transparent;
     white-space: nowrap;
-    transition: color 0.18s ease, border-color 0.18s ease;
+    transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
   }
   .nav-link:hover {
     color: var(--paper);
+    border-color: var(--ink-line);
   }
   @media (min-width: 640px) {
     .nav-link {
-      padding: 0.375rem 0.625rem;
+      padding: 0.3rem 0.7rem;
     }
   }
   .nav-link[data-active="true"] {
-    color: var(--paper);
-    border-bottom-color: var(--bulb);
+    color: var(--bulb);
+    background: color-mix(in srgb, var(--bulb) 13%, transparent);
+    border-color: color-mix(in srgb, var(--bulb) 38%, transparent);
   }
+
+  /* Square avatar / icon button in the header. */
+  .header-chip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--ink-line);
+    color: var(--muted);
+    background: var(--ink-raised);
+    transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+  }
+  .header-chip:hover {
+    border-color: var(--bulb);
+    color: var(--paper);
+  }
+}
+
+/* Notification badge: a soft pulse ring so a new request is noticed. */
+@keyframes badge-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--bulb) 55%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+.badge-pulse {
+  animation: badge-pulse 2.2s ease-out infinite;
 }
 
 /* Share sheet: slides up from the bottom like a native sheet. */

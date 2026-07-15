@@ -34,11 +34,11 @@ export default function NavLinks() {
             <span className="hidden sm:inline">{link.label}</span>
             {badge > 0 && (
               <span
-                className="mono absolute -top-0.5 -right-1 text-[9px] leading-none px-1 py-0.5 font-semibold"
+                className="badge-pulse mono absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] flex items-center justify-center text-[9px] leading-none px-1 font-bold"
                 style={{ background: "var(--bulb)", color: "var(--ink)" }}
-                aria-label={`${badge} pending friend requests`}
+                aria-label={`${badge} pending friend ${badge === 1 ? "request" : "requests"}`}
               >
-                {badge}
+                {badge > 9 ? "9+" : badge}
               </span>
             )}
           </Link>
