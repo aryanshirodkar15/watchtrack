@@ -50,6 +50,10 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
   const [leaving, setLeaving] = useState<"left" | "right" | null>(null);
   const [lastAdded, setLastAdded] = useState<{ id: string; title: string } | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+  // Hinge-style rewind: the last few passed cards, newest first.
+  const [passHistory, setPassHistory] = useState<Rec[]>([]);
+  // Key of a card brought back by rewind, so it slides in from the left.
+  const [rewoundKey, setRewoundKey] = useState<string | null>(null);
   const startX = useRef(0);
   const lastDx = useRef(0);
   const fetching = useRef(false);
@@ -102,18 +106,39 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
 
   function pass() {
     if (leaving || !top) return;
+    const rec = top;
     // Tell the recommender: don't show this again, cool down its genres.
     fetch("/api/recs/pass", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        mediaType: top.media_type,
-        tmdbId: top.id,
-        genreIds: top.genre_ids ?? [],
+        mediaType: rec.media_type,
+        tmdbId: rec.id,
+        genreIds: rec.genre_ids ?? [],
       }),
     }).catch(() => {});
+    // Remember it so the last 3 passes can be rewound.
+    setPassHistory((prev) => [rec, ...prev].slice(0, 3));
     setLeaving("left");
     setTimeout(advance, 320);
+  }
+
+  // Bring back the most recently passed card and lift its pass on the server.
+  async function rewind() {
+    if (!passHistory.length || leaving) return;
+    const [rec, ...rest] = passHistory;
+    const key = `${rec.media_type}-${rec.id}`;
+    setPassHistory(rest);
+    setRewoundKey(key);
+    setPhase({ name: "browse" });
+    setDx(0);
+    setLeaving(null);
+    setDeck((prev) => [rec, ...prev.filter((r) => `${r.media_type}-${r.id}` !== key)]);
+    await fetch("/api/recs/pass", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mediaType: rec.media_type, tmdbId: rec.id }),
+    }).catch(() => {});
   }
 
   // Right swipe: straight onto the watchlist, no menu. A small bar under
@@ -228,19 +253,30 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
       <span className="mono text-[10px] uppercase tracking-[0.25em]" style={{ color: "var(--bulb)" }}>
         Picked for you
       </span>
-      {total > limit && (
-        <button
-          onClick={() => {
-            setPhase({ name: "browse" });
-            fetchBatch(nextOffset % Math.max(total, 1), true);
-          }}
-          disabled={loading}
-          className="chip mono text-[10px] uppercase tracking-wider px-3 py-1.5 ml-auto disabled:opacity-50"
-          title="Deal a fresh batch"
-        >
-          ↻ Refresh
-        </button>
-      )}
+      <div className="ml-auto flex items-center gap-2">
+        {passHistory.length > 0 && (
+          <button
+            onClick={rewind}
+            className="chip mono text-[10px] uppercase tracking-wider px-3 py-1.5"
+            title="Bring back your last pass"
+          >
+            ↩ Rewind {passHistory.length}
+          </button>
+        )}
+        {total > limit && (
+          <button
+            onClick={() => {
+              setPhase({ name: "browse" });
+              fetchBatch(nextOffset % Math.max(total, 1), true);
+            }}
+            disabled={loading}
+            className="chip mono text-[10px] uppercase tracking-wider px-3 py-1.5 disabled:opacity-50"
+            title="Deal a fresh batch"
+          >
+            ↻ Refresh
+          </button>
+        )}
+      </div>
     </div>
   );
 
@@ -314,7 +350,9 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
             the peeking card sat. */}
         <div
           key={`${top.media_type}-${top.id}`}
-          className="absolute inset-x-0 top-0 select-none card-in"
+          className={`absolute inset-x-0 top-0 select-none ${
+            rewoundKey === `${top.media_type}-${top.id}` ? "card-in-left" : "card-in"
+          }`}
           style={{
             transform: cardTransform,
             opacity: leaving ? 0 : 1,
