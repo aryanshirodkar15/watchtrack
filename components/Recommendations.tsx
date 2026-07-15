@@ -384,9 +384,7 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
               <Link
                 href={`/title/${top.media_type}/${top.id}`}
                 className="pointer-events-auto text-base font-semibold leading-tight line-clamp-2 hover:underline"
-                onClick={(e) => {
-                  if (Math.abs(lastDx.current) > 5) e.preventDefault();
-                }}
+                onPointerDown={(e) => e.stopPropagation()}
                 title="Full details"
               >
                 {top.title ?? top.name}
@@ -415,8 +413,10 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
             </div>
           </div>
 
-          {/* Action area under the card */}
-          <div className="mt-3 min-h-16">
+          {/* Action area under the card. Stop pointer events here so the
+              card's drag handler never captures the pointer and swallows a
+              button's click (which breaks mouse clicks but not touch). */}
+          <div className="mt-3 min-h-16" onPointerDown={(e) => e.stopPropagation()}>
             {phase.name === "browse" && (
               <button onClick={markSeen} className="chip w-full text-xs py-2.5">
                 ✓ Seen it, log &amp; rate
