@@ -392,6 +392,21 @@ body[data-mood="groove"] .bg-grid {
   }
 }
 
+/* Share sheet: slides up from the bottom like a native sheet. */
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.sheet-up {
+  animation: sheet-up 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* Swipe deck: a freshly promoted card rises from where the peeking card
    sat behind the one that just flew off. */
 @keyframes card-in {

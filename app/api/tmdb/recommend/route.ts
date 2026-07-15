@@ -47,8 +47,10 @@ export async function GET(req: Request) {
 
   const libraryKeys = new Set(items.map((i) => `${i.mediaType}-${i.tmdbId}`));
 
-  // Left-swipe memory: passed titles never resurface, and their genres are
-  // cooled down so what the user actually watches fills the gap.
+  // Left-swipe memory. Two tiers so heavy swiping can't empty the deck:
+  // the newest passes are always hidden, but older ones are allowed back
+  // when excluding everything would leave the deck dry. Genres of passed
+  // titles are cooled down either way.
   const passes = await db
     .select()
     .from(recPasses)
@@ -56,7 +58,10 @@ export async function GET(req: Request) {
     .orderBy(desc(recPasses.createdAt))
     .limit(300)
     .all();
-  for (const p of passes) libraryKeys.add(`${p.mediaType}-${p.tmdbId}`);
+  const allPassKeys = new Set(passes.map((p) => `${p.mediaType}-${p.tmdbId}`));
+  const recentPassKeys = new Set(
+    passes.slice(0, 40).map((p) => `${p.mediaType}-${p.tmdbId}`)
+  );
   const genrePassCount = new Map<number, number>();
   let totalPasses = 0;
   for (const p of passes) {
@@ -69,6 +74,7 @@ export async function GET(req: Request) {
       totalPasses++;
     }
   }
+  let tmdbFailed = false;
 
   // Genre affinity: minutes-agnostic, rating-weighted share of each genre
   // across everything the user has filed.
@@ -139,6 +145,7 @@ export async function GET(req: Request) {
         absorb(similar, 0.65);
       } catch {
         // Skip a seed if TMDB fails for it; don't fail the whole request.
+        tmdbFailed = true;
       }
     })
   );
@@ -170,24 +177,39 @@ export async function GET(req: Request) {
       };
     })
     .sort((a, b) => b.final - a.final)
-    .slice(0, 100)
     .map((c) => c.item);
 
-  const results: RankedResult[] = ranked;
+  // Tiered pass filtering: prefer hiding everything ever passed, but if
+  // that starves the deck, let older passes resurface.
+  const rkey = (r: RankedResult) => `${r.media_type}-${r.id}`;
+  let results = ranked.filter((r) => !allPassKeys.has(rkey(r)));
+  if (results.length < limit) {
+    results = ranked.filter((r) => !recentPassKeys.has(rkey(r)));
+  }
+  results = results.slice(0, 100);
 
   // Thin pool (or brand new user): top up with trending so the shelf is
   // never empty and refreshes have somewhere to rotate.
   if (results.length < 40) {
     try {
-      const trending = await getTrending();
-      const seen = new Set(results.map((r) => `${r.media_type}-${r.id}`));
-      for (const t of trending) {
-        const key = `${t.media_type}-${t.id}`;
-        if (libraryKeys.has(key) || seen.has(key) || !t.poster_path) continue;
+      const trending = (await getTrending()).filter(
+        (t) => t.poster_path && !libraryKeys.has(`${t.media_type}-${t.id}`)
+      );
+      const seen = new Set(results.map(rkey));
+      let fill = trending.filter(
+        (t) => !allPassKeys.has(`${t.media_type}-${t.id}`) && !seen.has(`${t.media_type}-${t.id}`)
+      );
+      if (results.length + fill.length < limit) {
+        fill = trending.filter(
+          (t) => !recentPassKeys.has(`${t.media_type}-${t.id}`) && !seen.has(`${t.media_type}-${t.id}`)
+        );
+      }
+      for (const t of fill) {
         results.push({ ...t, media_type: t.media_type as "movie" | "tv", because: null });
       }
     } catch {
       // Trending is best-effort; personalized results still go out.
+      tmdbFailed = true;
     }
   }
 
@@ -195,7 +217,9 @@ export async function GET(req: Request) {
     return NextResponse.json({
       results: [],
       total: 0,
-      note: "Could not reach TMDB for recommendations. Try again in a minute.",
+      note: tmdbFailed
+        ? "Could not reach TMDB for recommendations. Try again in a minute."
+        : "You've swiped through everything for now — log or rate a few more titles and fresh picks will appear.",
     });
   }
 

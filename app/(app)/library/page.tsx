@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import SeasonTracker from "@/components/SeasonTracker";
 import ProviderBadges, { type Provider } from "@/components/ProviderBadges";
@@ -24,6 +24,8 @@ const FILTERS = ["all", "watching", "completed", "watchlist", "dropped"];
 export default function LibraryPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [filter, setFilter] = useState("all");
+  const [genreFilter, setGenreFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("recent");
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [providers, setProviders] = useState<Record<string, Provider[]>>({});
@@ -71,7 +73,35 @@ export default function LibraryPage() {
     await fetch(`/api/library/${id}`, { method: "DELETE" });
   }
 
-  const shown = filter === "all" ? items : items.filter((i) => i.status === filter);
+  const allGenres = useMemo(
+    () =>
+      [...new Set(items.flatMap((i) => i.genres.split(",").filter(Boolean)))].sort((a, b) =>
+        a.localeCompare(b)
+      ),
+    [items]
+  );
+
+  const shown = useMemo(() => {
+    const filtered = items.filter(
+      (i) =>
+        (filter === "all" || i.status === filter) &&
+        (genreFilter === "all" || i.genres.split(",").includes(genreFilter))
+    );
+    // API order is newest-first, so "recent" keeps it as-is.
+    if (sortBy === "title") {
+      return [...filtered].sort((a, b) => a.title.localeCompare(b.title));
+    }
+    if (sortBy === "rating") {
+      return [...filtered].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1));
+    }
+    if (sortBy === "genre") {
+      const firstGenre = (i: Item) => i.genres.split(",")[0] || "zzz";
+      return [...filtered].sort(
+        (a, b) => firstGenre(a).localeCompare(firstGenre(b)) || a.title.localeCompare(b.title)
+      );
+    }
+    return filtered;
+  }, [items, filter, genreFilter, sortBy]);
 
   if (loading) {
     return <p className="text-sm" style={{ color: "var(--muted)" }}>Loading your library...</p>;
@@ -84,17 +114,53 @@ export default function LibraryPage() {
         {items.length} {items.length === 1 ? "title" : "titles"} tracked.
       </p>
 
-      <div className="flex gap-2 mb-8 flex-wrap">
-        {FILTERS.map((f) => (
-          <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className="chip text-xs px-3 py-1.5 capitalize"
-            data-active={filter === f}
+      <div className="flex gap-x-5 gap-y-3 mb-8 flex-wrap items-center">
+        <div className="flex gap-2 items-center flex-wrap">
+          <span className="mono text-[10px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+            Filter
+          </span>
+          {FILTERS.map((f) => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className="chip text-xs px-3 py-1.5 capitalize"
+              data-active={filter === f}
+            >
+              {f}
+            </button>
+          ))}
+          {allGenres.length > 0 && (
+            <select
+              value={genreFilter}
+              onChange={(e) => setGenreFilter(e.target.value)}
+              className="field text-xs py-1.5 w-36"
+              style={{ background: "var(--ink)" }}
+            >
+              <option value="all">Every genre</option>
+              {allGenres.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+        <div className="flex gap-2 items-center">
+          <span className="mono text-[10px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+            Sort
+          </span>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="field text-xs py-1.5 w-36"
+            style={{ background: "var(--ink)" }}
           >
-            {f}
-          </button>
-        ))}
+            <option value="recent">Recently added</option>
+            <option value="rating">My rating</option>
+            <option value="genre">Genre</option>
+            <option value="title">Title A-Z</option>
+          </select>
+        </div>
       </div>
 
       {shown.length === 0 && (

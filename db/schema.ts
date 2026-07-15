@@ -58,6 +58,40 @@ export const watchedEpisodes = sqliteTable(
   (t) => [primaryKey({ columns: [t.libraryItemId, t.seasonNumber, t.episodeNumber] })]
 );
 
+// Watch groups: create one, share the join code, build a list together.
+export const groups = sqliteTable("groups", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  code: text("code").notNull().unique(), // short join code, e.g. "K7M2QX"
+  createdBy: text("created_by").notNull().references(() => users.id),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const groupMembers = sqliteTable(
+  "group_members",
+  {
+    groupId: text("group_id").notNull().references(() => groups.id),
+    userId: text("user_id").notNull().references(() => users.id),
+    joinedAt: text("joined_at").default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [primaryKey({ columns: [t.groupId, t.userId] })]
+);
+
+// The group's shared list; every member can add and remove.
+export const groupItems = sqliteTable(
+  "group_items",
+  {
+    groupId: text("group_id").notNull().references(() => groups.id),
+    mediaType: text("media_type").notNull(),
+    tmdbId: integer("tmdb_id").notNull(),
+    title: text("title").notNull(),
+    posterPath: text("poster_path"),
+    addedBy: text("added_by").notNull().references(() => users.id),
+    createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [primaryKey({ columns: [t.groupId, t.mediaType, t.tmdbId] })]
+);
+
 // A title one friend sent to another. Deleted when dismissed or added.
 export const friendRecs = sqliteTable(
   "friend_recs",

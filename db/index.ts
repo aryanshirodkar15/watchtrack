@@ -62,6 +62,29 @@ CREATE TABLE IF NOT EXISTS watched_episodes (
   watched_at TEXT DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (library_item_id, season_number, episode_number)
 );
+CREATE TABLE IF NOT EXISTS groups (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  code TEXT NOT NULL UNIQUE,
+  created_by TEXT NOT NULL REFERENCES users(id),
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS group_members (
+  group_id TEXT NOT NULL REFERENCES groups(id),
+  user_id TEXT NOT NULL REFERENCES users(id),
+  joined_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (group_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS group_items (
+  group_id TEXT NOT NULL REFERENCES groups(id),
+  media_type TEXT NOT NULL,
+  tmdb_id INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  poster_path TEXT,
+  added_by TEXT NOT NULL REFERENCES users(id),
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (group_id, media_type, tmdb_id)
+);
 CREATE TABLE IF NOT EXISTS friend_recs (
   from_user TEXT NOT NULL REFERENCES users(id),
   to_user TEXT NOT NULL REFERENCES users(id),

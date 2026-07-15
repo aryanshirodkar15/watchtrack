@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getFullDetails } from "@/lib/tmdb";
 import { formatHours } from "@/lib/stats";
 import TitleActions from "@/components/TitleActions";
-import SendToFriend from "@/components/SendToFriend";
+import ShareSheet from "@/components/ShareSheet";
 
 type CastMember = {
   id: number;
@@ -143,7 +143,7 @@ export default async function TitlePage({
           )}
 
           <TitleActions tmdbId={tmdbId} mediaType={type} />
-          <SendToFriend tmdbId={tmdbId} mediaType={type} />
+          <ShareSheet tmdbId={tmdbId} mediaType={type} />
         </div>
       </section>
 
