@@ -16,6 +16,8 @@ type Result = {
   overview: string;
   vote_average?: number;
   matchScore?: number;
+  // Set when the result came in via an actor rather than a title match.
+  viaPerson?: string;
 };
 
 const RATING_FILTERS = [
@@ -281,7 +283,7 @@ export default function TitleSearch() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search a film or series, or describe a plot with ✨"
+            placeholder="Search a film, series, or actor. Or describe a plot with ✨"
             className="field px-4"
           />
         </div>
@@ -290,7 +292,7 @@ export default function TitleSearch() {
           <textarea
             value={plotText}
             onChange={(e) => setPlotText(e.target.value)}
-            placeholder="e.g. a man who can't form new memories tattoos clues on himself to hunt his wife's killer"
+            placeholder="e.g. Tom Cruise hangs off the side of a plane, or: a man who can't form new memories tattoos clues on himself"
             rows={3}
             className="field px-4 resize-y"
           />
@@ -410,6 +412,14 @@ export default function TitleSearch() {
                       style={{ background: "var(--bulb)", color: "var(--ink)" }}
                     >
                       {r.matchScore}% match
+                    </span>
+                  )}
+                  {r.viaPerson && (
+                    <span
+                      className="mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 border"
+                      style={{ borderColor: "var(--ink-line)", color: "var(--bulb)" }}
+                    >
+                      ★ {r.viaPerson}
                     </span>
                   )}
                 </div>

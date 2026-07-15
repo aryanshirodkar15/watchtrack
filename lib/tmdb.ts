@@ -135,6 +135,45 @@ export async function discoverByKeywords(
   }));
 }
 
+export type TmdbPerson = { id: number; name: string; popularity?: number };
+
+// People matching a name, most popular first.
+export async function searchPeople(query: string): Promise<TmdbPerson[]> {
+  const res = await fetch(
+    `${BASE_URL}/search/person?${apiKeyParam()}&query=${encodeURIComponent(query)}&include_adult=false`
+  );
+  if (!res.ok) throw new Error(`TMDB person search failed: ${res.status}`);
+  const data = await res.json();
+  return ((data.results ?? []) as TmdbPerson[]).sort(
+    (a, b) => (b.popularity ?? 0) - (a.popularity ?? 0)
+  );
+}
+
+// Everything a person acted in, films and series together.
+export async function getPersonCredits(personId: number): Promise<TmdbSearchResult[]> {
+  const res = await fetch(
+    `${BASE_URL}/person/${personId}/combined_credits?${apiKeyParam()}`
+  );
+  if (!res.ok) throw new Error(`TMDB credits failed: ${res.status}`);
+  const data = await res.json();
+  return ((data.cast ?? []) as TmdbSearchResult[])
+    .filter((c) => c.media_type === "movie" || c.media_type === "tv")
+    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
+}
+
+// Pick the person whose name actually lines up with what was typed, so a
+// stray match on an unrelated query doesn't drag in a filmography.
+export function matchingPerson(people: TmdbPerson[], query: string): TmdbPerson | null {
+  const q = query.trim().toLowerCase();
+  if (q.length < 3) return null;
+  return (
+    people.find((p) => {
+      const name = p.name.toLowerCase();
+      return name.includes(q) || q.includes(name);
+    }) ?? null
+  );
+}
+
 // This week's trending films and series, for backfilling thin libraries.
 export async function getTrending(): Promise<TmdbSearchResult[]> {
   const results = await fetchResults(`${BASE_URL}/trending/all/week?${apiKeyParam()}`);

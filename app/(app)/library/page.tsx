@@ -23,6 +23,7 @@ const FILTERS = ["all", "watching", "completed", "watchlist", "dropped"];
 
 export default function LibraryPage() {
   const [items, setItems] = useState<Item[]>([]);
+  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [genreFilter, setGenreFilter] = useState("all");
   const [sortBy, setSortBy] = useState("genre");
@@ -82,10 +83,14 @@ export default function LibraryPage() {
   );
 
   const shown = useMemo(() => {
+    const needle = query.trim().toLowerCase();
     const filtered = items.filter(
       (i) =>
         (filter === "all" || i.status === filter) &&
-        (genreFilter === "all" || i.genres.split(",").includes(genreFilter))
+        (genreFilter === "all" || i.genres.split(",").includes(genreFilter)) &&
+        (needle === "" ||
+          i.title.toLowerCase().includes(needle) ||
+          i.genres.toLowerCase().includes(needle))
     );
     // API order is newest-first, so "recent" keeps it as-is.
     if (sortBy === "title") {
@@ -101,7 +106,7 @@ export default function LibraryPage() {
       );
     }
     return filtered;
-  }, [items, filter, genreFilter, sortBy]);
+  }, [items, query, filter, genreFilter, sortBy]);
 
   if (loading) {
     return <p className="text-sm" style={{ color: "var(--muted)" }}>Loading your library...</p>;
@@ -113,6 +118,15 @@ export default function LibraryPage() {
       <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
         {items.length} {items.length === 1 ? "title" : "titles"} tracked.
       </p>
+
+      <div className="mb-4 max-w-md">
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search your library by title or genre"
+          className="field px-4"
+        />
+      </div>
 
       <div className="flex gap-x-5 gap-y-3 mb-8 flex-wrap items-center">
         <div className="flex gap-2 items-center flex-wrap">
@@ -165,12 +179,20 @@ export default function LibraryPage() {
 
       {shown.length === 0 && (
         <div className="py-12 text-center">
-          <p className="mb-4" style={{ color: "var(--muted)" }}>
-            Nothing filed under {filter === "all" ? "your library" : filter} yet.
-          </p>
-          <Link href="/dashboard" className="text-sm underline" style={{ color: "var(--bulb)" }}>
-            Add a title from the dashboard
-          </Link>
+          {query.trim() ? (
+            <p style={{ color: "var(--muted)" }}>
+              Nothing in your library matches &ldquo;{query.trim()}&rdquo;.
+            </p>
+          ) : (
+            <>
+              <p className="mb-4" style={{ color: "var(--muted)" }}>
+                Nothing filed under {filter === "all" ? "your library" : filter} yet.
+              </p>
+              <Link href="/dashboard" className="text-sm underline" style={{ color: "var(--bulb)" }}>
+                Add a title from the dashboard
+              </Link>
+            </>
+          )}
         </div>
       )}
 
