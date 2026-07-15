@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import Footer from "@/components/Footer";
 
 const MARQUEE_WORDS = [
   "FILMS",
@@ -86,6 +87,8 @@ export default async function Home() {
           </span>
         </div>
       </div>
+
+      <Footer />
     </main>
   );
 }

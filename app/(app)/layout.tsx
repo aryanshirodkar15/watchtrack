@@ -3,6 +3,7 @@ import Link from "next/link";
 import { auth, signOut } from "@/lib/auth";
 import NavLinks from "@/components/NavLinks";
 import LiveUpdatesProvider from "@/components/LiveUpdates";
+import Footer from "@/components/Footer";
 
 export default async function AppLayout({
   children,
@@ -88,6 +89,7 @@ export default async function AppLayout({
         </header>
 
         <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10">{children}</main>
+        <Footer />
       </div>
     </LiveUpdatesProvider>
   );

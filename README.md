@@ -3,11 +3,11 @@
 Track every film and series you finish, see the hours add up, and get
 recommendations for what to watch next.
 
-![Dashboard — total hours, counters, genre breakdown](docs/screenshots/dashboard.png)
+![Dashboard: total hours, counters, genre breakdown](docs/screenshots/dashboard.png)
 
 <p align="center">
-  <img src="docs/screenshots/library.png" alt="Library — statuses, episode progress, stream-on badges" width="49%">
-  <img src="docs/screenshots/search.png" alt="Search — TMDB results with streaming availability" width="49%">
+  <img src="docs/screenshots/library.png" alt="Library: statuses, episode progress, stream-on badges" width="49%">
+  <img src="docs/screenshots/search.png" alt="Search: TMDB results with streaming availability" width="49%">
 </p>
 
 ## What works right now
@@ -109,3 +109,14 @@ Note on streaming services: Netflix, Prime, and Crunchyroll do not expose
 personal watch history to third parties, so auto-importing what you've
 watched is not possible - the badges show where a title is available, and
 logging stays manual.
+
+## Licence and rights
+
+Copyright (c) 2026 Aryan Shirodkar. All rights reserved.
+
+This is **not** open-source software. The source is published so it can be
+read, not reused. Copying, modifying, redistributing, or hosting this
+project, in whole or in part, requires written permission. See [LICENSE](LICENSE).
+
+Film and television metadata comes from TMDB. This product uses the TMDB API
+but is not endorsed or certified by TMDB.
