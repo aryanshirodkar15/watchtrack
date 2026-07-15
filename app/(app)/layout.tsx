@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth, signOut } from "@/lib/auth";
 import NavLinks from "@/components/NavLinks";
-import LibrarySearch from "@/components/LibrarySearch";
 
 export default async function AppLayout({
   children,
@@ -29,7 +28,6 @@ export default async function AppLayout({
           <NavLinks />
 
           <div className="ml-auto shrink-0 flex items-center gap-2 sm:gap-4">
-            <LibrarySearch />
             <Link
               href="/profile"
               className="text-xs sm:text-sm hover:opacity-70"

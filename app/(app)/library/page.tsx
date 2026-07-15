@@ -168,8 +168,8 @@ export default function LibraryPage() {
           <p className="mb-4" style={{ color: "var(--muted)" }}>
             Nothing filed under {filter === "all" ? "your library" : filter} yet.
           </p>
-          <Link href="/search" className="text-sm underline" style={{ color: "var(--bulb)" }}>
-            Add a title
+          <Link href="/dashboard" className="text-sm underline" style={{ color: "var(--bulb)" }}>
+            Add a title from the dashboard
           </Link>
         </div>
       )}

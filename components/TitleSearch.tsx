@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ProviderBadges, { type Provider } from "@/components/ProviderBadges";
-import Recommendations from "@/components/Recommendations";
 import RatingSlider from "@/components/RatingSlider";
 
 type Result = {
@@ -50,7 +49,9 @@ type AddState =
 
 const STATUS_OPTIONS = ["completed", "watching", "watchlist"] as const;
 
-export default function SearchPage() {
+// The full add-titles search, embedded on the dashboard: live title search
+// with filters, plot-description search, and the add flow on every result.
+export default function TitleSearch() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Result[]>([]);
   const [loading, setLoading] = useState(false);
@@ -265,18 +266,12 @@ export default function SearchPage() {
 
   return (
     <div>
-      <h1 className="display text-4xl mb-2">ADD TITLES</h1>
-      <p className="text-sm mb-4" style={{ color: "var(--muted)" }}>
-        {mode === "title"
-          ? "Start typing and results appear, most popular first."
-          : "Can't remember the title or the actors? Describe the plot and let the matcher guess."}
-      </p>
-
-      <div className="flex gap-2 mb-4">
-        <button className="chip text-xs px-3 py-1.5" data-active={mode === "title"} onClick={() => setMode("title")}>
+      <div className="flex items-baseline gap-3 mb-3 flex-wrap">
+        <h2 className="display text-2xl">ADD TITLES</h2>
+        <button className="chip text-xs px-3 py-1" data-active={mode === "title"} onClick={() => setMode("title")}>
           Title search
         </button>
-        <button className="chip text-xs px-3 py-1.5" data-active={mode === "plot"} onClick={() => setMode("plot")}>
+        <button className="chip text-xs px-3 py-1" data-active={mode === "plot"} onClick={() => setMode("plot")}>
           ✨ Plot search
         </button>
       </div>
@@ -286,8 +281,7 @@ export default function SearchPage() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search for a film or series"
-            autoFocus
+            placeholder="Search a film or series — or describe a plot with ✨"
             className="field px-4"
           />
         </div>
@@ -499,14 +493,6 @@ export default function SearchPage() {
         })}
       </div>
 
-      {/* Until a search happens, show the swipe deck so adding can
-          continue without typing anything. Offset past the dashboard's
-          batch so the two decks never show the same titles. */}
-      {mode === "title" && !searched && !loading && (
-        <div className="mt-4">
-          <Recommendations limit={20} start={12} />
-        </div>
-      )}
     </div>
   );
 }

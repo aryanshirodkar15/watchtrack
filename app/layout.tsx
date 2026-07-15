@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { SessionProvider } from "next-auth/react";
 import RevealObserver from "@/components/RevealObserver";
 import { auth } from "@/lib/auth";
@@ -13,6 +13,15 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Watchtrack",
   description: "Track every film and series you finish. See the hours add up.",
+};
+
+// Rigid app-like screen on phones: no pinch-zoom drift, no accidental
+// input-focus zoom (paired with 16px input text on mobile in globals.css).
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
 };
 
 export default async function RootLayout({

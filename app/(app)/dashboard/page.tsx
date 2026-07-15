@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { libraryItems } from "@/db/schema";
@@ -9,6 +8,7 @@ import Recommendations from "@/components/Recommendations";
 import StatusShelves from "@/components/StatusShelves";
 import CountUp from "@/components/CountUp";
 import FriendRecs from "@/components/FriendRecs";
+import TitleSearch from "@/components/TitleSearch";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -27,15 +27,14 @@ export default async function DashboardPage() {
   if (items.length === 0) {
     return (
       <div className="space-y-14">
-        <div data-reveal className="py-20 text-center">
+        <div data-reveal className="pt-10 pb-4 text-center">
           <h1 className="display text-5xl mb-3">NOTHING LOGGED YET</h1>
-          <p className="mb-8" style={{ color: "var(--muted)" }}>
-            Add the first film or series you have finished. The hours start counting from there.
+          <p style={{ color: "var(--muted)" }}>
+            Search below for the first film or series you have finished. The hours start
+            counting from there.
           </p>
-          <Link href="/search" className="btn">
-            Add your first title
-          </Link>
         </div>
+        <TitleSearch />
         <FriendRecs />
       </div>
     );
@@ -43,6 +42,9 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-14">
+      {/* Search-and-add lives right on the dashboard. */}
+      <TitleSearch />
+
       {/* Signature: the runtime ticker. */}
       <section data-reveal>
         <p className="mono text-xs uppercase tracking-[0.3em] mb-4" style={{ color: "var(--bulb)" }}>
