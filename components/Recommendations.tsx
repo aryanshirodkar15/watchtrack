@@ -24,13 +24,10 @@ type Rec = {
 // confirmation flow as the Add Titles page.
 type Phase =
   | { name: "browse" }
-  | { name: "choosing" }
   | { name: "saving" }
-  | { name: "seasons"; id: string; totalSeasons: number }
   | { name: "rate"; id: string; status: string; detail?: string }
   | { name: "added"; id: string; status: string; detail?: string };
 
-const STATUS_OPTIONS = ["completed", "watching", "watchlist"] as const;
 const SWIPE_THRESHOLD = 90;
 
 type Props = {
@@ -50,7 +47,9 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [leaving, setLeaving] = useState<"left" | "right" | null>(null);
+  const [lastAdded, setLastAdded] = useState<{ id: string; title: string } | null>(null);
   const startX = useRef(0);
+  const lastDx = useRef(0);
   const fetching = useRef(false);
 
   const fetchBatch = useCallback(
@@ -115,10 +114,32 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
     setTimeout(advance, 320);
   }
 
-  function openOptions() {
-    setDx(0);
-    setDragging(false);
-    setPhase({ name: "choosing" });
+  // Right swipe: straight onto the watchlist, no menu. A small bar under
+  // the deck offers Undo for a moment.
+  function swipeRightAdd() {
+    if (leaving || !top) return;
+    const rec = top;
+    fetch("/api/library", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tmdbId: rec.id, mediaType: rec.media_type, status: "watchlist" }),
+    })
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.id) {
+          setLastAdded({ id: data.id, title: rec.title ?? rec.name ?? "Added" });
+        }
+      })
+      .catch(() => {});
+    setLeaving("right");
+    setTimeout(advance, 320);
+  }
+
+  async function undoLastAdded() {
+    if (!lastAdded) return;
+    const id = lastAdded.id;
+    setLastAdded(null);
+    await fetch(`/api/library/${id}`, { method: "DELETE" });
   }
 
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
@@ -133,60 +154,42 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
   }
   function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
     if (!dragging) return;
-    setDx(e.clientX - startX.current);
+    const next = e.clientX - startX.current;
+    lastDx.current = next;
+    setDx(next);
   }
   function onPointerUp() {
     if (!dragging) return;
     setDragging(false);
     if (dx < -SWIPE_THRESHOLD) pass();
-    else if (dx > SWIPE_THRESHOLD) openOptions();
+    else if (dx > SWIPE_THRESHOLD) swipeRightAdd();
     else setDx(0);
+    // let the click that follows this pointerup see whether it was a drag
+    setTimeout(() => {
+      lastDx.current = 0;
+    }, 60);
   }
 
-  async function choose(status: (typeof STATUS_OPTIONS)[number]) {
+  // "Seen it": log as completed (all seasons for series) and ask for a rating.
+  async function markSeen() {
     if (!top) return;
     setPhase({ name: "saving" });
     const res = await fetch("/api/library", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tmdbId: top.id, mediaType: top.media_type, status }),
+      body: JSON.stringify({ tmdbId: top.id, mediaType: top.media_type, status: "completed" }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setPhase({ name: "choosing" });
+      setPhase({ name: "browse" });
       return;
     }
-    if (top.media_type === "tv" && status === "watching" && (data.totalSeasons ?? 0) > 0) {
-      setPhase({ name: "seasons", id: data.id, totalSeasons: data.totalSeasons });
-    } else if (status === "completed") {
-      // Completed anything: ask for a rating on the spot.
-      setPhase({
-        name: "rate",
-        id: data.id,
-        status,
-        detail: top.media_type === "tv" ? "All seasons logged" : undefined,
-      });
-    } else {
-      setPhase({ name: "added", id: data.id, status });
-    }
-  }
-
-  async function pickSeasons(k: number) {
-    if (phase.name !== "seasons") return;
-    if (k > 0) {
-      await fetch(`/api/library/${phase.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ seasonsWatched: k }),
-      });
-    }
-    const detail = k > 0 ? `${k} season${k === 1 ? "" : "s"} logged` : undefined;
-    if (k === phase.totalSeasons) {
-      // Finishing every season means the show is completed — rate it.
-      setPhase({ name: "rate", id: phase.id, status: "completed", detail });
-    } else {
-      setPhase({ name: "added", id: phase.id, status: "watching", detail });
-    }
+    setPhase({
+      name: "rate",
+      id: data.id,
+      status: "completed",
+      detail: top.media_type === "tv" ? "All seasons logged" : undefined,
+    });
   }
 
   async function saveRating(rating: number) {
@@ -276,7 +279,7 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
     <section data-reveal>
       {header}
       <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
-        Swipe right (or hit +) to add it, swipe left to pass.
+        Swipe right to watchlist it, left to pass. Already seen it? There&apos;s a button.
       </p>
 
       <div className="relative mx-auto w-64 sm:w-72" style={{ height: "30rem" }}>
@@ -373,12 +376,24 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
 
             {/* Info gradient */}
             <div
-              className="absolute inset-x-0 bottom-0 pt-16 pb-3 px-4 pl-16 pointer-events-none"
-              style={{ background: "linear-gradient(to top, rgba(0,0,0,0.92), transparent)" }}
+              className="absolute inset-x-0 bottom-0 pt-20 pb-3 px-4 pl-16 pointer-events-none"
+              style={{ background: "linear-gradient(to top, rgba(0,0,0,0.94), transparent)" }}
             >
-              <p className="text-base font-semibold leading-tight line-clamp-2">
+              <Link
+                href={`/title/${top.media_type}/${top.id}`}
+                className="pointer-events-auto text-base font-semibold leading-tight line-clamp-2 hover:underline"
+                onClick={(e) => {
+                  if (Math.abs(lastDx.current) > 5) e.preventDefault();
+                }}
+                title="Full details"
+              >
                 {top.title ?? top.name}
-              </p>
+              </Link>
+              {top.overview && (
+                <p className="text-[11px] mt-1 leading-snug line-clamp-3" style={{ opacity: 0.85 }}>
+                  {top.overview}
+                </p>
+              )}
               <p className="mono text-[10px] mt-1 uppercase tracking-wider" style={{ color: "var(--muted)" }}>
                 {[year, rating && `★ ${rating}`, top.media_type === "tv" ? "Series" : "Film"]
                   .filter(Boolean)
@@ -391,79 +406,17 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
           </div>
 
           {/* Action area under the card */}
-          <div className="mt-3 min-h-20">
+          <div className="mt-3 min-h-16">
             {phase.name === "browse" && (
-              <div className="flex items-center gap-2">
-                <button onClick={pass} className="chip flex-1 text-xs py-2.5">
-                  ✗ Pass
-                </button>
-                <Link
-                  href={`/title/${top.media_type}/${top.id}`}
-                  className="chip text-xs py-2.5 px-3 text-center"
-                  title="Full details"
-                >
-                  ⓘ
-                </Link>
-                <button
-                  onClick={openOptions}
-                  className="btn flex-1 text-xs py-2.5"
-                  style={{ paddingLeft: 0, paddingRight: 0 }}
-                >
-                  + Add
-                </button>
-              </div>
-            )}
-
-            {phase.name === "choosing" && (
-              <div className="flex flex-col gap-1.5">
-                <div className="flex gap-1.5">
-                  {STATUS_OPTIONS.map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => choose(s)}
-                      className="chip flex-1 text-xs py-2 capitalize whitespace-nowrap"
-                    >
-                      {s === "watchlist" ? "+ List" : s === "completed" ? "✓ Seen" : "▶ Watching"}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  onClick={() => setPhase({ name: "browse" })}
-                  className="mono text-[10px] uppercase tracking-wider py-1"
-                  style={{ color: "var(--muted)" }}
-                >
-                  ← Back
-                </button>
-              </div>
+              <button onClick={markSeen} className="chip w-full text-xs py-2.5">
+                ✓ Seen it — log &amp; rate
+              </button>
             )}
 
             {phase.name === "saving" && (
               <p className="text-xs text-center py-2.5" style={{ color: "var(--muted)" }}>
                 Saving...
               </p>
-            )}
-
-            {phase.name === "seasons" && (
-              <div className="flex flex-col gap-1.5">
-                <p className="mono text-[10px] uppercase tracking-wider text-center" style={{ color: "var(--bulb)" }}>
-                  How far in are you?
-                </p>
-                <select
-                  defaultValue=""
-                  onChange={(e) => pickSeasons(Number(e.target.value))}
-                  className="field text-xs py-2"
-                  style={{ background: "var(--ink)" }}
-                >
-                  <option value="" disabled>
-                    Seasons finished
-                  </option>
-                  {Array.from({ length: phase.totalSeasons + 1 }, (_, k) => (
-                    <option key={k} value={k}>
-                      {k === 0 ? "Just starting" : `${k} season${k === 1 ? "" : "s"}`}
-                    </option>
-                  ))}
-                </select>
-              </div>
             )}
 
             {phase.name === "rate" && <RatingSlider onSave={saveRating} onSkip={skipRating} />}
@@ -492,6 +445,24 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
           </div>
         </div>
       </div>
+
+      {/* Right-swipe receipt: what just went onto the watchlist, with undo. */}
+      {lastAdded && (
+        <div
+          className="mx-auto mt-2 w-64 sm:w-72 flex items-center gap-2 text-xs px-3 py-2 border"
+          style={{ borderColor: "var(--ink-line)", background: "var(--ink-raised)" }}
+        >
+          <span className="flex-1 truncate" style={{ color: "var(--good)" }}>
+            ✓ {lastAdded.title} → watchlist
+          </span>
+          <button onClick={undoLastAdded} className="mono text-[10px] uppercase tracking-wider hover:opacity-70" style={{ color: "var(--muted)" }}>
+            Undo
+          </button>
+          <button onClick={() => setLastAdded(null)} className="mono text-[10px] px-1 hover:opacity-70" style={{ color: "var(--muted)" }}>
+            ✕
+          </button>
+        </div>
+      )}
     </section>
   );
 }

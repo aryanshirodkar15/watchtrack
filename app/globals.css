@@ -47,8 +47,10 @@
   --bulb-dim: #772a54;
 }
 
+/* overflow-x: clip (not hidden) — hidden on both html and body turns body
+   into its own scroll container and draws a second scrollbar. */
 html {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -56,7 +58,7 @@ body {
   color: var(--paper);
   font-family: "Inter", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* iOS zooms the page when focusing any input under 16px — keep form text

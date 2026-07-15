@@ -29,60 +29,90 @@ type Profile = {
   blend: { match: number; common: ShelfItem[]; forYou: ShelfItem[] };
 };
 
+const itemKey = (i: { mediaType: string; tmdbId: number }) => `${i.mediaType}-${i.tmdbId}`;
+
 function PosterRow({
   items,
   showRating,
   ranked,
+  expanded,
+  myLib,
+  onAdd,
 }: {
   items: ShelfItem[];
   showRating?: boolean;
   ranked?: boolean;
+  expanded?: boolean;
+  myLib: Record<string, string>;
+  onAdd: (i: ShelfItem) => void;
 }) {
   if (items.length === 0) return null;
   return (
-    <div className="flex gap-3 overflow-x-auto pb-2 pt-1">
-      {items.map((i, idx) => (
-        <div key={`${i.mediaType}-${i.tmdbId}`} className="relative shrink-0">
-          <Link
-            href={`/title/${i.mediaType}/${i.tmdbId}`}
-            title={i.title}
-            className={`poster block ${ranked ? "w-28" : "w-24"} aspect-[2/3] relative`}
-          >
-            {i.posterPath ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={`https://image.tmdb.org/t/p/w200${i.posterPath}`}
-                alt={i.title}
-                loading="lazy"
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span className="block p-2 text-[11px] leading-tight font-semibold">{i.title}</span>
-            )}
-            {showRating && i.rating != null && (
-              <span
-                className="mono absolute top-0 right-0 text-[10px] px-1.5 py-0.5"
-                style={{ background: "var(--bulb)", color: "var(--ink)" }}
-              >
-                ★ {i.rating}
-              </span>
-            )}
-          </Link>
-          {ranked && (
-            <span
-              aria-hidden
-              className="display absolute -bottom-3 -left-1 text-5xl leading-none pointer-events-none select-none"
-              style={{
-                color: "transparent",
-                WebkitTextStroke: "2px var(--paper)",
-                textShadow: "3px 3px 0 rgba(0,0,0,0.6)",
-              }}
+    <div
+      className={
+        expanded
+          ? "flex flex-wrap gap-3 gap-y-6 pt-1"
+          : "flex gap-3 overflow-x-auto pb-2 pt-1"
+      }
+    >
+      {items.map((i, idx) => {
+        const mine = myLib[itemKey(i)];
+        return (
+          <div key={itemKey(i)} className={`relative shrink-0 ${ranked ? "w-28" : "w-24"}`}>
+            <Link
+              href={`/title/${i.mediaType}/${i.tmdbId}`}
+              title={i.title}
+              className="poster block w-full aspect-[2/3] relative"
             >
-              {idx + 1}
-            </span>
-          )}
-        </div>
-      ))}
+              {i.posterPath ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`https://image.tmdb.org/t/p/w200${i.posterPath}`}
+                  alt={i.title}
+                  loading="lazy"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span className="block p-2 text-[11px] leading-tight font-semibold">{i.title}</span>
+              )}
+              {showRating && i.rating != null && (
+                <span
+                  className="mono absolute top-0 right-0 text-[10px] px-1.5 py-0.5"
+                  style={{ background: "var(--bulb)", color: "var(--ink)" }}
+                >
+                  ★ {i.rating}
+                </span>
+              )}
+              {ranked && (
+                <span
+                  aria-hidden
+                  className="display absolute bottom-0 left-1 text-5xl leading-none pointer-events-none select-none"
+                  style={{
+                    color: "transparent",
+                    WebkitTextStroke: "2px var(--paper)",
+                    textShadow: "3px 3px 0 rgba(0,0,0,0.6)",
+                  }}
+                >
+                  {idx + 1}
+                </span>
+              )}
+            </Link>
+            {mine ? (
+              <p
+                className="mt-1.5 text-[10px] text-center py-1 border capitalize truncate"
+                style={{ color: "var(--good)", borderColor: "var(--ink-line)" }}
+                title={`In your library: ${mine}`}
+              >
+                ✓ {mine}
+              </p>
+            ) : (
+              <button onClick={() => onAdd(i)} className="chip w-full mt-1.5 text-[10px] py-1">
+                + Watchlist
+              </button>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -91,6 +121,9 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
   const { id } = use(params);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
+  // My own library, so every poster can offer "+ Watchlist" or show its status.
+  const [myLib, setMyLib] = useState<Record<string, string>>({});
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     fetch(`/api/friends/${id}/profile`)
@@ -100,7 +133,31 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
         setProfile(d);
       })
       .catch((e) => setError(e.message));
+    fetch("/api/library")
+      .then((r) => r.json())
+      .then((d) => {
+        const map: Record<string, string> = {};
+        for (const i of d.items ?? []) map[`${i.mediaType}-${i.tmdbId}`] = i.status;
+        setMyLib(map);
+      })
+      .catch(() => {});
   }, [id]);
+
+  async function addToWatchlist(i: ShelfItem) {
+    setMyLib((prev) => ({ ...prev, [itemKey(i)]: "watchlist" }));
+    await fetch("/api/library", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tmdbId: i.tmdbId, mediaType: i.mediaType, status: "watchlist" }),
+    });
+  }
+
+  const toggle = (k: string) => setExpanded((prev) => ({ ...prev, [k]: !prev[k] }));
+  const viewAll = (k: string, count: number) => (
+    <button onClick={() => toggle(k)} className="chip text-[10px] px-2.5 py-1 ml-1">
+      {expanded[k] ? "Collapse" : `View all ${count}`}
+    </button>
+  );
 
   if (error) {
     return (
@@ -161,18 +218,22 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
               <span className="mono text-sm align-middle" style={{ color: "var(--muted)" }}>
                 {blend.common.length}
               </span>
+              {viewAll("common", blend.common.length)}
             </h3>
-            <PosterRow items={blend.common} />
+            <PosterRow items={blend.common} expanded={expanded.common} myLib={myLib} onAdd={addToWatchlist} />
           </div>
         )}
 
         {blend.forYou.length > 0 && (
           <div>
-            <h3 className="display text-xl mb-2">FROM THEIR LIBRARY, FOR YOU</h3>
+            <h3 className="display text-xl mb-2">
+              FROM THEIR LIBRARY, FOR YOU {viewAll("forYou", blend.forYou.length)}
+            </h3>
             <p className="text-xs mb-2" style={{ color: "var(--muted)" }}>
-              Their highest-rated titles you haven&apos;t logged. Tap one to see it and add it.
+              Their highest-rated titles you haven&apos;t logged. Tap one to see it, or
+              watchlist it right here.
             </p>
-            <PosterRow items={blend.forYou} showRating />
+            <PosterRow items={blend.forYou} showRating expanded={expanded.forYou} myLib={myLib} onAdd={addToWatchlist} />
           </div>
         )}
       </section>
@@ -181,11 +242,12 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
         <section data-reveal>
           <h2 className="display text-2xl mb-1">
             {friend.name.split(" ")[0].toUpperCase()}&apos;S TOP {topRated.length}
+            {viewAll("top", topRated.length)}
           </h2>
           <p className="text-sm mb-3" style={{ color: "var(--muted)" }}>
             Their highest-rated watches. Tap one to see it or add it.
           </p>
-          <PosterRow items={topRated} ranked showRating />
+          <PosterRow items={topRated} ranked showRating expanded={expanded.top} myLib={myLib} onAdd={addToWatchlist} />
         </section>
       )}
 
@@ -237,8 +299,9 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
                 <span className="mono text-sm align-middle" style={{ color: "var(--muted)" }}>
                   {shelves[s].length}
                 </span>
+                {viewAll(s, shelves[s].length)}
               </h2>
-              <PosterRow items={shelves[s]} />
+              <PosterRow items={shelves[s]} expanded={expanded[s]} myLib={myLib} onAdd={addToWatchlist} />
             </section>
           )
       )}
