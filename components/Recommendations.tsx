@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import RatingSlider from "@/components/RatingSlider";
+import TitleDetailModal from "@/components/TitleDetailModal";
 
 type Rec = {
   id: number;
@@ -48,6 +49,7 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
   const [dragging, setDragging] = useState(false);
   const [leaving, setLeaving] = useState<"left" | "right" | null>(null);
   const [lastAdded, setLastAdded] = useState<{ id: string; title: string } | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
   const startX = useRef(0);
   const lastDx = useRef(0);
   const fetching = useRef(false);
@@ -394,6 +396,14 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
                   {top.overview}
                 </p>
               )}
+              <button
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => setDetailOpen(true)}
+                className="pointer-events-auto mono text-[10px] uppercase tracking-wider mt-1 hover:opacity-70"
+                style={{ color: "var(--bulb)" }}
+              >
+                Read more
+              </button>
               <p className="mono text-[10px] mt-1 uppercase tracking-wider" style={{ color: "var(--muted)" }}>
                 {[year, rating && `★ ${rating}`, top.media_type === "tv" ? "Series" : "Film"]
                   .filter(Boolean)
@@ -462,6 +472,24 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
             ✕
           </button>
         </div>
+      )}
+
+      {/* Foreground detail window. The deck stays mounted and untouched
+          behind it, so closing returns to the exact same card and phase. */}
+      {detailOpen && (
+        <TitleDetailModal
+          tmdbId={top.id}
+          mediaType={top.media_type}
+          fallback={{
+            title: top.title ?? top.name ?? "",
+            posterPath: top.poster_path,
+            overview: top.overview,
+            year,
+            voteAverage: top.vote_average ?? null,
+            mediaType: top.media_type,
+          }}
+          onClose={() => setDetailOpen(false)}
+        />
       )}
     </section>
   );
