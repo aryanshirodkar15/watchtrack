@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -37,7 +37,7 @@ export default function GroupPage({ params }: { params: Promise<{ id: string }> 
   const [searching, setSearching] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
-  function load() {
+  const load = useCallback(() => {
     fetch(`/api/groups/${id}`)
       .then(async (r) => {
         const d = await r.json();
@@ -47,8 +47,24 @@ export default function GroupPage({ params }: { params: Promise<{ id: string }> 
         setItems(d.items ?? []);
       })
       .catch((e) => setError(e.message));
-  }
-  useEffect(load, [id]);
+  }, [id]);
+
+  // Shared list: refresh on a slow tick while the tab is visible (and the
+  // moment it regains focus) so a member's add appears on its own.
+  useEffect(() => {
+    load();
+    const tick = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    const timer = setInterval(tick, 30000);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("focus", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("focus", tick);
+    };
+  }, [load]);
 
   useEffect(() => {
     abortRef.current?.abort();

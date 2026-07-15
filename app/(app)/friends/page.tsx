@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useLiveUpdates } from "@/components/LiveUpdates";
 
 type Person = { id: string; name: string; username: string | null };
 
@@ -13,6 +14,7 @@ export default function FriendsPage() {
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const { updates, refresh } = useLiveUpdates();
 
   function load() {
     fetch("/api/friends")
@@ -25,7 +27,9 @@ export default function FriendsPage() {
       })
       .catch(() => setLoading(false));
   }
-  useEffect(load, []);
+  // Reload when the live poller notices the pending-request count move, so
+  // a request landing shows up without a manual refresh.
+  useEffect(load, [updates.friendRequests]);
 
   async function sendRequest() {
     if (!username.trim() || sending) return;
@@ -54,6 +58,7 @@ export default function FriendsPage() {
       body: JSON.stringify({ action }),
     });
     load();
+    refresh();
   }
 
   async function remove(id: string) {

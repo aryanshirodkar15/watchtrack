@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useLiveUpdates } from "@/components/LiveUpdates";
 
 type FRec = {
   fromId: string;
@@ -17,13 +18,16 @@ type FRec = {
 export default function FriendRecs() {
   const [recs, setRecs] = useState<FRec[]>([]);
   const [added, setAdded] = useState<Set<string>>(new Set());
+  const { updates, refresh } = useLiveUpdates();
 
+  // Re-pull the shelf whenever the live poller sees the count change, so
+  // a friend's pick shows up without a page refresh.
   useEffect(() => {
     fetch("/api/friend-recs")
       .then((r) => r.json())
       .then((d) => setRecs(d.recs ?? []))
       .catch(() => {});
-  }, []);
+  }, [updates.friendRecs]);
 
   const key = (r: FRec) => `${r.fromId}-${r.mediaType}-${r.tmdbId}`;
 
@@ -34,6 +38,7 @@ export default function FriendRecs() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fromUserId: rec.fromId, mediaType: rec.mediaType, tmdbId: rec.tmdbId }),
     });
+    refresh();
   }
 
   async function addToWatchlist(rec: FRec) {
