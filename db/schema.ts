@@ -8,7 +8,21 @@ export const users = sqliteTable("users", {
   // Unique handle for finding friends; lowercase letters, digits, underscores.
   // Nullable because accounts predating usernames set theirs on /profile.
   username: text("username").unique(),
+  // When the address was proven reachable. Null means the account exists but
+  // cannot sign in yet.
+  emailVerified: integer("email_verified"),
   passwordHash: text("password_hash").notNull(),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+});
+
+// Single-use links emailed out: confirming an address, and resetting a
+// forgotten password. Only a digest of the token is kept, so the table is
+// useless to anyone who reads it.
+export const authTokens = sqliteTable("auth_tokens", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id),
+  kind: text("kind").notNull(), // 'verify' | 'reset'
+  expiresAt: integer("expires_at").notNull(),
   createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 

@@ -13,6 +13,9 @@ import {
   SIGNUPS_PER_IP,
   SIGNUP_WINDOW_MS,
 } from "@/lib/ratelimit";
+import { emailProblem } from "@/lib/disposableEmail";
+import { emailConfigured, sendEmail, emailShell, appUrl } from "@/lib/email";
+import { issueToken } from "@/lib/authTokens";
 
 export async function POST(req: Request) {
   // Throttle signups per network to stop bulk account creation, with enough
@@ -49,6 +52,10 @@ export async function POST(req: Request) {
   if (normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizedEmail)) {
     return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
   }
+  const emailIssue = emailProblem(normalizedEmail);
+  if (emailIssue) {
+    return NextResponse.json({ error: emailIssue }, { status: 400 });
+  }
   const normalizedUsername = normalizeUsername(String(username));
   const usernameProblem = usernameError(normalizedUsername);
   if (usernameProblem) {
@@ -80,14 +87,46 @@ export async function POST(req: Request) {
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
+  const id = randomUUID();
+
+  // Without an email provider configured there is no way to confirm an
+  // address, so accounts are created usable rather than stranded.
+  const mustVerify = emailConfigured();
 
   await db.insert(users).values({
-    id: randomUUID(),
+    id,
     name,
     email: normalizedEmail,
     username: normalizedUsername,
     passwordHash,
+    emailVerified: mustVerify ? null : Date.now(),
   });
 
-  return NextResponse.json({ ok: true });
+  if (!mustVerify) return NextResponse.json({ ok: true, verificationRequired: false });
+
+  const token = await issueToken(id, "verify");
+  const link = `${appUrl()}/verify?token=${token}`;
+  const sent = await sendEmail({
+    to: normalizedEmail,
+    subject: "Confirm your email for Watchtrack",
+    html: emailShell({
+      heading: "Confirm your email",
+      body: `Hi ${String(name).trim()}, confirm this address to finish setting up your Watchtrack account and start logging what you watch.`,
+      buttonLabel: "Confirm my email",
+      buttonUrl: link,
+      footnote: "This link works once and expires in 24 hours. If you did not sign up, ignore this email and nothing happens.",
+    }),
+  });
+
+  if (!sent.ok) {
+    // A confirmation that never arrives is an account nobody can reach, so
+    // remove it and let them try again rather than leave it stranded.
+    await db.delete(users).where(eq(users.id, id));
+    return NextResponse.json(
+      { error: "Could not send the confirmation email. Check the address and try again." },
+      { status: 502 }
+    );
+  }
+
+  return NextResponse.json({ ok: true, verificationRequired: true, email: normalizedEmail });
 }

@@ -104,6 +104,13 @@ CREATE TABLE IF NOT EXISTS rec_passes (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id, media_type, tmdb_id)
 );
+CREATE TABLE IF NOT EXISTS auth_tokens (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  kind TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS auth_attempts (
   key TEXT PRIMARY KEY,
   count INTEGER NOT NULL DEFAULT 0,
@@ -125,11 +132,25 @@ CREATE TABLE IF NOT EXISTS provider_cache (
 );
 `);
 
-  // Migration for databases created before usernames existed. ALTER ADD
+  // Migrations for databases created before these columns existed. ALTER ADD
   // COLUMN throws if the column is already there, which is fine.
   try {
     await client.execute("ALTER TABLE users ADD COLUMN username TEXT");
   } catch {}
+  let addedVerifiedColumn = false;
+  try {
+    await client.execute("ALTER TABLE users ADD COLUMN email_verified INTEGER");
+    addedVerifiedColumn = true;
+  } catch {}
+  // Accounts that existed before verification did were never asked to
+  // confirm, so treat them as confirmed. Locking real people out to enforce
+  // a rule introduced after they signed up would be the wrong trade.
+  if (addedVerifiedColumn) {
+    await client.execute({
+      sql: "UPDATE users SET email_verified = ? WHERE email_verified IS NULL",
+      args: [Date.now()],
+    });
+  }
   await client.execute(
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username)"
   );

@@ -1,4 +1,4 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { db } from "@/db";
@@ -59,6 +59,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             recordAttempt(ipKey, LOGIN_WINDOW_MS),
           ]);
           return null;
+        }
+
+        // Right password, unconfirmed address. Checked after the password so
+        // this never reveals which emails have accounts.
+        if (found.emailVerified == null) {
+          throw new CredentialsSignin("EmailNotVerified");
         }
 
         return { id: found.id, name: found.name, email: found.email };

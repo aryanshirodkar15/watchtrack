@@ -11,9 +11,12 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [unverified, setUnverified] = useState(false);
+  const [resending, setResending] = useState(false);
 
   async function handleSignIn() {
     setError("");
+    setUnverified(false);
     setPending(true);
     const res = await signIn("credentials", {
       email,
@@ -22,11 +25,32 @@ export default function LoginPage() {
     });
     setPending(false);
     if (res?.error) {
-      setError("That email and password don't match an account.");
+      // The password was right but the address was never confirmed, which is
+      // worth saying plainly rather than as a wrong-password message.
+      if (res.code === "EmailNotVerified") {
+        setUnverified(true);
+        setError("Confirm your email before signing in. Check your inbox for the link.");
+      } else {
+        setError("That email and password don't match an account.");
+      }
       return;
     }
     router.push("/dashboard");
     router.refresh();
+  }
+
+  async function resendVerification() {
+    if (resending) return;
+    setResending(true);
+    const res = await fetch("/api/auth/verify", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    const d = await res.json().catch(() => ({}));
+    setResending(false);
+    setError(d.message ?? d.error ?? "Could not send a new link.");
+    setUnverified(false);
   }
 
   return (
@@ -73,9 +97,18 @@ export default function LoginPage() {
           </div>
 
           {error && (
-            <p className="text-sm" style={{ color: "var(--bad)" }}>
+            <p className="text-sm" style={{ color: unverified ? "var(--bulb)" : "var(--bad)" }}>
               {error}
             </p>
+          )}
+          {unverified && (
+            <button
+              onClick={resendVerification}
+              disabled={resending}
+              className="chip text-xs px-3 py-1.5 disabled:opacity-50"
+            >
+              {resending ? "Sending..." : "Send me a new confirmation link"}
+            </button>
           )}
 
           <button
@@ -85,6 +118,14 @@ export default function LoginPage() {
           >
             {pending ? "Signing in..." : "Sign in"}
           </button>
+
+          <Link
+            href="/forgot"
+            className="block text-xs text-center hover:opacity-70"
+            style={{ color: "var(--muted)" }}
+          >
+            Forgot your password?
+          </Link>
         </div>
 
         <p className="text-sm mt-6" style={{ color: "var(--muted)" }}>

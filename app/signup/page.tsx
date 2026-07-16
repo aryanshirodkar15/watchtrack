@@ -13,6 +13,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [awaitingEmail, setAwaitingEmail] = useState(false);
 
   async function handleCreate() {
     setError("");
@@ -24,10 +25,18 @@ export default function SignupPage() {
       body: JSON.stringify({ name, username, email, password }),
     });
 
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const data = await res.json();
       setError(data.error ?? "Could not create the account.");
       setPending(false);
+      return;
+    }
+
+    // With email confirmation on, there is nothing to sign in to yet: the
+    // account only opens once the link in the inbox is used.
+    if (data.verificationRequired) {
+      setPending(false);
+      setAwaitingEmail(true);
       return;
     }
 
@@ -47,6 +56,24 @@ export default function SignupPage() {
         <Link href="/" className="display text-3xl tracking-wide block mb-1">
           WATCH<span style={{ color: "var(--bulb)" }}>TRACK</span>
         </Link>
+
+        {awaitingEmail ? (
+          <>
+            <h1 className="display text-2xl mt-5 mb-2" style={{ color: "var(--good)" }}>
+              CHECK YOUR EMAIL
+            </h1>
+            <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
+              A confirmation link is on its way to{" "}
+              <span style={{ color: "var(--paper)" }}>{email}</span>. Use it to finish setting up
+              your account, then sign in. Check your spam folder if it has not arrived in a
+              minute.
+            </p>
+            <Link href="/login" className="btn-ghost text-sm inline-block">
+              Go to sign in
+            </Link>
+          </>
+        ) : (
+          <>
         <p className="text-sm mb-8" style={{ color: "var(--muted)" }}>
           Create an account and start logging.
         </p>
@@ -99,6 +126,8 @@ export default function SignupPage() {
             Sign in
           </Link>
         </p>
+          </>
+        )}
       </div>
     </main>
   );
