@@ -4,6 +4,7 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import GoogleButton from "@/components/GoogleButton";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -77,6 +78,10 @@ export default function SignupPage() {
         <p className="text-sm mb-8" style={{ color: "var(--muted)" }}>
           Create an account and start logging.
         </p>
+
+        <div className="mb-6">
+          <GoogleButton label="Sign up with Google" />
+        </div>
 
         <div className="space-y-4">
           {[

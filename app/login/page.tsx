@@ -4,6 +4,7 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import GoogleButton from "@/components/GoogleButton";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,6 +31,10 @@ export default function LoginPage() {
       if (res.code === "EmailNotVerified") {
         setUnverified(true);
         setError("Confirm your email before signing in. Check your inbox for the link.");
+      } else if (res.code === "UseGoogle") {
+        // They have an account, just not a password one. Saying "wrong
+        // password" would send them hunting for a password they never set.
+        setError("This account signs in with Google. Use the button above.");
       } else {
         setError("That email and password don't match an account.");
       }
@@ -63,9 +68,13 @@ export default function LoginPage() {
         <Link href="/" className="display text-3xl tracking-wide block mb-1">
           WATCH<span style={{ color: "var(--bulb)" }}>TRACK</span>
         </Link>
-        <p className="text-sm mb-8" style={{ color: "var(--muted)" }}>
+        <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
           Sign in to get back to your library.
         </p>
+
+        <div className="mb-6">
+          <GoogleButton label="Sign in with Google" />
+        </div>
 
         <div className="space-y-4">
           <div>
