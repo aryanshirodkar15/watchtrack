@@ -4,7 +4,15 @@ import bcrypt from "bcryptjs";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { clientIp, isRateLimited, recordAttempt } from "@/lib/ratelimit";
+import {
+  clientIp,
+  isRateLimited,
+  recordAttempt,
+  rateKey,
+  LOGIN_FAILS_PER_ACCOUNT,
+  LOGIN_FAILS_PER_IP,
+  LOGIN_WINDOW_MS,
+} from "@/lib/ratelimit";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   // Required when running behind a proxy or on a non-canonical host.
@@ -23,10 +31,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const password = credentials?.password as string | undefined;
         if (!email || !password || password.length > 128) return null;
 
-        // Lock out brute-force guessing: 10 failed logins per IP per
-        // 15 minutes. Successful logins don't count against the limit.
-        const ip = clientIp(request as Request);
-        if (await isRateLimited(`login:${ip}`, 10)) return null;
+        // Brute force is guessing one person's password, so the account is
+        // what gets the tight limit. The network limit is loose on purpose:
+        // a shared office or campus address is one IP for everyone, and a
+        // few colleagues mistyping must not lock the rest out. Successful
+        // logins never count against either.
+        const accountKey = rateKey("login:acct", email);
+        const ipKey = rateKey("login:ip", clientIp(request as Request));
+        const [accountLocked, networkLocked] = await Promise.all([
+          isRateLimited(accountKey, LOGIN_FAILS_PER_ACCOUNT),
+          isRateLimited(ipKey, LOGIN_FAILS_PER_IP),
+        ]);
+        if (accountLocked || networkLocked) return null;
 
         const found = await db
           .select()
@@ -38,7 +54,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           ? await bcrypt.compare(password, found.passwordHash)
           : false;
         if (!found || !valid) {
-          await recordAttempt(`login:${ip}`, 15 * 60 * 1000);
+          await Promise.all([
+            recordAttempt(accountKey, LOGIN_WINDOW_MS),
+            recordAttempt(ipKey, LOGIN_WINDOW_MS),
+          ]);
           return null;
         }
 

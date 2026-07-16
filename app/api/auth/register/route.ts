@@ -5,18 +5,30 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { normalizeUsername, usernameError } from "@/lib/username";
-import { clientIp, isRateLimited, recordAttempt } from "@/lib/ratelimit";
+import {
+  clientIp,
+  isRateLimited,
+  recordAttempt,
+  rateKey,
+  SIGNUPS_PER_IP,
+  SIGNUP_WINDOW_MS,
+} from "@/lib/ratelimit";
 
 export async function POST(req: Request) {
-  // Throttle signups per network: stops bots and bulk account creation.
-  const ip = clientIp(req);
-  if (await isRateLimited(`register:${ip}`, 5)) {
+  // Throttle signups per network to stop bulk account creation, with enough
+  // headroom that a whole office or class signing up together, retries and
+  // typos included, never hits it.
+  const ipKey = rateKey("register", clientIp(req));
+  if (await isRateLimited(ipKey, SIGNUPS_PER_IP)) {
     return NextResponse.json(
-      { error: "Too many signups from this network. Try again in an hour." },
+      {
+        error:
+          "This network has hit the hourly signup limit. Wait an hour, or try from another connection.",
+      },
       { status: 429 }
     );
   }
-  await recordAttempt(`register:${ip}`, 60 * 60 * 1000);
+  await recordAttempt(ipKey, SIGNUP_WINDOW_MS);
 
   const { name, email, username, password } = await req.json();
 
