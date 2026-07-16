@@ -1,12 +1,16 @@
-// Transactional email through Brevo. Chosen because it can send from a
-// single verified address (a personal inbox) without owning a domain, which
-// keeps the project on free infrastructure.
+import nodemailer from "nodemailer";
 
-// Overridable so tests can capture mail instead of sending it.
-const BREVO_URL = process.env.BREVO_API_URL ?? "https://api.brevo.com/v3/smtp/email";
+// Transactional email through Brevo's SMTP relay. Brevo is here because it
+// can send from one verified address (a personal inbox) with no domain of
+// our own, which keeps the project free. SMTP rather than their REST API
+// because an SMTP key is what the relay hands you.
+//
+// Host and port are overridable so tests can catch mail instead of sending.
+const SMTP_HOST = process.env.SMTP_HOST ?? "smtp-relay.brevo.com";
+const SMTP_PORT = Number(process.env.SMTP_PORT ?? 587);
 
 export function emailConfigured(): boolean {
-  return Boolean(process.env.BREVO_API_KEY && process.env.EMAIL_FROM);
+  return Boolean(process.env.SMTP_USER && process.env.SMTP_KEY && process.env.EMAIL_FROM);
 }
 
 // Where links in emails should point. Set APP_URL in production; Vercel's
@@ -23,32 +27,31 @@ export async function sendEmail(opts: {
   subject: string;
   html: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
-  const key = process.env.BREVO_API_KEY;
+  const user = process.env.SMTP_USER;
+  const key = process.env.SMTP_KEY;
   const from = process.env.EMAIL_FROM;
-  if (!key || !from) return { ok: false, error: "Email is not configured." };
+  if (!user || !key || !from) return { ok: false, error: "Email is not configured." };
 
   try {
-    const res = await fetch(BREVO_URL, {
-      method: "POST",
-      headers: {
-        "api-key": key,
-        "content-type": "application/json",
-        accept: "application/json",
-      },
-      body: JSON.stringify({
-        sender: { name: process.env.EMAIL_FROM_NAME ?? "Watchtrack", email: from },
-        to: [{ email: opts.to }],
-        subject: opts.subject,
-        htmlContent: opts.html,
-      }),
+    const transport = nodemailer.createTransport({
+      host: SMTP_HOST,
+      port: SMTP_PORT,
+      secure: false, // STARTTLS upgrades the connection on 587
+      auth: { user, pass: key },
     });
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      return { ok: false, error: `Email provider rejected the send (${res.status}). ${detail}` };
-    }
+    await transport.sendMail({
+      from: `"${process.env.EMAIL_FROM_NAME ?? "Watchtrack"}" <${from}>`,
+      to: opts.to,
+      subject: opts.subject,
+      html: opts.html,
+    });
     return { ok: true };
-  } catch {
-    return { ok: false, error: "Could not reach the email provider." };
+  } catch (err) {
+    // Worth surfacing: an unverified sender fails here, and the message says so.
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Could not reach the email provider.",
+    };
   }
 }
 
