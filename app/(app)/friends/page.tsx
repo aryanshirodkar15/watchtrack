@@ -14,6 +14,9 @@ export default function FriendsPage() {
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  // Which friend card is asking "are you sure", and which is mid-removal.
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
   const { updates, refresh } = useLiveUpdates();
 
   function load() {
@@ -63,6 +66,20 @@ export default function FriendsPage() {
 
   async function remove(id: string) {
     await fetch(`/api/friends/${id}`, { method: "DELETE" });
+    load();
+  }
+
+  // Unfriend, after the card's confirm step.
+  async function unfriend(id: string) {
+    setRemoving(id);
+    const person = friends.find((f) => f.id === id);
+    await fetch(`/api/friends/${id}`, { method: "DELETE" });
+    setRemoving(null);
+    setConfirming(null);
+    setMessage({
+      text: `Removed ${person?.name ?? "that friend"} from your friends.`,
+      ok: true,
+    });
     load();
   }
 
@@ -150,21 +167,57 @@ export default function FriendsPage() {
               </p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {friends.map((p) => (
-                  <Link
-                    key={p.id}
-                    href={`/friends/${p.id}`}
-                    className="panel frame p-4 block hover:opacity-90"
-                  >
-                    <p className="display text-xl truncate">{p.name.toUpperCase()}</p>
-                    <p className="mono text-xs truncate mt-1" style={{ color: "var(--muted)" }}>
-                      {p.username ? `@${p.username}` : "no username yet"}
-                    </p>
-                    <p className="mono text-[10px] uppercase tracking-wider mt-3" style={{ color: "var(--bulb)" }}>
-                      View profile & blend →
-                    </p>
-                  </Link>
-                ))}
+                {friends.map((p) =>
+                  confirming === p.id ? (
+                    // Confirm step, in place of the card so nothing shifts.
+                    <div key={p.id} className="panel frame p-4 flex flex-col">
+                      <p className="text-sm">
+                        Unfriend <span className="font-semibold">{p.name}</span>?
+                      </p>
+                      <p className="text-xs mt-1.5" style={{ color: "var(--muted)" }}>
+                        You will both lose access to each other&apos;s library and blend. You can
+                        send a request again later.
+                      </p>
+                      <div className="flex gap-2 mt-auto pt-3">
+                        <button
+                          onClick={() => unfriend(p.id)}
+                          disabled={removing === p.id}
+                          className="btn text-xs py-1.5 px-3 disabled:opacity-50"
+                          style={{ background: "var(--bad)", borderColor: "var(--bad)", color: "var(--paper)" }}
+                        >
+                          {removing === p.id ? "Removing..." : "Unfriend"}
+                        </button>
+                        <button
+                          onClick={() => setConfirming(null)}
+                          className="chip text-xs py-1.5 px-3"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div key={p.id} className="panel frame p-4 relative">
+                      <Link href={`/friends/${p.id}`} className="block hover:opacity-90">
+                        <p className="display text-xl truncate pr-7">{p.name.toUpperCase()}</p>
+                        <p className="mono text-xs truncate mt-1" style={{ color: "var(--muted)" }}>
+                          {p.username ? `@${p.username}` : "no username yet"}
+                        </p>
+                        <p className="mono text-[10px] uppercase tracking-wider mt-3" style={{ color: "var(--bulb)" }}>
+                          View profile & blend →
+                        </p>
+                      </Link>
+                      <button
+                        onClick={() => setConfirming(p.id)}
+                        className="absolute top-2.5 right-2.5 w-6 h-6 flex items-center justify-center text-xs leading-none hover:opacity-100"
+                        style={{ color: "var(--muted)", opacity: 0.6 }}
+                        title={`Unfriend ${p.name}`}
+                        aria-label={`Unfriend ${p.name}`}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  )
+                )}
               </div>
             )}
           </section>
