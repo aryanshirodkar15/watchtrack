@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import RatingSlider from "@/components/RatingSlider";
 import TitleDetailModal from "@/components/TitleDetailModal";
+import { useStatsRefresh } from "@/lib/useStatsRefresh";
 
 type Rec = {
   id: number;
@@ -59,6 +60,7 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
   const startX = useRef(0);
   const lastDx = useRef(0);
   const fetching = useRef(false);
+  const refreshStats = useStatsRefresh();
 
   const fetchBatch = useCallback(
     async (off: number, replace = false) => {
@@ -164,6 +166,7 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.id) {
           setLastAdded({ id: data.id, rec });
+          refreshStats();
         }
       })
       .catch(() => {});
@@ -178,6 +181,7 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
     setLastAdded(null);
     restoreCard(rec, "right");
     await fetch(`/api/library/${id}`, { method: "DELETE" });
+    refreshStats();
   }
 
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
@@ -228,6 +232,7 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
       status: "completed",
       detail: top.media_type === "tv" ? "All seasons logged" : undefined,
     });
+    refreshStats();
   }
 
   async function saveRating(rating: number) {
@@ -244,6 +249,7 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ rating }),
     });
+    refreshStats();
   }
 
   function skipRating() {
@@ -256,6 +262,7 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
     const id = phase.id;
     setPhase({ name: "browse" });
     await fetch(`/api/library/${id}`, { method: "DELETE" });
+    refreshStats();
   }
 
   const header = (

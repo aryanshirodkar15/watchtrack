@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { signOut } from "next-auth/react";
 
 export default function ProfilePage() {
   const [name, setName] = useState("");
@@ -10,6 +11,12 @@ export default function ProfilePage() {
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // Account deletion: armed by a first click, then gated on typing the
+  // username back, because there is no undo for this one.
+  const [armed, setArmed] = useState(false);
+  const [confirmText, setConfirmText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     fetch("/api/profile")
@@ -42,6 +49,25 @@ export default function ProfilePage() {
     } else {
       setMessage({ text: data.error ?? "Could not save.", ok: false });
     }
+  }
+
+  async function deleteAccount() {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError("");
+    const res = await fetch("/api/account", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ confirmUsername: confirmText }),
+    });
+    if (res.ok) {
+      // Gone: end the session rather than leave a token for a dead account.
+      await signOut({ callbackUrl: "/" });
+      return;
+    }
+    const data = await res.json().catch(() => ({}));
+    setDeleting(false);
+    setDeleteError(data.error ?? "Could not delete the account.");
   }
 
   if (loading) {
@@ -108,6 +134,91 @@ export default function ProfilePage() {
             </p>
           )}
         </div>
+      </section>
+
+      <section data-reveal className="p-6 space-y-3" style={{ border: "1px solid var(--bad)" }}>
+        <h2 className="display text-2xl" style={{ color: "var(--bad)" }}>
+          DELETE MY ACCOUNT
+        </h2>
+
+        {!armed ? (
+          <>
+            <p className="text-sm" style={{ color: "var(--muted)" }}>
+              This erases your account and everything in it, for good. There is no undo and no
+              backup to restore from.
+            </p>
+            <button
+              onClick={() => {
+                setArmed(true);
+                setDeleteError("");
+                setConfirmText("");
+              }}
+              className="chip text-xs px-4 py-2"
+              style={{ borderColor: "var(--bad)", color: "var(--bad)" }}
+            >
+              Delete my account
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="text-sm">Deleting your account removes, permanently:</p>
+            <ul className="text-sm space-y-1" style={{ color: "var(--muted)" }}>
+              <li>
+                <span style={{ color: "var(--bad)" }}>·</span> Your whole library, every rating,
+                and all your episode progress
+              </li>
+              <li>
+                <span style={{ color: "var(--bad)" }}>·</span> Your hours, and the stats built from
+                them
+              </li>
+              <li>
+                <span style={{ color: "var(--bad)" }}>·</span> Your friendships, and anything
+                you have sent or been sent
+              </li>
+              <li>
+                <span style={{ color: "var(--bad)" }}>·</span> What you added to shared group
+                lists
+              </li>
+            </ul>
+            <p className="text-sm pt-1">
+              Type <span className="mono font-semibold" style={{ color: "var(--bad)" }}>{savedUsername}</span>{" "}
+              to confirm.
+            </p>
+            <input
+              value={confirmText}
+              onChange={(e) => setConfirmText(e.target.value)}
+              placeholder={savedUsername ?? "your username"}
+              autoComplete="off"
+              className="field mono"
+              style={{ background: "var(--ink)" }}
+            />
+            {deleteError && (
+              <p className="text-xs" style={{ color: "var(--bad)" }}>
+                {deleteError}
+              </p>
+            )}
+            <div className="flex gap-2 pt-1">
+              <button
+                onClick={deleteAccount}
+                disabled={deleting || confirmText.trim().toLowerCase() !== (savedUsername ?? "").toLowerCase()}
+                className="btn text-sm py-2 disabled:opacity-40"
+                style={{ background: "var(--bad)", borderColor: "var(--bad)", color: "var(--paper)" }}
+              >
+                {deleting ? "Deleting..." : "Delete forever"}
+              </button>
+              <button
+                onClick={() => {
+                  setArmed(false);
+                  setConfirmText("");
+                  setDeleteError("");
+                }}
+                className="chip text-sm px-4 py-2"
+              >
+                Cancel
+              </button>
+            </div>
+          </>
+        )}
       </section>
     </div>
   );

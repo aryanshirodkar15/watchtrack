@@ -29,7 +29,10 @@ export const useLiveUpdates = () => useContext(LiveUpdatesContext);
 // feel live without hammering the database in background tabs.
 export default function LiveUpdatesProvider({
   children,
-  intervalMs = 60000,
+  // 15s: a friend request landing should feel immediate, and the endpoint is
+  // two counts against indexed columns, so this stays cheap even with the
+  // whole group online. Hidden tabs poll nothing at all.
+  intervalMs = 15000,
 }: {
   children: React.ReactNode;
   intervalMs?: number;

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import ShareSheet from "@/components/ShareSheet";
+import { useStatsRefresh } from "@/lib/useStatsRefresh";
 
 type Upcoming = {
   id: number;
@@ -34,6 +35,7 @@ function countdown(dateStr: string | undefined): string {
 export default function ComingSoon() {
   const [items, setItems] = useState<Upcoming[] | null>(null);
   const [added, setAdded] = useState<Set<string>>(new Set());
+  const refreshStats = useStatsRefresh();
 
   useEffect(() => {
     fetch("/api/tmdb/upcoming")
@@ -51,6 +53,7 @@ export default function ComingSoon() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ tmdbId: i.id, mediaType: i.media_type, status: "watchlist" }),
     });
+    refreshStats();
   }
 
   if (items !== null && items.length === 0) return null;

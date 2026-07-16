@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ProviderBadges, { type Provider } from "@/components/ProviderBadges";
 import RatingSlider from "@/components/RatingSlider";
+import { useStatsRefresh } from "@/lib/useStatsRefresh";
 
 type Result = {
   id: number;
@@ -66,6 +67,7 @@ export default function TitleSearch() {
   const abortRef = useRef<AbortController | null>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const plotInputRef = useRef<HTMLTextAreaElement>(null);
+  const refreshStats = useStatsRefresh();
   // Title search vs "describe the plot" search.
   const [mode, setMode] = useState<"title" | "plot">("title");
   const [plotText, setPlotText] = useState("");
@@ -222,6 +224,7 @@ export default function TitleSearch() {
       setInLibrary((prev) => ({ ...prev, [key]: status }));
       setState(key, { phase: "added", id: data.id, status });
     }
+    refreshStats();
   }
 
   async function pickSeasons(r: Result, k: number) {
@@ -240,9 +243,11 @@ export default function TitleSearch() {
       // Finished every season -> the show is completed; rate it.
       setInLibrary((prev) => ({ ...prev, [key]: "completed" }));
       setState(key, { phase: "rate", id: st.id, status: "completed", detail });
+      refreshStats();
     } else {
       setInLibrary((prev) => ({ ...prev, [key]: "watching" }));
       setState(key, { phase: "added", id: st.id, status: "watching", detail });
+      refreshStats();
     }
   }
 
@@ -261,6 +266,7 @@ export default function TitleSearch() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ rating }),
     });
+    refreshStats();
   }
 
   function skipRate(r: Result) {
@@ -281,6 +287,7 @@ export default function TitleSearch() {
       return next;
     });
     await fetch(`/api/library/${st.id}`, { method: "DELETE" });
+    refreshStats();
   }
 
   const year = (r: Result) => Number((r.release_date ?? r.first_air_date ?? "").slice(0, 4)) || 0;

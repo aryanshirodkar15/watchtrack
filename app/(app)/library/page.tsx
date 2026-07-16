@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import SeasonTracker from "@/components/SeasonTracker";
 import ProviderBadges, { type Provider } from "@/components/ProviderBadges";
+import { useStatsRefresh } from "@/lib/useStatsRefresh";
 
 type Item = {
   id: string;
@@ -33,6 +34,7 @@ export default function LibraryPage() {
   // A person matching the search text, and the titles they are credited on,
   // so "christopher nolan" finds his films on your shelf.
   const [person, setPerson] = useState<{ name: string; keys: Set<string> } | null>(null);
+  const refreshStats = useStatsRefresh();
 
   // Honor ?filter= links from the dashboard shelves.
   useEffect(() => {
@@ -96,11 +98,13 @@ export default function LibraryPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(changes),
     });
+    refreshStats();
   }
 
   async function remove(id: string) {
     setItems((prev) => prev.filter((i) => i.id !== id));
     await fetch(`/api/library/${id}`, { method: "DELETE" });
+    refreshStats();
   }
 
   const allGenres = useMemo(
@@ -324,7 +328,7 @@ export default function LibraryPage() {
               {item.mediaType === "tv" && expanded[item.id] && (
                 <SeasonTracker
                   itemId={item.id}
-                  onProgress={({ episodesWatched, completed }) =>
+                  onProgress={({ episodesWatched, completed }) => {
                     setItems((prev) =>
                       prev.map((i) =>
                         i.id === item.id
@@ -335,8 +339,10 @@ export default function LibraryPage() {
                             }
                           : i
                       )
-                    )
-                  }
+                    );
+                    // Episodes ticked here change the hours on the dashboard.
+                    refreshStats();
+                  }}
                 />
               )}
             </div>

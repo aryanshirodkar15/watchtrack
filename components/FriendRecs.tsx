@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLiveUpdates } from "@/components/LiveUpdates";
+import { useStatsRefresh } from "@/lib/useStatsRefresh";
 
 type FRec = {
   fromId: string;
@@ -19,6 +20,7 @@ export default function FriendRecs() {
   const [recs, setRecs] = useState<FRec[]>([]);
   const [added, setAdded] = useState<Set<string>>(new Set());
   const { updates, refresh } = useLiveUpdates();
+  const refreshStats = useStatsRefresh();
 
   // Re-pull the shelf whenever the live poller sees the count change, so
   // a friend's pick shows up without a page refresh.
@@ -48,6 +50,7 @@ export default function FriendRecs() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ tmdbId: rec.tmdbId, mediaType: rec.mediaType, status: "watchlist" }),
     });
+    refreshStats();
     // Delivered: clear it from the inbox after a beat.
     setTimeout(() => dismiss(rec), 1200);
   }

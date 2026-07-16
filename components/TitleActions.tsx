@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import RatingSlider from "@/components/RatingSlider";
+import { useStatsRefresh } from "@/lib/useStatsRefresh";
 
 // Add-to-library controls for the title page: Add -> status choice ->
 // (series + watching) season picker -> confirmation with undo. Mirrors the
@@ -26,6 +27,7 @@ export default function TitleActions({
   mediaType: "movie" | "tv";
 }) {
   const [phase, setPhase] = useState<Phase>({ name: "loading" });
+  const refreshStats = useStatsRefresh();
 
   useEffect(() => {
     fetch("/api/library")
@@ -65,6 +67,7 @@ export default function TitleActions({
     } else {
       setPhase({ name: "added", id: data.id, status });
     }
+    refreshStats();
   }
 
   async function pickSeasons(k: number) {
@@ -83,6 +86,7 @@ export default function TitleActions({
     } else {
       setPhase({ name: "added", id: phase.id, status: "watching", detail });
     }
+    refreshStats();
   }
 
   async function saveRating(rating: number) {
@@ -99,6 +103,7 @@ export default function TitleActions({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ rating }),
     });
+    refreshStats();
   }
 
   async function undo() {
@@ -106,6 +111,7 @@ export default function TitleActions({
     const id = phase.id;
     setPhase({ name: "idle" });
     await fetch(`/api/library/${id}`, { method: "DELETE" });
+    refreshStats();
   }
 
   if (phase.name === "loading") {
