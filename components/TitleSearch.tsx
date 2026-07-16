@@ -64,6 +64,8 @@ export default function TitleSearch() {
   const [inLibrary, setInLibrary] = useState<Record<string, string>>({});
   const [addState, setAddState] = useState<Record<string, AddState | undefined>>({});
   const abortRef = useRef<AbortController | null>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const plotInputRef = useRef<HTMLTextAreaElement>(null);
   // Title search vs "describe the plot" search.
   const [mode, setMode] = useState<"title" | "plot">("title");
   const [plotText, setPlotText] = useState("");
@@ -144,6 +146,31 @@ export default function TitleSearch() {
 
   function setState(key: string, state: AddState | undefined) {
     setAddState((prev) => ({ ...prev, [key]: state }));
+  }
+
+  // Empty the box and put the page back as it was: results gone, filters
+  // back to their defaults so a stale one cannot quietly narrow the next
+  // search, and the cursor ready to type again.
+  function clearTitleSearch() {
+    abortRef.current?.abort();
+    setQuery("");
+    setResults([]);
+    setSearched(false);
+    setLoading(false);
+    setError("");
+    setFType("all");
+    setFRating(0);
+    setFEra(0);
+    titleInputRef.current?.focus();
+  }
+
+  function clearPlotSearch() {
+    setPlotText("");
+    setPlotResults([]);
+    setPlotSearched(false);
+    setPlotLoading(false);
+    setPlotError("");
+    plotInputRef.current?.focus();
   }
 
   async function runPlotSearch() {
@@ -279,23 +306,51 @@ export default function TitleSearch() {
       </div>
 
       {mode === "title" ? (
-        <div className="mb-4">
+        <div className="mb-4 relative">
           <input
+            ref={titleInputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && clearTitleSearch()}
             placeholder="Search a film, series, or actor. Or describe a plot with ✨"
-            className="field px-4"
+            className="field px-4 pr-11"
           />
+          {query && (
+            <button
+              onClick={clearTitleSearch}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-sm hover:opacity-100"
+              style={{ color: "var(--muted)", opacity: 0.65 }}
+              title="Clear search"
+              aria-label="Clear search"
+            >
+              ✕
+            </button>
+          )}
         </div>
       ) : (
         <div className="mb-4 space-y-2">
-          <textarea
-            value={plotText}
-            onChange={(e) => setPlotText(e.target.value)}
-            placeholder="e.g. Tom Cruise hangs off the side of a plane, or: a man who can't form new memories tattoos clues on himself"
-            rows={3}
-            className="field px-4 resize-y"
-          />
+          <div className="relative">
+            <textarea
+              ref={plotInputRef}
+              value={plotText}
+              onChange={(e) => setPlotText(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && clearPlotSearch()}
+              placeholder="e.g. Tom Cruise hangs off the side of a plane, or: a man who can't form new memories tattoos clues on himself"
+              rows={3}
+              className="field px-4 pr-11 resize-y"
+            />
+            {plotText && (
+              <button
+                onClick={clearPlotSearch}
+                className="absolute right-1.5 top-1.5 w-8 h-8 flex items-center justify-center text-sm hover:opacity-100"
+                style={{ color: "var(--muted)", opacity: 0.65 }}
+                title="Clear"
+                aria-label="Clear plot description"
+              >
+                ✕
+              </button>
+            )}
+          </div>
           <button onClick={runPlotSearch} disabled={plotLoading || plotText.trim().length < 10} className="btn text-sm disabled:opacity-50">
             {plotLoading ? "Matching..." : "Find it"}
           </button>
