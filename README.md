@@ -112,6 +112,10 @@ logging stays manual.
 
 ## Licence and rights
 
+Watchtrack is a personal hobby project, not a commercial product. It is free
+to use, carries no advertising, takes no payments or donations, and generates
+no revenue of any kind.
+
 Copyright (c) 2026 Aryan Shirodkar. All rights reserved.
 
 This is **not** open-source software. The source is published so it can be

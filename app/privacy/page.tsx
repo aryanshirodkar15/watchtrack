@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
   title: "How your data is stored | Watchtrack",
@@ -126,14 +127,16 @@ export default function PrivacyPage() {
 
         <div data-reveal className="pt-2" style={{ borderTop: "1px solid var(--ink-line)" }}>
           <p className="text-xs pt-6" style={{ color: "var(--muted)" }}>
-            Watchtrack is an independent project, not a company. Questions about your data go
-            straight to the person who built it.
+            Watchtrack is a personal hobby project, not a company. It is free, carries no ads,
+            takes no payments, and makes no money. Nothing here is for sale, least of all your
+            data. Questions about it go straight to the person who built it.
           </p>
           <Link href="/about" className="btn-ghost text-xs mt-4 inline-block">
             About Watchtrack →
           </Link>
         </div>
       </div>
+      <Footer />
     </main>
   );
 }

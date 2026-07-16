@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
   title: "About | Watchtrack",
@@ -50,10 +51,47 @@ export default function AboutPage() {
           <h1 className="display text-4xl sm:text-5xl mt-3 mb-3">ABOUT</h1>
           <p className="text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
             Watchtrack is a place to log every film and series you finish and watch the hours add
-            up. It is an independent project, built and run by one person, with no ads, no
-            trackers, and nothing for sale.
+            up. It is a personal hobby project, built and run by one person for the fun of
+            building it, with no ads, no trackers, and nothing for sale.
           </p>
         </div>
+
+        <section
+          data-reveal
+          className="frame panel p-5 space-y-3"
+        >
+          <h2 className="display text-2xl">A HOBBY PROJECT, NOT A BUSINESS</h2>
+          <p className="text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
+            Watchtrack is not a company, a startup, or a service being sold. It is one person&apos;s
+            personal project, shared with friends for free.
+          </p>
+          <ul className="text-sm leading-relaxed space-y-1.5" style={{ color: "var(--muted)" }}>
+            <li>
+              <span style={{ color: "var(--bulb)" }}>·</span> It is free to use, and always will
+              be. There is no paid tier, and nothing is for sale.
+            </li>
+            <li>
+              <span style={{ color: "var(--bulb)" }}>·</span> It carries no advertising and no
+              sponsorships.
+            </li>
+            <li>
+              <span style={{ color: "var(--bulb)" }}>·</span> It takes no payments, donations, or
+              tips, and asks for no card details.
+            </li>
+            <li>
+              <span style={{ color: "var(--bulb)" }}>·</span> It collects no data to sell, and
+              nothing about you is shared with anyone.
+            </li>
+            <li>
+              <span style={{ color: "var(--bulb)" }}>·</span> It earns no money of any kind, and is
+              not intended to.
+            </li>
+          </ul>
+          <p className="text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
+            It exists because tracking what you watch is satisfying, and because building it was a
+            good way to learn.
+          </p>
+        </section>
 
         <section data-reveal className="space-y-4">
           <h2 className="display text-2xl">WHAT IT DOES</h2>
@@ -96,6 +134,7 @@ export default function AboutPage() {
           </p>
         </section>
       </div>
+      <Footer />
     </main>
   );
 }

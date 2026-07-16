@@ -8,6 +8,10 @@ export default function Footer() {
           <span className="display text-base tracking-wide">
             WATCH<span style={{ color: "var(--bulb)" }}>TRACK</span>
           </span>
+          <p className="text-xs mt-1.5" style={{ color: "var(--paper)" }}>
+            A personal, non-commercial hobby project. Free to use, with no ads, no payments,
+            and nothing for sale.
+          </p>
           <p className="text-xs mt-1.5" style={{ color: "var(--muted)" }}>
             &copy; 2026 Aryan Shirodkar. All rights reserved.
           </p>
