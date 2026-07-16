@@ -77,15 +77,17 @@ export default async function AppLayout({
               </div>
             </div>
           </div>
-          {/* Accent hairline that fades out across the page. */}
-          <div
-            className="h-px w-full"
-            style={{
-              background:
-                "linear-gradient(to right, var(--bulb), color-mix(in srgb, var(--bulb) 20%, transparent) 40%, transparent 75%)",
-              opacity: 0.5,
-            }}
-          />
+          {/* Accent hairline, which fills left to right as the page is read. */}
+          <div className="h-px w-full relative overflow-hidden" style={{ background: "var(--ink-line)" }}>
+            <div
+              className="scroll-progress absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(to right, var(--bulb), color-mix(in srgb, var(--bulb) 45%, transparent))",
+                opacity: 0.75,
+              }}
+            />
+          </div>
         </header>
 
         <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10">{children}</main>

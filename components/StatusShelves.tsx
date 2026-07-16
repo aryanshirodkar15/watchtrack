@@ -49,7 +49,7 @@ export default function StatusShelves({ items }: { items: ShelfItem[] }) {
               View all
             </Link>
           </div>
-          <div className="flex gap-3 overflow-x-auto pb-2">
+          <div data-stagger className="flex gap-3 overflow-x-auto pb-2">
             {shelf.items.map((item) => (
               <Link
                 key={item.id}

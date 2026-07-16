@@ -68,7 +68,7 @@ export default function ComingSoon() {
         plan to watch it together.
       </p>
 
-      <div className="flex gap-4 overflow-x-auto pb-3 pt-1">
+      <div data-stagger className="flex gap-4 overflow-x-auto pb-3 pt-1">
         {items === null
           ? [0, 1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="w-36 shrink-0">

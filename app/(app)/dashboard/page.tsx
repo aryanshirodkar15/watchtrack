@@ -101,7 +101,7 @@ export default async function DashboardPage() {
             Your accent color follows your top genre
           </p>
           <div className="space-y-3">
-            {s.topGenres.map((g) => (
+            {s.topGenres.map((g, idx) => (
               <div key={g.name} className="flex items-center gap-4">
                 <span className="w-32 shrink-0 text-sm truncate">{g.name}</span>
                 <div className="flex-1 h-2.5 overflow-hidden" style={{ background: "var(--ink-raised)" }}>
@@ -110,6 +110,8 @@ export default async function DashboardPage() {
                     style={{
                       width: `${(g.minutes / maxGenre) * 100}%`,
                       background: "var(--bulb)",
+                      // cascade down the list rather than all at once
+                      transitionDelay: `${0.2 + idx * 0.09}s`,
                     }}
                   />
                 </div>

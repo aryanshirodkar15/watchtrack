@@ -66,7 +66,7 @@ export default function FriendRecs() {
         Titles your friends think you should watch.
       </p>
 
-      <div className="flex gap-4 overflow-x-auto pb-3 pt-1">
+      <div data-stagger className="flex gap-4 overflow-x-auto pb-3 pt-1">
         {recs.map((rec) => (
           <div key={key(rec)} className="w-32 shrink-0 flex flex-col">
             <Link href={`/title/${rec.mediaType}/${rec.tmdbId}`} className="poster aspect-[2/3]" title={rec.title}>

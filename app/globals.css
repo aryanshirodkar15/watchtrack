@@ -229,18 +229,47 @@ body[data-mood="groove"] .bg-grid {
 /* RevealObserver.tsx adds .is-visible via IO.       */
 /* ------------------------------------------------- */
 
+/* A section settles into place: rises a little, sharpens, and fades up.
+   The touch of blur is what stops it reading as a plain slide.
+   No will-change here on purpose: these sections hold fixed-position
+   modals, and a compositor hint would make them a containing block. */
 [data-reveal] {
   opacity: 0;
-  transform: translateY(22px);
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(16px);
+  filter: blur(4px);
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.7s cubic-bezier(0.16, 1, 0.3, 1);
 }
 [data-reveal].is-visible {
   opacity: 1;
   transform: none;
+  filter: none;
 }
 
-/* Bars inside a revealed section grow from the left. */
+/* Children of a revealed section arriving one after another. Depth is
+   capped: past the eighth the delay stops growing, so a long row never
+   feels like it is waiting. */
+[data-reveal] [data-stagger] > * {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+[data-reveal].is-visible [data-stagger] > * {
+  opacity: 1;
+  transform: none;
+}
+[data-reveal].is-visible [data-stagger] > *:nth-child(1) { transition-delay: 0.06s; }
+[data-reveal].is-visible [data-stagger] > *:nth-child(2) { transition-delay: 0.12s; }
+[data-reveal].is-visible [data-stagger] > *:nth-child(3) { transition-delay: 0.18s; }
+[data-reveal].is-visible [data-stagger] > *:nth-child(4) { transition-delay: 0.24s; }
+[data-reveal].is-visible [data-stagger] > *:nth-child(5) { transition-delay: 0.3s; }
+[data-reveal].is-visible [data-stagger] > *:nth-child(6) { transition-delay: 0.36s; }
+[data-reveal].is-visible [data-stagger] > *:nth-child(7) { transition-delay: 0.42s; }
+[data-reveal].is-visible [data-stagger] > *:nth-child(n + 8) { transition-delay: 0.48s; }
+
+/* Bars inside a revealed section grow from the left, cascading down. */
 [data-reveal] .growbar {
   transform: scaleX(0);
   transform-origin: left;
@@ -440,6 +469,23 @@ body[data-mood="groove"] .bg-grid {
 }
 .badge-pulse {
   animation: badge-pulse 2.2s ease-out infinite;
+}
+
+/* The hairline under the header doubles as a reading position indicator.
+   Scroll-driven, so it costs no JavaScript and never jitters. Browsers
+   without scroll timelines simply keep the full accent line. */
+@supports (animation-timeline: scroll()) {
+  .scroll-progress {
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: scroll-fill linear both;
+    animation-timeline: scroll(root block);
+  }
+  @keyframes scroll-fill {
+    to {
+      transform: scaleX(1);
+    }
+  }
 }
 
 /* Share sheet: slides up from the bottom like a native sheet. */
