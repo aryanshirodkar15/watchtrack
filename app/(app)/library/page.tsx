@@ -30,6 +30,9 @@ export default function LibraryPage() {
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [providers, setProviders] = useState<Record<string, Provider[]>>({});
+  // A person matching the search text, and the titles they are credited on,
+  // so "christopher nolan" finds his films on your shelf.
+  const [person, setPerson] = useState<{ name: string; keys: Set<string> } | null>(null);
 
   // Honor ?filter= links from the dashboard shelves.
   useEffect(() => {
@@ -57,6 +60,32 @@ export default function LibraryPage() {
           .catch(() => {});
       });
   }, []);
+
+  // Look the search text up as an actor or director too. Debounced, and
+  // skipped for short queries, so typing does not spam TMDB.
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 3) {
+      setPerson(null);
+      return;
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const d = await fetch(`/api/tmdb/person-credits?q=${encodeURIComponent(q)}`, {
+          signal: ctrl.signal,
+        }).then((r) => r.json());
+        if (ctrl.signal.aborted) return;
+        setPerson(d.person ? { name: d.person.name, keys: new Set<string>(d.keys ?? []) } : null);
+      } catch {
+        // a failed lookup just means no person match
+      }
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [query]);
 
   async function patch(id: string, changes: Partial<Item>) {
     setItems((prev) =>
@@ -90,7 +119,9 @@ export default function LibraryPage() {
         (genreFilter === "all" || i.genres.split(",").includes(genreFilter)) &&
         (needle === "" ||
           i.title.toLowerCase().includes(needle) ||
-          i.genres.toLowerCase().includes(needle))
+          i.genres.toLowerCase().includes(needle) ||
+          // credited to the person you typed
+          person?.keys.has(`${i.mediaType}-${i.tmdbId}`) === true)
     );
     // API order is newest-first, so "recent" keeps it as-is.
     if (sortBy === "title") {
@@ -106,7 +137,7 @@ export default function LibraryPage() {
       );
     }
     return filtered;
-  }, [items, query, filter, genreFilter, sortBy]);
+  }, [items, query, filter, genreFilter, sortBy, person]);
 
   if (loading) {
     return <p className="text-sm" style={{ color: "var(--muted)" }}>Loading your library...</p>;
@@ -123,9 +154,14 @@ export default function LibraryPage() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search your library by title or genre"
+          placeholder="Search by title, genre, actor, or director"
           className="field px-4"
         />
+        {person && query.trim().length >= 3 && (
+          <p className="mono text-[10px] uppercase tracking-wider mt-1.5" style={{ color: "var(--bulb)" }}>
+            Also showing what {person.name} is credited on
+          </p>
+        )}
       </div>
 
       <div className="flex gap-x-5 gap-y-3 mb-8 flex-wrap items-center">

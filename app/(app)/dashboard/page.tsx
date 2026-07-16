@@ -9,6 +9,7 @@ import StatusShelves from "@/components/StatusShelves";
 import CountUp from "@/components/CountUp";
 import FriendRecs from "@/components/FriendRecs";
 import TitleSearch from "@/components/TitleSearch";
+import ComingSoon from "@/components/ComingSoon";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -138,6 +139,8 @@ export default async function DashboardPage() {
       <StatusShelves items={items} />
 
       <Recommendations limit={12} start={0} />
+
+      <ComingSoon />
     </div>
   );
 }

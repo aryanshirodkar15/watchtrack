@@ -149,16 +149,48 @@ export async function searchPeople(query: string): Promise<TmdbPerson[]> {
   );
 }
 
-// Everything a person acted in, films and series together.
+// Everything a person is credited on, films and series together: what they
+// acted in, plus what they directed or wrote, so searching a director like
+// "Christopher Nolan" finds his films and not just his rare cameos.
+const AUTHOR_JOBS = new Set(["Director", "Writer", "Screenplay", "Creator"]);
+
 export async function getPersonCredits(personId: number): Promise<TmdbSearchResult[]> {
   const res = await fetch(
     `${BASE_URL}/person/${personId}/combined_credits?${apiKeyParam()}`
   );
   if (!res.ok) throw new Error(`TMDB credits failed: ${res.status}`);
   const data = await res.json();
-  return ((data.cast ?? []) as TmdbSearchResult[])
-    .filter((c) => c.media_type === "movie" || c.media_type === "tv")
-    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
+
+  const cast = (data.cast ?? []) as TmdbSearchResult[];
+  const crew = ((data.crew ?? []) as (TmdbSearchResult & { job?: string })[]).filter(
+    (c) => c.job && AUTHOR_JOBS.has(c.job)
+  );
+
+  // One entry per title; a person credited twice on the same film (say,
+  // writer and director) should not appear twice.
+  const byKey = new Map<string, TmdbSearchResult>();
+  for (const c of [...crew, ...cast]) {
+    if (c.media_type !== "movie" && c.media_type !== "tv") continue;
+    const key = `${c.media_type}-${c.id}`;
+    if (!byKey.has(key)) byKey.set(key, c);
+  }
+  return [...byKey.values()].sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
+}
+
+// Films with a release date still ahead, and series currently going out.
+export async function getUpcoming(): Promise<TmdbSearchResult[]> {
+  const today = new Date().toISOString().slice(0, 10);
+  const [movies, shows] = await Promise.all([
+    fetchResults(`${BASE_URL}/movie/upcoming?${apiKeyParam()}&region=US`).catch(() => []),
+    fetchResults(`${BASE_URL}/tv/on_the_air?${apiKeyParam()}`).catch(() => []),
+  ]);
+
+  const films = movies
+    .map((r) => ({ ...r, media_type: "movie" as const }))
+    .filter((r) => (r.release_date ?? "") >= today);
+  const series = shows.map((r) => ({ ...r, media_type: "tv" as const }));
+
+  return [...films, ...series].filter((r) => r.poster_path);
 }
 
 // Pick the person whose name actually lines up with what was typed, so a

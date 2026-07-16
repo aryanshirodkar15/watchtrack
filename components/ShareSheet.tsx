@@ -11,9 +11,14 @@ type Target =
 export default function ShareSheet({
   tmdbId,
   mediaType,
+  compact = false,
+  title,
 }: {
   tmdbId: number;
   mediaType: "movie" | "tv";
+  /** Icon-sized trigger, for use inside a card or poster row. */
+  compact?: boolean;
+  title?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [targets, setTargets] = useState<Target[] | null>(null);
@@ -78,9 +83,20 @@ export default function ShareSheet({
 
   return (
     <>
-      <button onClick={() => setOpen(true)} className="btn-ghost text-sm mt-5 inline-flex items-center gap-2">
-        <span style={{ color: "var(--bulb)" }}>➤</span> Share
-      </button>
+      {compact ? (
+        <button
+          onClick={() => setOpen(true)}
+          className="chip text-[11px] px-2.5 py-1.5"
+          title="Share with a friend or group"
+          aria-label="Share"
+        >
+          ➤
+        </button>
+      ) : (
+        <button onClick={() => setOpen(true)} className="btn-ghost text-sm mt-5 inline-flex items-center gap-2">
+          <span style={{ color: "var(--bulb)" }}>➤</span> Share
+        </button>
+      )}
 
       {open && (
         <div
@@ -93,9 +109,16 @@ export default function ShareSheet({
             style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-baseline justify-between mb-4">
-              <h3 className="display text-2xl">SEND TO</h3>
-              <button onClick={() => setOpen(false)} className="mono text-sm px-2 hover:opacity-70" style={{ color: "var(--muted)" }}>
+            <div className="flex items-baseline justify-between mb-4 gap-3">
+              <div className="min-w-0">
+                <h3 className="display text-2xl leading-none">SEND TO</h3>
+                {title && (
+                  <p className="text-xs mt-1.5 truncate" style={{ color: "var(--muted)" }}>
+                    {title}
+                  </p>
+                )}
+              </div>
+              <button onClick={() => setOpen(false)} className="mono text-sm px-2 shrink-0 hover:opacity-70" style={{ color: "var(--muted)" }}>
                 ✕
               </button>
             </div>
