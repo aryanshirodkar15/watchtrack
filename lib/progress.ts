@@ -68,11 +68,23 @@ export async function syncProgress(itemId: string) {
 
   const complete = regularTotal > 0 && regularWatched >= regularTotal;
 
-  const changes: { episodesWatched: number; updatedAt: string; status?: string } = {
+  const changes: {
+    episodesWatched: number;
+    updatedAt: string;
+    status?: string;
+    watchedOn?: ReturnType<typeof sql<string>>;
+  } = {
     episodesWatched: watchedTotal,
     updatedAt: new Date().toISOString(),
   };
-  if (complete) changes.status = "completed";
+  if (complete) {
+    changes.status = "completed";
+    // Finishing the last episode counts as "watched recently", but never
+    // overwrite a date the user set by hand.
+    changes.watchedOn = sql<string>`coalesce(${libraryItems.watchedOn}, ${new Date()
+      .toISOString()
+      .slice(0, 10)})`;
+  }
 
   await db.update(libraryItems).set(changes).where(eq(libraryItems.id, itemId));
 

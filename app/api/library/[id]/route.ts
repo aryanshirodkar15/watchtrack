@@ -42,6 +42,39 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   ) {
     return NextResponse.json({ error: "Invalid seasonsWatched" }, { status: 400 });
   }
+  if ("watchedOn" in body) {
+    // Either a rough year or a full date; nothing else.
+    const w = body.watchedOn;
+    const ok =
+      w === null ||
+      (typeof w === "string" &&
+        /^\d{4}(-\d{2}-\d{2})?$/.test(w) &&
+        Number(w.slice(0, 4)) >= 1900 &&
+        Number(w.slice(0, 4)) <= new Date().getFullYear());
+    if (!ok) {
+      return NextResponse.json({ error: "watchedOn must be a year or a date" }, { status: 400 });
+    }
+    allowed.watchedOn = w;
+  }
+  if ("rewatches" in body) {
+    const n = body.rewatches;
+    if (!Number.isInteger(n) || n < 0 || n > 999) {
+      return NextResponse.json({ error: "Invalid rewatches" }, { status: 400 });
+    }
+    allowed.rewatches = n;
+  }
+  // Completing something without saying when defaults to "watched recently":
+  // today's date, which the library shows as Recently until it ages out.
+  if (body.status === "completed" && !("watchedOn" in body)) {
+    const current = await db
+      .select({ watchedOn: libraryItems.watchedOn })
+      .from(libraryItems)
+      .where(and(eq(libraryItems.id, id), eq(libraryItems.userId, userId)))
+      .get();
+    if (current && !current.watchedOn) {
+      allowed.watchedOn = new Date().toISOString().slice(0, 10);
+    }
+  }
   allowed.updatedAt = new Date().toISOString();
 
   await db

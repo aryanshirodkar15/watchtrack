@@ -83,9 +83,11 @@ export default async function AdminPage() {
     `),
     db.get<Row>(sql`
       SELECT
-        (SELECT coalesce(sum(runtime_minutes), 0) FROM library_items
+        (SELECT coalesce(sum(runtime_minutes * (1 + rewatches)), 0) FROM library_items
           WHERE media_type = 'movie' AND status = 'completed')
-        + (SELECT coalesce(sum(runtime_minutes), 0) FROM watched_episodes) AS minutes,
+        + (SELECT coalesce(sum(we.runtime_minutes * (1 + li.rewatches)), 0)
+           FROM watched_episodes we
+           JOIN library_items li ON li.id = we.library_item_id) AS minutes,
         (SELECT count(*) FROM watched_episodes) AS episodes
     `),
     db.get<Row>(sql`SELECT count(*) AS n FROM rec_passes`),

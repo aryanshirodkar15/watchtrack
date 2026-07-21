@@ -40,6 +40,11 @@ export const libraryItems = sqliteTable("library_items", {
   rating: real("rating"), // user's own 0-10 rating, optional
   episodesWatched: integer("episodes_watched").notNull().default(0), // for tv shows
   totalEpisodes: integer("total_episodes"), // for tv shows, if known
+  // When it was watched: a full date (YYYY-MM-DD) set automatically on
+  // completion, or a rough year (YYYY) backdated by hand. Null = unknown.
+  watchedOn: text("watched_on"),
+  // Times watched beyond the first. Counted into the hours.
+  rewatches: integer("rewatches").notNull().default(0),
   updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
   createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
@@ -120,6 +125,24 @@ export const friendRecs = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.fromUser, t.toUser, t.mediaType, t.tmdbId] })]
 );
+
+// Direct messages between friends. A message is a note, a title with a
+// timestamp ("the scene at S2 E5 12:34"), or both. Wiped with the account.
+export const messages = sqliteTable("messages", {
+  id: text("id").primaryKey(),
+  fromUser: text("from_user").notNull().references(() => users.id),
+  toUser: text("to_user").notNull().references(() => users.id),
+  body: text("body").notNull().default(""),
+  // Optional title attachment.
+  mediaType: text("media_type"), // 'movie' | 'tv'
+  tmdbId: integer("tmdb_id"),
+  title: text("title"),
+  posterPath: text("poster_path"),
+  // Freeform timestamp into the title, e.g. "S2 E5 12:34" or "1:12:05".
+  stamp: text("stamp"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  readAt: text("read_at"),
+});
 
 // One row per recommendation the user swiped away. Feeds the recommender:
 // passed titles never come back, and their genres get down-ranked.

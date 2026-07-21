@@ -8,6 +8,7 @@ import {
   groupMembers,
   groups,
   libraryItems,
+  messages,
   recPasses,
   seasons,
   users,
@@ -64,6 +65,9 @@ export async function DELETE(req: Request) {
   await db
     .delete(friendRecs)
     .where(or(eq(friendRecs.fromUser, userId), eq(friendRecs.toUser, userId)));
+  await db
+    .delete(messages)
+    .where(or(eq(messages.fromUser, userId), eq(messages.toUser, userId)));
   await db.delete(recPasses).where(eq(recPasses.userId, userId));
 
   // Anything contributed to a shared list, then the memberships.

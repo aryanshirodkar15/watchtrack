@@ -18,9 +18,27 @@ type Item = {
   rating: number | null;
   episodesWatched: number;
   totalEpisodes: number | null;
+  watchedOn: string | null;
+  rewatches: number;
 };
 
 const FILTERS = ["all", "watching", "completed", "watchlist", "dropped"];
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+// The select's value for a stored watch date: a full date within the last
+// six weeks reads as "recent"; anything older collapses to its year.
+function watchedValue(w: string | null): string {
+  if (!w) return "";
+  if (w.length === 4) return w;
+  const age = (Date.now() - new Date(w + "T00:00:00Z").getTime()) / 86400000;
+  return age <= 45 ? "recent" : w.slice(0, 4);
+}
+
+const YEARS = Array.from(
+  { length: new Date().getFullYear() - 1949 },
+  (_, i) => String(new Date().getFullYear() - i)
+);
 
 export default function LibraryPage() {
   const [items, setItems] = useState<Item[]>([]);
@@ -273,7 +291,15 @@ export default function LibraryPage() {
               <div className="flex gap-3 mt-3 flex-wrap items-center">
                 <select
                   value={item.status}
-                  onChange={(e) => patch(item.id, { status: e.target.value })}
+                  onChange={(e) =>
+                    patch(item.id, {
+                      status: e.target.value,
+                      // Completing without a date means "watched recently".
+                      ...(e.target.value === "completed" && !item.watchedOn
+                        ? { watchedOn: today() }
+                        : {}),
+                    })
+                  }
                   className="text-xs px-2 py-1 capitalize"
                   style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
                 >
@@ -281,6 +307,57 @@ export default function LibraryPage() {
                     <option key={s} value={s}>{s}</option>
                   ))}
                 </select>
+
+                {item.status === "completed" && (
+                  <select
+                    value={watchedValue(item.watchedOn)}
+                    onChange={(e) =>
+                      patch(item.id, {
+                        watchedOn: e.target.value === "recent" ? today() : e.target.value || null,
+                      })
+                    }
+                    className="text-xs px-2 py-1"
+                    style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
+                    title="When did you watch it? A rough year is fine."
+                    aria-label="When you watched it"
+                  >
+                    <option value="">Watched when?</option>
+                    <option value="recent">Recently</option>
+                    {YEARS.map((y) => (
+                      <option key={y} value={y}>{y}</option>
+                    ))}
+                  </select>
+                )}
+
+                {item.status === "completed" && (
+                  <span className="flex items-center gap-1">
+                    <button
+                      onClick={() =>
+                        patch(item.id, { rewatches: item.rewatches + 1, watchedOn: today() })
+                      }
+                      className="chip text-xs px-2 py-1"
+                      title="Watched it again: adds the runtime to your hours once more"
+                    >
+                      ↻ Rewatched
+                    </button>
+                    {item.rewatches > 0 && (
+                      <>
+                        <span className="mono text-xs tabular-nums" style={{ color: "var(--bulb)" }}>
+                          ×{item.rewatches + 1}
+                        </span>
+                        <button
+                          onClick={() => patch(item.id, { rewatches: item.rewatches - 1 })}
+                          className="mono text-xs px-1"
+                          style={{ color: "var(--muted)" }}
+                          title="Undo one rewatch"
+                          aria-label="Undo one rewatch"
+                        >
+                          −
+                        </button>
+                      </>
+                    )}
+                  </span>
+                )}
 
                 {item.mediaType === "tv" && (
                   <button

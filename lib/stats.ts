@@ -9,12 +9,14 @@ export type WatchedTotals = Map<string, { minutes: number; episodes: number }>;
 
 // Minutes watched for a single item. Movies count their full runtime once
 // completed. Shows sum the actual runtimes of the episodes marked watched,
-// so partially-watched series contribute honestly.
+// so partially-watched series contribute honestly. Every rewatch counts the
+// same minutes again: watched three times means three times the hours.
 export function minutesWatched(item: LibraryItem, totals?: WatchedTotals): number {
+  const times = 1 + (item.rewatches ?? 0);
   if (item.mediaType === "movie") {
-    return item.status === "completed" ? item.runtimeMinutes : 0;
+    return item.status === "completed" ? item.runtimeMinutes * times : 0;
   }
-  return totals?.get(item.id)?.minutes ?? 0;
+  return (totals?.get(item.id)?.minutes ?? 0) * times;
 }
 
 export function summarize(items: LibraryItem[], totals?: WatchedTotals) {

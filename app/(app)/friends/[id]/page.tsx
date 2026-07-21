@@ -2,6 +2,7 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
+import FriendChat from "@/components/FriendChat";
 
 type ShelfItem = {
   tmdbId: number;
@@ -189,6 +190,8 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
           {stats.episodesWatched} episodes.
         </p>
       </section>
+
+      <FriendChat friendId={friend.id} friendName={friend.name} />
 
       {/* Blend */}
       <section

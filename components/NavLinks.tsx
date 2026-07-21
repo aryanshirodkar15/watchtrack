@@ -15,9 +15,10 @@ export default function NavLinks() {
   const pathname = usePathname();
   const { updates } = useLiveUpdates();
 
-  // Pending friend requests get a live count next to the Friends tab.
+  // Pending friend requests and unread chat messages both light up the
+  // Friends tab, since both live there.
   const badgeFor = (href: string) =>
-    href === "/friends" && updates.friendRequests > 0 ? updates.friendRequests : 0;
+    href === "/friends" ? updates.friendRequests + updates.unreadMessages : 0;
 
   return (
     <nav className="flex items-center gap-1 text-xs sm:text-sm overflow-x-auto">
@@ -36,7 +37,7 @@ export default function NavLinks() {
               <span
                 className="badge-pulse mono absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] flex items-center justify-center text-[9px] leading-none px-1 font-bold"
                 style={{ background: "var(--bulb)", color: "var(--ink)" }}
-                aria-label={`${badge} pending friend ${badge === 1 ? "request" : "requests"}`}
+                aria-label={`${badge} waiting: friend requests or unread messages`}
               >
                 {badge > 9 ? "9+" : badge}
               </span>

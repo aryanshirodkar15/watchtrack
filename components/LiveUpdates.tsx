@@ -9,7 +9,11 @@ import {
   useState,
 } from "react";
 
-export type Updates = { friendRequests: number; friendRecs: number };
+export type Updates = {
+  friendRequests: number;
+  friendRecs: number;
+  unreadMessages: number;
+};
 
 type Ctx = {
   updates: Updates;
@@ -18,7 +22,7 @@ type Ctx = {
 };
 
 const LiveUpdatesContext = createContext<Ctx>({
-  updates: { friendRequests: 0, friendRecs: 0 },
+  updates: { friendRequests: 0, friendRecs: 0, unreadMessages: 0 },
   refresh: () => {},
 });
 
@@ -37,7 +41,11 @@ export default function LiveUpdatesProvider({
   children: React.ReactNode;
   intervalMs?: number;
 }) {
-  const [updates, setUpdates] = useState<Updates>({ friendRequests: 0, friendRecs: 0 });
+  const [updates, setUpdates] = useState<Updates>({
+    friendRequests: 0,
+    friendRecs: 0,
+    unreadMessages: 0,
+  });
   const inFlight = useRef(false);
 
   const poll = useCallback(async () => {
@@ -48,7 +56,11 @@ export default function LiveUpdatesProvider({
       if (!res.ok) return;
       const d = await res.json();
       if (typeof d.friendRequests === "number") {
-        setUpdates({ friendRequests: d.friendRequests, friendRecs: d.friendRecs });
+        setUpdates({
+          friendRequests: d.friendRequests,
+          friendRecs: d.friendRecs,
+          unreadMessages: d.unreadMessages ?? 0,
+        });
       }
     } catch {
       // offline or a blip; the next tick tries again

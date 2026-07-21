@@ -123,6 +123,19 @@ CREATE TABLE IF NOT EXISTS friendships (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (requester_id, addressee_id)
 );
+CREATE TABLE IF NOT EXISTS messages (
+  id TEXT PRIMARY KEY,
+  from_user TEXT NOT NULL REFERENCES users(id),
+  to_user TEXT NOT NULL REFERENCES users(id),
+  body TEXT NOT NULL DEFAULT '',
+  media_type TEXT,
+  tmdb_id INTEGER,
+  title TEXT,
+  poster_path TEXT,
+  stamp TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  read_at TEXT
+);
 CREATE TABLE IF NOT EXISTS provider_cache (
   tmdb_id INTEGER NOT NULL,
   media_type TEXT NOT NULL,
@@ -136,6 +149,14 @@ CREATE TABLE IF NOT EXISTS provider_cache (
   // COLUMN throws if the column is already there, which is fine.
   try {
     await client.execute("ALTER TABLE users ADD COLUMN username TEXT");
+  } catch {}
+  try {
+    await client.execute("ALTER TABLE library_items ADD COLUMN watched_on TEXT");
+  } catch {}
+  try {
+    await client.execute(
+      "ALTER TABLE library_items ADD COLUMN rewatches INTEGER NOT NULL DEFAULT 0"
+    );
   } catch {}
   let addedVerifiedColumn = false;
   try {

@@ -90,6 +90,9 @@ export async function POST(req: Request) {
     genres,
     status: status ?? "watchlist",
     totalEpisodes,
+    // Added straight as completed means "watched recently" unless the
+    // library's date control later says otherwise.
+    watchedOn: status === "completed" ? new Date().toISOString().slice(0, 10) : null,
   });
 
   // Record the show's season structure up front. The details response already
