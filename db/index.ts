@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS users (
   username TEXT,
   password_hash TEXT NOT NULL,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-  seen_update TEXT
+  seen_update TEXT,
+  terms_accepted_at INTEGER
 );
 CREATE TABLE IF NOT EXISTS library_items (
   id TEXT PRIMARY KEY,
@@ -153,6 +154,9 @@ CREATE TABLE IF NOT EXISTS provider_cache (
   } catch {}
   try {
     await client.execute("ALTER TABLE users ADD COLUMN seen_update TEXT");
+  } catch {}
+  try {
+    await client.execute("ALTER TABLE users ADD COLUMN terms_accepted_at INTEGER");
   } catch {}
   try {
     await client.execute("ALTER TABLE library_items ADD COLUMN watched_on TEXT");

@@ -84,6 +84,9 @@ export async function upsertGoogleUser(
     emailVerified: Date.now(),
     // First-timers start current; the What's New screen is for returning users.
     seenUpdate: CURRENT_UPDATE,
+    // Continuing through Google sign-up accepts the terms; only pre-existing
+    // accounts face the chat gate.
+    termsAcceptedAt: Date.now(),
   });
   return id;
 }

@@ -4,6 +4,17 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { friendships, messages } from "@/db/schema";
 import { and, asc, eq, isNull, or } from "drizzle-orm";
+import { hasAcceptedTerms } from "@/lib/terms";
+
+// Shared by both verbs: chat is unavailable until the terms are accepted, so
+// a crafted request cannot bypass the popup the UI shows. A fresh response
+// each call, since a Response body is a stream that is consumed once.
+function termsRequired() {
+  return NextResponse.json(
+    { error: "Accept the terms to use chat.", code: "TERMS" },
+    { status: 403 }
+  );
+}
 
 // Chat is friends-only in both directions: no accepted friendship, no
 // thread. This is the whole permission model, so both verbs check it.
@@ -30,6 +41,8 @@ export async function GET(req: Request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const userId = (session.user as { id: string }).id;
+
+  if (!(await hasAcceptedTerms(userId))) return termsRequired();
 
   const friendId = new URL(req.url).searchParams.get("with") ?? "";
   if (!friendId || !(await areFriends(userId, friendId))) {
@@ -67,6 +80,8 @@ export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const userId = (session.user as { id: string }).id;
+
+  if (!(await hasAcceptedTerms(userId))) return termsRequired();
 
   const payload = (await req.json().catch(() => ({}))) as {
     to?: string;

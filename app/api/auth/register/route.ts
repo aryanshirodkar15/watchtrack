@@ -104,6 +104,9 @@ export async function POST(req: Request) {
     // New accounts start current: the What's New screen recaps changes for
     // people who were already here, and everything is new to a first-timer.
     seenUpdate: CURRENT_UPDATE,
+    // The sign-up form states that creating an account accepts the terms, so
+    // record that here; only pre-existing accounts face the chat gate.
+    termsAcceptedAt: Date.now(),
   });
 
   if (!mustVerify) return NextResponse.json({ ok: true, verificationRequired: false });

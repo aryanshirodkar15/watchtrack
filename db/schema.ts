@@ -17,6 +17,9 @@ export const users = sqliteTable("users", {
   // id) means the current changelog is shown once on their next visit. See
   // lib/whatsNew.ts.
   seenUpdate: text("seen_update"),
+  // When the user accepted the terms. Null means they never have, which gates
+  // them out of chat until they do. New accounts accept at sign-up.
+  termsAcceptedAt: integer("terms_accepted_at"),
 });
 
 // Single-use links emailed out: confirming an address, and resetting a

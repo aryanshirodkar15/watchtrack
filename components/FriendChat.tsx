@@ -61,9 +61,37 @@ export default function FriendChat({
   const [results, setResults] = useState<SearchResult[]>([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  // null while we check; false gates the chat behind the terms popup; true
+  // opens it. New accounts accept at sign-up, so only older ones see the gate.
+  const [accepted, setAccepted] = useState<boolean | null>(null);
+  const [accepting, setAccepting] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const firstLoad = useRef(true);
   const { refresh } = useLiveUpdates();
+
+  // Find out if this user has accepted the terms before touching the thread.
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/terms")
+      .then((r) => r.json())
+      .then((d) => alive && setAccepted(!!d.accepted))
+      .catch(() => alive && setAccepted(false));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  async function acceptTerms() {
+    if (accepting) return;
+    setAccepting(true);
+    try {
+      const res = await fetch("/api/terms", { method: "POST" });
+      if (res.ok) setAccepted(true);
+    } catch {
+    } finally {
+      setAccepting(false);
+    }
+  }
 
   const load = useCallback(async ({ pollingTick = false } = {}) => {
     // The recurring tick skips hidden tabs, but the first load on mount runs
@@ -87,8 +115,10 @@ export default function FriendChat({
     } catch {}
   }, [friendId, refresh]);
 
-  // Poll the open thread on the same visible-only cadence as the badges.
+  // Poll the open thread on the same visible-only cadence as the badges, but
+  // only once the terms are accepted: a gated user never loads any messages.
   useEffect(() => {
+    if (accepted !== true) return;
     load();
     const timer = setInterval(() => load({ pollingTick: true }), 15000);
     const onVisible = () => {
@@ -99,7 +129,7 @@ export default function FriendChat({
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [load]);
+  }, [load, accepted]);
 
   useEffect(() => {
     if (thread.length === 0) return;
@@ -185,6 +215,46 @@ export default function FriendChat({
         </p>
       </div>
 
+      {accepted !== true ? (
+        <div className="px-5 pb-6 pt-1">
+          {accepted === null ? (
+            <p className="text-sm py-8 text-center" style={{ color: "var(--muted)" }}>
+              Loading...
+            </p>
+          ) : (
+            // The gate: an older account has not accepted the terms, so the
+            // thread and the input stay out of reach until they do.
+            <div
+              className="p-5 text-center"
+              style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
+            >
+              <p className="mono text-[10px] uppercase tracking-[0.3em] mb-3" style={{ color: "var(--bulb)" }}>
+                Before you chat
+              </p>
+              <p className="text-sm leading-relaxed mb-1.5" style={{ color: "var(--paper)" }}>
+                Chat is private between you and your friends. The developer does not monitor
+                messages and is not responsible for what people send. You are responsible for what
+                you post.
+              </p>
+              <p className="text-xs mb-5" style={{ color: "var(--muted)" }}>
+                Accept the{" "}
+                <Link href="/terms" className="underline" style={{ color: "var(--paper)" }}>
+                  terms
+                </Link>{" "}
+                to start chatting.
+              </p>
+              <button
+                onClick={acceptTerms}
+                disabled={accepting}
+                className="btn text-sm px-5 py-2 disabled:opacity-50"
+              >
+                {accepting ? "..." : "I agree, open chat"}
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
       <div className="px-5 max-h-80 overflow-y-auto space-y-3 pb-3">
         {loaded && thread.length === 0 && (
           <p className="text-sm py-6 text-center" style={{ color: "var(--muted)" }}>
@@ -373,6 +443,8 @@ export default function FriendChat({
           </p>
         )}
       </div>
+        </>
+      )}
     </section>
   );
 }
