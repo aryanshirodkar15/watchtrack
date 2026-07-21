@@ -1,10 +1,11 @@
-// The current release the What's New screen announces. Everyone whose
-// account has not acknowledged this exact string is shown the screen once,
-// on their next visit, and gated there until they do.
+// The What's New changelog. One entry per user-facing release, oldest first,
+// newest last. Add a release by appending to RELEASES — never reorder or
+// rewrite an existing id, since accounts remember which id they last saw.
 //
-// To announce the next update: bump this id and rewrite WHATS_NEW below.
-// Everyone sees the new screen once; nobody sees an old one twice.
-export const CURRENT_UPDATE = "2026-07-social";
+// On their next visit, a user is shown every release newer than the one they
+// last acknowledged, stacked newest first: miss two, see two; miss only the
+// latest, see only that. New signups are marked at the latest id, so a
+// first-timer starts caught up.
 
 export type WhatsNewItem = {
   tag: string;
@@ -12,30 +13,63 @@ export type WhatsNewItem = {
   body: string;
 };
 
-export const WHATS_NEW: {
-  version: string;
+export type Release = {
+  id: string;
   date: string;
   headline: string;
   items: WhatsNewItem[];
-} = {
-  version: CURRENT_UPDATE,
-  date: "July 2026",
-  headline: "Three new ways to use Watchtrack",
-  items: [
-    {
-      tag: "Chat",
-      title: "Message your friends, timestamp and all",
-      body: "Open any friend's page and there's a private chat. Send a note, or attach a film or series and point at the exact moment — \"the scene at S2 E5 12:34\". Unread messages light up the Friends tab.",
-    },
-    {
-      tag: "Watch dates",
-      title: "Remember roughly when you saw it",
-      body: "Anything you finish now carries a watch date. It defaults to \"recently\", and you can backdate a title to a rough year whenever you like. No precise dates required.",
-    },
-    {
-      tag: "Rewatches",
-      title: "Count the ones worth seeing again",
-      body: "Every completed title has a rewatch counter. Each rewatch adds its full runtime to your hours again, so a film you've seen three times finally counts for all three.",
-    },
-  ],
 };
+
+export const RELEASES: Release[] = [
+  {
+    id: "2026-07-social",
+    date: "July 2026",
+    headline: "Three new ways to use Watchtrack",
+    items: [
+      {
+        tag: "Chat",
+        title: "Message your friends, timestamp and all",
+        body: "Open any friend's page and there's a private chat. Send a note, or attach a film or series and point at the exact moment. Unread messages light up the Friends tab.",
+      },
+      {
+        tag: "Watch dates",
+        title: "Remember roughly when you saw it",
+        body: "Anything you finish now carries a watch date. It defaults to \"recently\", and you can backdate a title to a rough year whenever you like. No precise dates required.",
+      },
+      {
+        tag: "Rewatches",
+        title: "Count the ones worth seeing again",
+        body: "Every completed title has a rewatch counter. Each rewatch adds its full runtime to your hours again, so a film you've seen three times finally counts for all three.",
+      },
+    ],
+  },
+  {
+    id: "2026-07-pickers",
+    date: "July 2026",
+    headline: "A nicer way to point at a moment",
+    items: [
+      {
+        tag: "Season & episode",
+        title: "Pick the episode, don't type it",
+        body: "Attaching a series to a chat now gives you season and episode dropdowns built from that exact show, instead of a box to type \"S2 E5\" into by hand.",
+      },
+      {
+        tag: "Time rotor",
+        title: "Set the time like an alarm",
+        body: "The timestamp is set on a wheel that snaps under a lit band, the way you set an alarm on a phone. It works the same with a flick of the thumb on mobile.",
+      },
+    ],
+  },
+];
+
+// The latest release id. The app gate shows the What's New screen to anyone
+// whose account has not acknowledged this.
+export const CURRENT_UPDATE = RELEASES[RELEASES.length - 1].id;
+
+// The releases a user has not seen, newest first. `seen` is the last id they
+// acknowledged; null, undefined, or an unknown id means they have seen none,
+// so they get the whole history once.
+export function unseenReleases(seen: string | null | undefined): Release[] {
+  const idx = seen ? RELEASES.findIndex((r) => r.id === seen) : -1;
+  return RELEASES.slice(idx + 1).reverse();
+}
