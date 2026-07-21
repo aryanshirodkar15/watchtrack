@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLiveUpdates } from "@/components/LiveUpdates";
+import StampPicker from "@/components/StampPicker";
 
 type Message = {
   id: string;
@@ -239,35 +240,41 @@ export default function FriendChat({
 
       <div className="px-5 pb-5 pt-2 space-y-2" style={{ borderTop: "1px solid var(--ink-line)" }}>
         {attachment ? (
-          <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className="mono text-[10px] px-2 py-1 inline-flex items-center gap-1.5"
-              style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
-            >
-              {attachment.title}
-              <button
-                onClick={() => {
-                  setAttachment(null);
-                  setStamp("");
-                }}
-                aria-label="Remove attached title"
-                style={{ color: "var(--muted)" }}
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span
+                className="mono text-[10px] px-2 py-1 inline-flex items-center gap-1.5"
+                style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
               >
-                ✕
-              </button>
-            </span>
-            <input
-              value={stamp}
-              onChange={(e) => setStamp(e.target.value)}
-              maxLength={40}
-              placeholder={attachment.mediaType === "tv" ? "S2 E5 12:34" : "1:12:05"}
-              className="field text-xs py-1.5 w-32"
-              style={{ background: "var(--ink)" }}
-              aria-label="Timestamp in the title"
+                {attachment.title}
+                <button
+                  onClick={() => {
+                    setAttachment(null);
+                    setStamp("");
+                  }}
+                  aria-label="Remove attached title"
+                  style={{ color: "var(--muted)" }}
+                >
+                  ✕
+                </button>
+              </span>
+              {stamp && (
+                <span
+                  className="mono text-[10px] px-1.5 py-px"
+                  style={{ background: "var(--bulb)", color: "var(--ink)" }}
+                >
+                  ▸ {stamp}
+                </span>
+              )}
+            </div>
+            {/* Season/episode dropdowns for a series, then the time rotor.
+                Remounted per title so its pickers reset to that show. */}
+            <StampPicker
+              key={`${attachment.mediaType}-${attachment.tmdbId}`}
+              mediaType={attachment.mediaType}
+              tmdbId={attachment.tmdbId}
+              onChange={setStamp}
             />
-            <span className="text-[10px]" style={{ color: "var(--muted)" }}>
-              timestamp, optional
-            </span>
           </div>
         ) : attaching ? (
           <div>

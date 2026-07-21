@@ -225,6 +225,34 @@ body[data-mood="groove"] .bg-grid {
 }
 
 /* ------------------------------------------------- */
+/* iOS-style rotor wheel (TimeRotor.tsx).            */
+/* ------------------------------------------------- */
+
+/* No scrollbar, and the rows dissolve toward the top and bottom edges so
+   only the ones near the centre band read as solid. */
+.rotor-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 30%,
+    #000 70%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 30%,
+    #000 70%,
+    transparent
+  );
+}
+.rotor-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* ------------------------------------------------- */
 /* Scroll reveal: elements fade-rise once in view.   */
 /* RevealObserver.tsx adds .is-visible via IO.       */
 /* ------------------------------------------------- */
