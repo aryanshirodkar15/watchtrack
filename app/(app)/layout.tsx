@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth, signOut } from "@/lib/auth";
+import { isAdmin } from "@/lib/admin";
 import NavLinks from "@/components/NavLinks";
 import LiveUpdatesProvider from "@/components/LiveUpdates";
 import Footer from "@/components/Footer";
@@ -50,6 +51,13 @@ export default async function AppLayout({
               <span className="hidden sm:block h-5 w-px shrink-0" style={{ background: "var(--ink-line)" }} />
 
               <NavLinks />
+              {/* Only the owner's session ever renders this link; for
+                  everyone else /admin is a 404 anyway. */}
+              {isAdmin(session.user.email) && (
+                <Link href="/admin" className="nav-link shrink-0 text-xs sm:text-sm">
+                  Admin
+                </Link>
+              )}
 
               <div className="ml-auto shrink-0 flex items-center gap-2">
                 <Link
