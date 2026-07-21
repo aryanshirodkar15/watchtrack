@@ -16,6 +16,7 @@ import {
 import { emailProblem } from "@/lib/disposableEmail";
 import { emailConfigured, sendEmail, emailShell, appUrl } from "@/lib/email";
 import { issueToken } from "@/lib/authTokens";
+import { CURRENT_UPDATE } from "@/lib/whatsNew";
 
 export async function POST(req: Request) {
   // Throttle signups per network to stop bulk account creation, with enough
@@ -100,6 +101,9 @@ export async function POST(req: Request) {
     username: normalizedUsername,
     passwordHash,
     emailVerified: mustVerify ? null : Date.now(),
+    // New accounts start current: the What's New screen recaps changes for
+    // people who were already here, and everything is new to a first-timer.
+    seenUpdate: CURRENT_UPDATE,
   });
 
   if (!mustVerify) return NextResponse.json({ ok: true, verificationRequired: false });

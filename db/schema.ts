@@ -13,6 +13,10 @@ export const users = sqliteTable("users", {
   emailVerified: integer("email_verified"),
   passwordHash: text("password_hash").notNull(),
   createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  // The last What's New release this account acknowledged. Null (or an older
+  // id) means the current changelog is shown once on their next visit. See
+  // lib/whatsNew.ts.
+  seenUpdate: text("seen_update"),
 });
 
 // Single-use links emailed out: confirming an address, and resetting a

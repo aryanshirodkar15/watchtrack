@@ -1,7 +1,11 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { eq } from "drizzle-orm";
 import { auth, signOut } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
+import { db } from "@/db";
+import { users } from "@/db/schema";
+import { CURRENT_UPDATE } from "@/lib/whatsNew";
 import NavLinks from "@/components/NavLinks";
 import LiveUpdatesProvider from "@/components/LiveUpdates";
 import Footer from "@/components/Footer";
@@ -13,6 +17,18 @@ export default async function AppLayout({
 }) {
   const session = await auth();
   if (!session?.user) redirect("/login");
+
+  // Mandatory once-only What's New gate. Anyone who has not acknowledged the
+  // current release is sent to /whats-new (which lives outside this layout,
+  // so there is no redirect loop) and cannot reach any app page until they
+  // do. A PK lookup on one column, so it is cheap on every navigation.
+  const userId = (session.user as { id: string }).id;
+  const me = await db
+    .select({ seenUpdate: users.seenUpdate })
+    .from(users)
+    .where(eq(users.id, userId))
+    .get();
+  if (me && me.seenUpdate !== CURRENT_UPDATE) redirect("/whats-new");
 
   const name = session.user.name ?? "You";
   const initials =

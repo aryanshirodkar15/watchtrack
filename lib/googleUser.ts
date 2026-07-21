@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { defaultUsernameBase, uniqueUsername } from "@/lib/username";
+import { CURRENT_UPDATE } from "@/lib/whatsNew";
 
 // Google accounts have no password. The users table predates them and
 // requires the column, so they get an empty string rather than a risky
@@ -81,6 +82,8 @@ export async function upsertGoogleUser(
     passwordHash: NO_PASSWORD,
     // No confirmation email: Google already verified this address.
     emailVerified: Date.now(),
+    // First-timers start current; the What's New screen is for returning users.
+    seenUpdate: CURRENT_UPDATE,
   });
   return id;
 }
