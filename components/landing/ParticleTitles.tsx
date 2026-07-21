@@ -254,25 +254,32 @@ export default function ParticleTitles({ titles }: { titles: string[] }) {
     const fromAttr = geometry.getAttribute("aFrom") as THREE.BufferAttribute;
     const toAttr = geometry.getAttribute("aTo") as THREE.BufferAttribute;
 
+    const span = Math.max(titles.length - 1, 1);
     let pairIndex = -1;
-    let targetMix = 0;
-    let currentMix = 0;
+    let targetExact = 0;
+    let currentExact = 0;
     let targetTiltX = 0;
     let targetTiltY = 0;
 
-    // Scroll position decides which two titles we sit between, and how far.
-    // One panel of scroll = one whole morph, measured off the real panel
-    // height so every snap point lands exactly on a finished word. Deriving
+    // Scroll position, in words: 0 is the first title, 1 the second, and
+    // fractions are the morph between them. Measured off the real panel
+    // height so every snap point lands exactly on a whole number. Deriving
     // it from total scroll height breaks: the footer after the last panel
     // stretches the range, and no panel ever reaches a whole index.
     function readScroll() {
       const panel = document.querySelector<HTMLElement>(".snap-panel");
       const step = panel ? panel.offsetHeight : window.innerHeight;
-      const span = Math.max(titles.length - 1, 1);
-      const exact = Math.min(step > 0 ? window.scrollY / step : 0, span);
-      const index = Math.min(Math.floor(exact), span - 1);
-      targetMix = Math.min(exact - index, 1);
+      targetExact = Math.min(step > 0 ? window.scrollY / step : 0, span);
+    }
 
+    // The eased value lives in the same 0..span space, and the buffer pair
+    // is derived from it per frame. Easing the per-pair mix instead breaks
+    // at every snap point: the pair flips while the mix is still ~0.9, so
+    // each arrival re-scatters an almost-formed word and it sits fuzzy for
+    // a second. In this space, crossing a boundary is seamless: mix 0.99 of
+    // one pair and 0.01 of the next draw nearly the same picture.
+    function applyExact(exact: number) {
+      const index = Math.min(Math.floor(exact), span - 1);
       if (index !== pairIndex) {
         pairIndex = index;
         fromAttr.array.set(shapes[index]);
@@ -280,6 +287,7 @@ export default function ParticleTitles({ titles }: { titles: string[] }) {
         fromAttr.needsUpdate = true;
         toAttr.needsUpdate = true;
       }
+      uniforms.uMix.value = Math.min(exact - index, 1);
     }
 
     function onPointer(e: PointerEvent) {
@@ -294,12 +302,13 @@ export default function ParticleTitles({ titles }: { titles: string[] }) {
     }
 
     readScroll();
-    currentMix = targetMix;
+    currentExact = targetExact;
+    applyExact(currentExact);
 
     if (process.env.NODE_ENV !== "production") {
       (window as unknown as Record<string, unknown>).__pt = {
         get mix() { return uniforms.uMix.value; },
-        get target() { return targetMix; },
+        get target() { return targetExact; },
         get pair() { return pairIndex; },
       };
     }
@@ -324,9 +333,12 @@ export default function ParticleTitles({ titles }: { titles: string[] }) {
       const t = clock.getElapsedTime();
       uniforms.uTime.value = reduced ? 0 : t;
 
-      // Ease toward the scroll target so flicks of the wheel glide.
-      currentMix += (targetMix - currentMix) * (reduced ? 1 : 0.075);
-      uniforms.uMix.value = currentMix;
+      // Ease toward the scroll target so flicks of the wheel glide. Snap
+      // the last fraction of the way: an asymptotic tail keeps every point
+      // a few pixels off its glyph, which reads as a blurry word.
+      currentExact += (targetExact - currentExact) * (reduced ? 1 : 0.095);
+      if (Math.abs(targetExact - currentExact) < 0.004) currentExact = targetExact;
+      applyExact(currentExact);
 
       points.rotation.y += (targetTiltY - points.rotation.y) * 0.05;
       points.rotation.x += (targetTiltX - points.rotation.x) * 0.05;
