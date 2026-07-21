@@ -175,6 +175,14 @@ export default function FriendChat({
           Only you and {friendName.split(" ")[0]} can read this. Attach a title and point at
           the exact minute.
         </p>
+        <p className="text-[10px] mt-1" style={{ color: "var(--muted)", opacity: 0.8 }}>
+          Messages are between you two. The developer does not monitor them and is not responsible
+          for what is sent. See the{" "}
+          <Link href="/terms" className="underline">
+            terms
+          </Link>
+          .
+        </p>
       </div>
 
       <div className="px-5 max-h-80 overflow-y-auto space-y-3 pb-3">

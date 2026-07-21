@@ -60,6 +60,18 @@ export const RELEASES: Release[] = [
       },
     ],
   },
+  {
+    id: "2026-07-terms",
+    date: "July 2026",
+    headline: "A word about chat and the rules",
+    items: [
+      {
+        tag: "Terms",
+        title: "You own your messages, and so does everyone else",
+        body: "There is now a plain terms page, linked in the footer. The short version: you are responsible for what you type, the developer does not monitor private chats and is not liable for what users send each other, and messages may be blunt. Be decent, keep it legal.",
+      },
+    ],
+  },
 ];
 
 // The latest release id. The app gate shows the What's New screen to anyone

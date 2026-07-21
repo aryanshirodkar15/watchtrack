@@ -24,6 +24,9 @@ export default function Footer() {
           <Link href="/about" className="hover:opacity-70" style={{ color: "var(--muted)" }}>
             About
           </Link>
+          <Link href="/terms" className="hover:opacity-70" style={{ color: "var(--muted)" }}>
+            Terms
+          </Link>
           <Link
             href="/privacy"
             className="mono uppercase tracking-wider text-[10px] px-2.5 py-1.5 border hover:opacity-80"

@@ -123,6 +123,19 @@ export default function SignupPage() {
           >
             {pending ? "Creating account..." : "Create account"}
           </button>
+
+          <p className="text-[11px] leading-relaxed" style={{ color: "var(--muted)" }}>
+            By creating an account you agree to the{" "}
+            <Link href="/terms" className="underline" style={{ color: "var(--paper)" }}>
+              terms
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className="underline" style={{ color: "var(--paper)" }}>
+              how your data is stored
+            </Link>
+            . You are responsible for what you post; the developer is not liable for content sent
+            between users.
+          </p>
         </div>
 
         <p className="text-sm mt-6" style={{ color: "var(--muted)" }}>
