@@ -16,10 +16,25 @@ type Rec = {
   release_date?: string;
   first_air_date?: string;
   vote_average?: number;
+  vote_count?: number;
   genre_ids?: number[];
   because: string | null;
   rank: number;
 };
+
+// The feature snapshot a swipe logs, so the learned model can train on the
+// title's genres, era, rating, and popularity — not just its id.
+function swipeFeatures(rec: Rec) {
+  const y = Number((rec.release_date ?? rec.first_air_date ?? "").slice(0, 4));
+  return {
+    mediaType: rec.media_type,
+    tmdbId: rec.id,
+    genreIds: rec.genre_ids ?? [],
+    voteAverage: rec.vote_average ?? null,
+    voteCount: rec.vote_count ?? null,
+    year: Number.isFinite(y) && y > 1870 ? y : null,
+  };
+}
 
 // Tinder-style deck phases for the top card: browsing (swipeable), the
 // three-status choice after a right swipe, then the same season-picker /
@@ -111,15 +126,12 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
   function pass() {
     if (leaving || !top) return;
     const rec = top;
-    // Tell the recommender: don't show this again, cool down its genres.
+    // Tell the recommender: don't show this again, and log the pass with its
+    // features so the model learns what this user turns down.
     fetch("/api/recs/pass", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        mediaType: rec.media_type,
-        tmdbId: rec.id,
-        genreIds: rec.genre_ids ?? [],
-      }),
+      body: JSON.stringify(swipeFeatures(rec)),
     }).catch(() => {});
     // Remember it so the last 3 passes can be rewound.
     setPassHistory((prev) => [rec, ...prev].slice(0, 3));
@@ -170,6 +182,12 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
         }
       })
       .catch(() => {});
+    // Log the right swipe as a positive example for the model, with features.
+    fetch("/api/recs/like", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(swipeFeatures(rec)),
+    }).catch(() => {});
     setLeaving("right");
     setTimeout(advance, 320);
   }
@@ -181,6 +199,12 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
     setLastAdded(null);
     restoreCard(rec, "right");
     await fetch(`/api/library/${id}`, { method: "DELETE" });
+    // Drop the positive example too, so an undone swipe leaves no training trace.
+    fetch("/api/recs/like", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mediaType: rec.media_type, tmdbId: rec.id }),
+    }).catch(() => {});
     refreshStats();
   }
 

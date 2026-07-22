@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
-import { libraryItems, recPasses } from "@/db/schema";
+import { libraryItems, recPasses, swipeEvents } from "@/db/schema";
 import { desc, eq } from "drizzle-orm";
 import {
   getCandidates,
@@ -9,6 +9,14 @@ import {
   TMDB_GENRE_NAMES,
   type TmdbSearchResult,
 } from "@/lib/tmdb";
+import {
+  featurize,
+  genreNamesFromIds,
+  predict,
+  timeDecay,
+  trainPreferenceModel,
+  type Example,
+} from "@/lib/recModel";
 
 type RankedResult = TmdbSearchResult & {
   media_type: "movie" | "tv";
@@ -100,6 +108,83 @@ export async function GET(req: Request) {
     )
     .slice(0, 8);
 
+  // Learned preference model. It learns signed genre / era / quality weights
+  // from real swipe signals in both directions, replacing the hand-tuned
+  // genre affinity + pass damping once there is enough to fit.
+  //
+  // Two training sources, and a run uses one or the other so its features
+  // stay homogeneous. The richer source is the logged swipe deck itself:
+  // every left and right swipe records the card's genres, era, rating, and
+  // popularity, so the model can learn more than genre. Until enough of those
+  // exist, it falls back to the library (kept titles as likes, dropped as
+  // dislikes) plus passes, over genres alone.
+  const swipes = await db
+    .select()
+    .from(swipeEvents)
+    .where(eq(swipeEvents.userId, userId))
+    .orderBy(desc(swipeEvents.createdAt))
+    .limit(600)
+    .all();
+
+  const richExamples: Example[] = swipes.map((s) => {
+    let gids: number[] = [];
+    try {
+      gids = JSON.parse(s.genreIds) as number[];
+    } catch {}
+    return {
+      features: featurize(genreNamesFromIds(gids), s.mediaType === "tv", {
+        year: s.year,
+        voteAverage: s.voteAverage,
+        voteCount: s.voteCount,
+      }),
+      label: (s.liked ? 1 : 0) as 0 | 1,
+      weight: timeDecay(s.createdAt),
+    };
+  });
+
+  const genreExamples: Example[] = [];
+  for (const item of items) {
+    const isTv = item.mediaType === "tv";
+    const feats = featurize(item.genres.split(",").filter(Boolean), isTv);
+    const decay = timeDecay(item.updatedAt);
+    let label: 0 | 1 | null = null;
+    let weight = 1;
+    if (item.status === "completed") {
+      if (item.rating != null && item.rating <= 4) {
+        label = 0;
+      } else if (item.rating != null && item.rating >= 7) {
+        label = 1;
+        weight = 1.1;
+      } else {
+        label = 1;
+        weight = 0.5; // finished, unrated or middling: a soft like
+      }
+    } else if (item.status === "watching") {
+      label = 1;
+      weight = 0.8;
+    } else if (item.status === "watchlist") {
+      label = 1;
+      weight = 0.6; // an explicit want-to-watch, i.e. a right swipe
+    } else if (item.status === "dropped") {
+      label = 0;
+      weight = 0.9;
+    }
+    if (label !== null) genreExamples.push({ features: feats, label, weight: weight * decay });
+  }
+  for (const p of passes) {
+    let gids: number[] = [];
+    try {
+      gids = JSON.parse(p.genreIds) as number[];
+    } catch {}
+    genreExamples.push({
+      features: featurize(genreNamesFromIds(gids), p.mediaType === "tv"),
+      label: 0,
+      weight: timeDecay(p.createdAt),
+    });
+  }
+
+  const model = trainPreferenceModel(richExamples) ?? trainPreferenceModel(genreExamples);
+
   type Scored = {
     item: RankedResult;
     score: number;
@@ -152,29 +237,49 @@ export async function GET(req: Request) {
 
   const ranked = [...scores.values()]
     .map((c) => {
-      let genreBoost = 0;
-      if (genreTotal > 0) {
-        for (const gid of c.item.genre_ids ?? []) {
-          const name = TMDB_GENRE_NAMES[gid];
-          if (name) genreBoost += (genreWeight.get(name) ?? 0) / genreTotal;
-        }
-      }
+      const it = c.item;
       const quality =
-        ((c.item.vote_average ?? 0) / 10) *
-        Math.min((c.item.vote_count ?? 0) / 300, 1);
-      // Down-rank genres the user keeps swiping away: multiplicative, so
-      // it bites regardless of how strong the base score is.
-      let passShare = 0;
-      if (totalPasses > 0) {
-        for (const gid of c.item.genre_ids ?? []) {
-          passShare += (genrePassCount.get(gid) ?? 0) / totalPasses;
+        ((it.vote_average ?? 0) / 10) * Math.min((it.vote_count ?? 0) / 300, 1);
+
+      let final: number;
+      if (model) {
+        // Learned path: the TMDB co-watch score, scaled by how likely the
+        // model thinks this user is to swipe right (its signed genre / era /
+        // quality weights), plus a quality floor. Disliked genres and eras
+        // pull pref toward 0, which shrinks the score; there is no separate
+        // damping step because the model learned the dislikes directly.
+        const y = Number((it.release_date ?? it.first_air_date ?? "").slice(0, 4));
+        const feats = featurize(
+          genreNamesFromIds(it.genre_ids),
+          it.media_type === "tv",
+          {
+            year: Number.isFinite(y) && y > 1870 ? y : null,
+            voteAverage: it.vote_average ?? null,
+            voteCount: it.vote_count ?? null,
+          }
+        );
+        const pref = predict(model, feats);
+        final = c.score * (0.3 + 1.4 * pref) + quality * 0.4;
+      } else {
+        // Cold-start heuristic (unchanged): genre affinity + quality, damped
+        // by how often the user passes these genres.
+        let genreBoost = 0;
+        if (genreTotal > 0) {
+          for (const gid of it.genre_ids ?? []) {
+            const name = TMDB_GENRE_NAMES[gid];
+            if (name) genreBoost += (genreWeight.get(name) ?? 0) / genreTotal;
+          }
         }
+        let passShare = 0;
+        if (totalPasses > 0) {
+          for (const gid of it.genre_ids ?? []) {
+            passShare += (genrePassCount.get(gid) ?? 0) / totalPasses;
+          }
+        }
+        const damp = 1 - 0.6 * Math.min(passShare, 1);
+        final = (c.score + genreBoost * 0.9 + quality * 0.5) * damp;
       }
-      const damp = 1 - 0.6 * Math.min(passShare, 1);
-      return {
-        item: c.item,
-        final: (c.score + genreBoost * 0.9 + quality * 0.5) * damp,
-      };
+      return { item: it, final };
     })
     .sort((a, b) => b.final - a.final)
     .map((c) => c.item);

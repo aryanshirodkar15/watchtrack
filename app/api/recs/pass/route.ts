@@ -3,19 +3,25 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { recPasses } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
+import { recordSwipe, removeSwipe } from "@/lib/swipes";
 
-// Record a left swipe on a recommendation. The recommend route uses these
-// to exclude the title and cool down its genres.
+// Record a left swipe on a recommendation. This both remembers the pass (to
+// exclude the title and support rewind) and logs it as a training example for
+// the learned model, with the feature snapshot the card carried.
 export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const userId = (session.user as { id: string }).id;
 
-  const { mediaType, tmdbId, genreIds } = (await req.json()) as {
-    mediaType?: string;
-    tmdbId?: number;
-    genreIds?: number[];
-  };
+  const { mediaType, tmdbId, genreIds, voteAverage, voteCount, year } =
+    (await req.json()) as {
+      mediaType?: string;
+      tmdbId?: number;
+      genreIds?: number[];
+      voteAverage?: number | null;
+      voteCount?: number | null;
+      year?: number | null;
+    };
   if (
     (mediaType !== "movie" && mediaType !== "tv") ||
     !Number.isInteger(tmdbId) ||
@@ -31,6 +37,16 @@ export async function POST(req: Request) {
     .insert(recPasses)
     .values({ userId, mediaType, tmdbId: tmdbId!, genreIds: JSON.stringify(genres) })
     .onConflictDoNothing();
+
+  await recordSwipe(userId, {
+    mediaType,
+    tmdbId: tmdbId!,
+    liked: 0,
+    genreIds: genres,
+    voteAverage,
+    voteCount,
+    year,
+  });
 
   return NextResponse.json({ ok: true });
 }
@@ -59,5 +75,6 @@ export async function DELETE(req: Request) {
         eq(recPasses.tmdbId, tmdbId!)
       )
     );
+  await removeSwipe(userId, mediaType, tmdbId!);
   return NextResponse.json({ ok: true });
 }

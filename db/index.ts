@@ -106,6 +106,18 @@ CREATE TABLE IF NOT EXISTS rec_passes (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id, media_type, tmdb_id)
 );
+CREATE TABLE IF NOT EXISTS swipe_events (
+  user_id TEXT NOT NULL REFERENCES users(id),
+  media_type TEXT NOT NULL,
+  tmdb_id INTEGER NOT NULL,
+  liked INTEGER NOT NULL,
+  genre_ids TEXT NOT NULL DEFAULT '[]',
+  vote_average REAL,
+  vote_count INTEGER,
+  year INTEGER,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, media_type, tmdb_id)
+);
 CREATE TABLE IF NOT EXISTS auth_tokens (
   token_hash TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id),

@@ -165,6 +165,27 @@ export const recPasses = sqliteTable(
   (t) => [primaryKey({ columns: [t.userId, t.mediaType, t.tmdbId] })]
 );
 
+// Swipe interactions with the feature snapshot the deck showed at the time:
+// one row per title a user swiped, in either direction. This is the training
+// data for the learned preference model (lib/recModel.ts) — richer than
+// rec_passes because it captures right swipes too, and the title's era,
+// rating, and popularity, so the model can learn more than genres.
+export const swipeEvents = sqliteTable(
+  "swipe_events",
+  {
+    userId: text("user_id").notNull().references(() => users.id),
+    mediaType: text("media_type").notNull(),
+    tmdbId: integer("tmdb_id").notNull(),
+    liked: integer("liked").notNull(), // 1 = right swipe, 0 = left swipe
+    genreIds: text("genre_ids").notNull().default("[]"), // JSON array of TMDB genre ids
+    voteAverage: real("vote_average"),
+    voteCount: integer("vote_count"),
+    year: integer("year"),
+    createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.mediaType, t.tmdbId] })]
+);
+
 // Rate-limit counters for the auth endpoints, keyed by scope:ip. Stored in
 // the database so limits hold across serverless instances.
 export const authAttempts = sqliteTable("auth_attempts", {

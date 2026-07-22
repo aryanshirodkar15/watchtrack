@@ -72,6 +72,18 @@ export const RELEASES: Release[] = [
       },
     ],
   },
+  {
+    id: "2026-07-smart-deck",
+    date: "July 2026",
+    headline: "The swipe deck actually learns now",
+    items: [
+      {
+        tag: "Recommendations",
+        title: "A real model behind the cards",
+        body: "The deck now trains a little model on how you swipe, in both directions: what you keep and how you rate it, and what you pass. It picks up not just genres but the eras and the kind of titles you go for, and it keeps up as your taste shifts. The more you swipe, the sharper it gets.",
+      },
+    ],
+  },
 ];
 
 // The latest release id. The app gate shows the What's New screen to anyone

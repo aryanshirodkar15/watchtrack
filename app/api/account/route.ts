@@ -11,6 +11,7 @@ import {
   messages,
   recPasses,
   seasons,
+  swipeEvents,
   users,
   watchedEpisodes,
 } from "@/db/schema";
@@ -69,6 +70,7 @@ export async function DELETE(req: Request) {
     .delete(messages)
     .where(or(eq(messages.fromUser, userId), eq(messages.toUser, userId)));
   await db.delete(recPasses).where(eq(recPasses.userId, userId));
+  await db.delete(swipeEvents).where(eq(swipeEvents.userId, userId));
 
   // Anything contributed to a shared list, then the memberships.
   await db.delete(groupItems).where(eq(groupItems.addedBy, userId));
