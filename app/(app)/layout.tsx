@@ -8,6 +8,7 @@ import { users } from "@/db/schema";
 import { CURRENT_UPDATE } from "@/lib/whatsNew";
 import { DesktopNav, TabBar } from "@/components/NavLinks";
 import AccountMenu from "@/components/AccountMenu";
+import AutoHideHeader from "@/components/AutoHideHeader";
 import LiveUpdatesProvider from "@/components/LiveUpdates";
 import Footer from "@/components/Footer";
 import { AppMark } from "@/components/BrandMark";
@@ -43,7 +44,7 @@ export default async function AppLayout({
   return (
     <LiveUpdatesProvider>
       <div className="relative z-10 min-h-screen flex flex-col with-tabbar">
-        <header className="sticky top-0 z-30">
+        <AutoHideHeader>
           {/* The glass is its own layer so the account menu, which opens
               inside the header, can still see and blur the page behind. */}
           <div aria-hidden className="glass absolute inset-0 -z-10" data-lg-blur="8" />
@@ -64,7 +65,7 @@ export default async function AppLayout({
               />
             </div>
           </div>
-        </header>
+        </AutoHideHeader>
 
         <main className="flex-1 w-full max-w-6xl mx-auto px-[var(--gutter)] pt-6 sm:pt-10 pb-6">
           {children}

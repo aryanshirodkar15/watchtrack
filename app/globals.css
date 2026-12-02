@@ -774,6 +774,16 @@ body {
   }
 }
 
+/* Top bar that slides off as you scroll down and back on the way up. */
+.autohide {
+  transition: translate 420ms var(--ease-spring);
+}
+.autohide[data-hidden="true"] {
+  translate: 0 calc(-100% - 16px);
+  transition-duration: 300ms;
+  transition-timing-function: var(--ease);
+}
+
 /* Phone tab bar: a floating glass capsule with a liquid lens that flows
    to the tab you pick. */
 .tabbar {
