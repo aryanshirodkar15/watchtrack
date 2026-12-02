@@ -26,6 +26,13 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Watchtrack",
   description: "Track every film and series you finish. See the hours add up.",
+  // Added to the home screen, it opens full screen like a native app, and
+  // the page draws under the status bar (behind a glass strip, below).
+  appleWebApp: {
+    capable: true,
+    title: "Watchtrack",
+    statusBarStyle: "black-translucent",
+  },
 };
 
 // Rigid app-like screen on phones: no pinch-zoom drift, no accidental
@@ -68,6 +75,10 @@ export default async function RootLayout({
     <html lang="en" className={inter.variable}>
       <body data-mood={mood ?? undefined}>
         <div aria-hidden className="ambient" />
+        {/* Glass behind the clock and battery. Zero height in a browser
+            tab; in the home-screen app it blurs what scrolls under the
+            status bar, like a native iOS app. */}
+        <div aria-hidden className="status-glass glass" data-lg-blur="8" />
         <RevealObserver />
         <LiquidGlass />
         <SessionProvider>{children}</SessionProvider>

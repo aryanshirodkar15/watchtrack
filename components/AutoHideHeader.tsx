@@ -48,7 +48,7 @@ export default function AutoHideHeader({ children }: { children: React.ReactNode
   }, []);
 
   return (
-    <header ref={ref} className="autohide sticky top-0 z-30" data-hidden="false">
+    <header ref={ref} className="autohide sticky z-30" data-hidden="false">
       {children}
     </header>
   );

@@ -774,12 +774,49 @@ body {
   }
 }
 
-/* Top bar that slides off as you scroll down and back on the way up. */
+/* Status bar: in the home-screen app the page runs under the clock and
+   battery, so pages start below it and a glass strip sits on top. In a
+   browser tab the inset is zero and none of this shows. */
+html:not(.landing-3d) body {
+  padding-top: env(safe-area-inset-top);
+}
+.status-glass {
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top);
+  z-index: 45;
+  pointer-events: none;
+}
+.status-glass.glass {
+  box-shadow: none;
+}
+.status-glass.glass::before {
+  display: none;
+}
+.status-glass {
+  transition: opacity 240ms var(--ease);
+}
+/* While the top bar shows, its glass runs up behind the status bar as one
+   piece, and the separate strip steps aside. */
+body:has(.autohide[data-hidden="false"]) .status-glass {
+  opacity: 0;
+  transition-delay: 0ms;
+}
+body:has(.autohide[data-hidden="true"]) .status-glass {
+  transition-delay: 120ms;
+}
+.autohide > .glass {
+  top: calc(-1 * env(safe-area-inset-top));
+}
+
+/* Top bar that slides off as you scroll down and back on the way up.
+   It parks just below the status bar and tucks behind it when hidden. */
 .autohide {
+  top: env(safe-area-inset-top);
   transition: translate 420ms var(--ease-spring);
 }
 .autohide[data-hidden="true"] {
-  translate: 0 calc(-100% - 16px);
+  translate: 0 calc(-100% - env(safe-area-inset-top) - 16px);
   transition-duration: 300ms;
   transition-timing-function: var(--ease);
 }

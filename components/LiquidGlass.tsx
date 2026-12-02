@@ -86,7 +86,14 @@ function startRefraction() {
     const h = Math.round(el.offsetHeight);
     if (w < 8 || h < 8) return;
     const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2);
-    const key = `${w}x${h}r${radius}`;
+    // A bar that runs edge to edge only bends light along the edges that
+    // face the page; its ends and any side against the screen edge stay flat.
+    const rect = el.getBoundingClientRect();
+    const fullWidth = radius === 0 && w >= window.innerWidth - 1;
+    const flat = fullWidth
+      ? { top: rect.top <= 1, bottom: rect.bottom >= window.innerHeight - 1 }
+      : null;
+    const key = `${w}x${h}r${radius}${flat ? `f${+flat.top}${+flat.bottom}` : ""}`;
     let entry = tracked.get(el);
     if (entry?.key === key) return;
     if (!entry) {
@@ -98,7 +105,7 @@ function startRefraction() {
     // Lens band: thicker on large sheets, thinner on slim bars.
     const band = Math.max(10, Math.min(26, Math.min(w, h) * 0.32));
     const strength = Math.max(18, Math.min(46, band * 1.7));
-    const filter = buildFilter(entry.id, w, h, radius, band, strength);
+    const filter = buildFilter(entry.id, w, h, radius, band, strength, flat);
     document.getElementById(entry.id)?.remove();
     defs.appendChild(filter);
 
@@ -153,7 +160,15 @@ function startRefraction() {
 // inward by that vector, so the edges magnify and bend what is behind
 // them. Red, green and blue are displaced by slightly different amounts
 // for a faint prism fringe at the very rim.
-function buildFilter(id: string, w: number, h: number, r: number, band: number, strength: number) {
+function buildFilter(
+  id: string,
+  w: number,
+  h: number,
+  r: number,
+  band: number,
+  strength: number,
+  flat: { top: boolean; bottom: boolean } | null,
+) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
@@ -163,6 +178,25 @@ function buildFilter(id: string, w: number, h: number, r: number, band: number, 
   const hw = w / 2;
   const hh = h / 2;
   for (let py = 0; py < h; py++) {
+    if (flat) {
+      // Edge-to-edge bar: a horizontal lens along its open edges only.
+      const fromTop = flat.top ? Infinity : py + 0.5;
+      const fromBottom = flat.bottom ? Infinity : h - py - 0.5;
+      const depth = Math.min(fromTop, fromBottom);
+      let ny = 0;
+      if (depth < band) {
+        const t = 1 - depth / band;
+        ny = (fromTop < fromBottom ? -1 : 1) * t * t * (3 - 2 * t);
+      }
+      for (let px = 0; px < w; px++) {
+        const i = (py * w + px) * 4;
+        data[i] = 128;
+        data[i + 1] = 128 + ny * 127;
+        data[i + 2] = 128;
+        data[i + 3] = 255;
+      }
+      continue;
+    }
     for (let px = 0; px < w; px++) {
       // Signed distance to the rounded rect (negative inside).
       const qx = Math.abs(px + 0.5 - hw) - (hw - r);
