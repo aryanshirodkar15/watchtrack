@@ -79,7 +79,7 @@ export default function FriendRecs() {
             </p>
           ) : (
             <div className="flex gap-1.5 mt-2">
-              <button onClick={() => addToWatchlist(rec)} className="chip flex-1 h-8 text-[13px]">
+              <button onClick={() => addToWatchlist(rec)} className="glass-btn glass-lite flex-1">
                 <Icon name="plus" size={15} strokeWidth={2.4} /> Watchlist
               </button>
               <button

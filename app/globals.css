@@ -1024,7 +1024,10 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
     width: 148px;
   }
 }
-.season-add {
+/* The glass action button (Watchlist on seasonal, Coming soon and friends'
+   picks). Pair with .glass-lite. */
+.season-add,
+.glass-btn {
   width: 100%;
   height: 32px;
   display: inline-flex;
@@ -1037,8 +1040,12 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
   color: #fff;
   --lg-tint: rgba(255, 255, 255, 0.1);
 }
-.season-add:hover {
+.season-add:hover,
+.glass-btn:hover {
   --lg-tint: rgba(255, 255, 255, 0.18);
+}
+.glass-btn {
+  width: auto;
 }
 .season-sky {
   position: absolute;

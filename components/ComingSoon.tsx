@@ -92,7 +92,7 @@ export default function ComingSoon() {
                       <Icon name="check" size={16} strokeWidth={2.4} /> Added
                     </p>
                   ) : (
-                    <button onClick={() => watchlist(i)} className="chip flex-1 h-8 text-[13px]">
+                    <button onClick={() => watchlist(i)} className="glass-btn glass-lite flex-1">
                       <Icon name="plus" size={15} strokeWidth={2.4} /> Watchlist
                     </button>
                   )}
