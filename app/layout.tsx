@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import { SessionProvider } from "next-auth/react";
 import RevealObserver from "@/components/RevealObserver";
 import LiquidGlass from "@/components/LiquidGlass";
+import PullToRefresh from "@/components/PullToRefresh";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { libraryItems } from "@/db/schema";
@@ -81,6 +82,7 @@ export default async function RootLayout({
         <div aria-hidden className="status-glass glass" data-lg-blur="8" />
         <RevealObserver />
         <LiquidGlass />
+        <PullToRefresh />
         <SessionProvider>{children}</SessionProvider>
       </body>
     </html>
