@@ -1743,8 +1743,10 @@ a.stat-cell:active {
   }
 }
 
-/* Launch intro (home-screen app). Must match public/splash/*.png, which
-   scripts/make-splash.mjs renders from these same rules. */
+/* Launch intro (home-screen app). iOS opens a home-screen web app on a
+   plain black screen, so the intro starts from that same black: the W
+   tile glows in out of it, a shine sweeps across, it pops, then it swells
+   and dissolves into the app. Black to W reads as one launch. */
 .launch-intro {
   position: fixed;
   inset: 0;
@@ -1753,15 +1755,24 @@ a.stat-cell:active {
   align-items: center;
   justify-content: center;
   pointer-events: none;
+  background: #000;
+}
+/* The warm glow behind the tile rises with it. */
+.launch-intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background:
-    radial-gradient(55% 38% at 50% 50%, rgba(255, 159, 10, 0.16), transparent 72%),
-    radial-gradient(90% 60% at 0% 0%, rgba(255, 122, 61, 0.08), transparent 60%),
-    radial-gradient(90% 60% at 100% 100%, rgba(255, 69, 58, 0.06), transparent 60%),
+    radial-gradient(55% 38% at 50% 50%, rgba(255, 159, 10, 0.18), transparent 72%),
     #0a0a0b;
+  opacity: 0;
 }
 html[data-launch] .launch-intro {
   display: flex;
-  animation: launch-out 0.5s var(--ease-out) 0.62s both;
+  animation: launch-out 0.5s var(--ease-out) 1s both;
+}
+html[data-launch] .launch-intro::before {
+  animation: launch-glow 0.45s var(--ease-out) 0.05s both;
 }
 .launch-tile {
   position: relative;
@@ -1773,14 +1784,16 @@ html[data-launch] .launch-intro {
   box-shadow:
     0 24px 60px -18px rgba(255, 138, 10, 0.55),
     0 10px 30px -12px rgba(0, 0, 0, 0.8);
+  opacity: 0;
 }
 .launch-tile svg {
   display: block;
 }
 html[data-launch] .launch-tile {
   animation:
-    launch-pop 0.42s var(--ease-bounce) 0.26s both,
-    launch-swell 0.5s var(--ease-out) 0.62s both;
+    launch-in 0.42s var(--ease-spring) 0.05s both,
+    launch-pop 0.4s var(--ease-bounce) 0.62s,
+    launch-swell 0.5s var(--ease-out) 1s forwards;
 }
 /* A specular sweep across the tile. */
 .launch-shine {
@@ -1791,7 +1804,24 @@ html[data-launch] .launch-tile {
   mix-blend-mode: plus-lighter;
 }
 html[data-launch] .launch-shine {
-  animation: launch-shine 0.55s var(--ease) 0.05s both;
+  animation: launch-shine 0.55s var(--ease) 0.36s both;
+}
+@keyframes launch-glow {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes launch-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
 }
 @keyframes launch-shine {
   to {
@@ -1810,6 +1840,10 @@ html[data-launch] .launch-shine {
   }
 }
 @keyframes launch-swell {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
   to {
     transform: scale(1.9);
     opacity: 0;
@@ -1819,17 +1853,19 @@ html[data-launch] .launch-shine {
 @keyframes launch-out {
   to {
     opacity: 0;
-    -webkit-backdrop-filter: blur(0);
-    backdrop-filter: blur(0);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   html[data-launch] .launch-intro {
     animation: launch-out 0.35s linear 0.2s both;
   }
-  html[data-launch] .launch-tile,
+  html[data-launch] .launch-intro::before,
   html[data-launch] .launch-shine {
     animation: none;
+  }
+  html[data-launch] .launch-tile {
+    animation: none;
+    opacity: 1;
   }
 }
 

@@ -5,7 +5,6 @@ import RevealObserver from "@/components/RevealObserver";
 import LiquidGlass from "@/components/LiquidGlass";
 import PullToRefresh from "@/components/PullToRefresh";
 import LaunchIntro, { LAUNCH_SCRIPT } from "@/components/LaunchIntro";
-import { SPLASH_SCREENS, splashMedia } from "@/lib/splash-screens.mjs";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { libraryItems } from "@/db/schema";
@@ -35,12 +34,9 @@ export const metadata: Metadata = {
     capable: true,
     title: "Watchtrack",
     statusBarStyle: "black-translucent",
-    // The launch image iOS shows while the home-screen app loads, one per
-    // screen size; it matches the first frame of the launch intro.
-    startupImage: SPLASH_SCREENS.map((s) => ({ url: `/splash/${s.file}`, media: splashMedia(s) })),
   },
-  // Next writes the newer "mobile-web-app-capable"; iOS still looks for
-  // the Apple-prefixed tag before it will use the launch images above.
+  // Next writes the newer "mobile-web-app-capable"; older iOS versions
+  // still look for the Apple-prefixed tag.
   other: {
     "apple-mobile-web-app-capable": "yes",
   },
