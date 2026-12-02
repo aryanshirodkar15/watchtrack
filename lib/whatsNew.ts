@@ -111,6 +111,33 @@ export const RELEASES: Release[] = [
       },
     ],
   },
+  {
+    id: "2026-12-glass",
+    date: "December 2026",
+    headline: "Liquid glass, an app icon, and much smarter picks",
+    items: [
+      {
+        tag: "Picks",
+        title: "A recommender that gets your taste",
+        body: "The For You deck is rebuilt from the ground up. It now learns the specific directors, actors and kinds of stories you go for, not just genres. If you like more than one kind of thing, you'll get some of each. Every card says why it's there, like \"Because you like Denis Villeneuve\". Every few cards it also slips in something a little different, so it keeps finding new things you might love.",
+      },
+      {
+        tag: "Liquid glass",
+        title: "See-through bars that catch the light",
+        body: "The top bar, the tab bar, menus and pop-ups are now clear glass. Posters stay visible underneath, and the glass catches the light as you scroll. On phones the tab bar floats, and a glass bubble flows to whichever tab you tap.",
+      },
+      {
+        tag: "More room",
+        title: "The top bar gets out of the way",
+        body: "Scroll down and the top bar slides away to give you the whole screen. Scroll up a little and it's back.",
+      },
+      {
+        tag: "On your phone",
+        title: "Put Watchtrack on your home screen",
+        body: "In Safari, tap Share, then Add to Home Screen. Watchtrack then opens full screen like an app, with the new W icon and glass behind the clock and battery.",
+      },
+    ],
+  },
 ];
 
 // The latest release id. The app gate shows the What's New screen to anyone
