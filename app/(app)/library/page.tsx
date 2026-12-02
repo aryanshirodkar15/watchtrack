@@ -75,6 +75,7 @@ export default function LibraryPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [filter, setFilter] = useState("all");
   const [genreFilter, setGenreFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState<"all" | "movie" | "tv">("all");
   const [sortBy, setSortBy] = useState("genre");
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -154,7 +155,8 @@ export default function LibraryPage() {
     const filtered = items.filter(
       (i) =>
         (filter === "all" || i.status === filter) &&
-        (genreFilter === "all" || genreList(i.genres).includes(genreFilter))
+        (genreFilter === "all" || genreList(i.genres).includes(genreFilter)) &&
+        (typeFilter === "all" || i.mediaType === typeFilter)
     );
     // API order is newest-first, so "recent" keeps it as-is.
     if (sortBy === "title") {
@@ -170,7 +172,7 @@ export default function LibraryPage() {
       );
     }
     return filtered;
-  }, [items, filter, genreFilter, sortBy]);
+  }, [items, filter, genreFilter, typeFilter, sortBy]);
 
   // "By genre" gets a heading per genre; every other sort is one grid.
   const groups = useMemo(() => {
@@ -229,6 +231,16 @@ export default function LibraryPage() {
           </div>
         </div>
         <div className="flex gap-2 w-full sm:w-auto">
+          <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as "all" | "movie" | "tv")}
+            className={`${pill} flex-1 sm:flex-none min-w-0`}
+            aria-label="Films or series"
+          >
+            <option value="all">Film &amp; TV</option>
+            <option value="movie">Films</option>
+            <option value="tv">Series</option>
+          </select>
           {allGenres.length > 0 && (
             <select
               value={genreFilter}
@@ -261,7 +273,11 @@ export default function LibraryPage() {
       {shown.length === 0 && (
         <div className="py-16 text-center">
           <p className="text-[15px] mb-5" style={{ color: "var(--muted)" }}>
-            Nothing filed under {filter === "all" ? "your library" : label(filter).toLowerCase()} yet.
+            {typeFilter === "all" && genreFilter === "all"
+              ? <>Nothing filed under {filter === "all" ? "your library" : label(filter).toLowerCase()} yet.</>
+              : <>No {typeFilter === "movie" ? "films" : typeFilter === "tv" ? "series" : "titles"}
+                {genreFilter !== "all" ? ` in ${genreFilter}` : ""}
+                {filter !== "all" ? ` under ${label(filter).toLowerCase()}` : ""} yet.</>}
           </p>
           <Link href="/search" className="btn">
             <Icon name="search" size={17} /> Find something to add
