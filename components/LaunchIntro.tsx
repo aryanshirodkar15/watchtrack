@@ -1,12 +1,12 @@
-// The launch intro for the home-screen app.
+// The launch intro for the home-screen app, and its matching launch image.
 //
-// iOS opens a home-screen web app on a plain black screen (it did not use
-// apple-touch-startup-image launch images for this app, on an iPhone 16 on
-// iOS 26). So the intro starts from that same black: the W tile glows in,
-// a shine sweeps across it, it gives a little liquid pop, then it swells
-// and dissolves into the app underneath. About a second and a half, once
-// per launch (not on returning to the app), only in the home-screen app,
-// and only a fade under Reduce Motion.
+// iOS shows a still launch image (public/splash/*.png, made from this same
+// design by scripts/make-splash.mjs) while the app loads. The page then
+// opens on this overlay, drawn identically, so the image hands straight
+// over to it: a shine sweeps across the W tile, it gives a little liquid
+// pop, then it swells and dissolves into the app underneath. About a
+// second, once per launch (not on returning to the app), only in the
+// home-screen app, and only a fade under Reduce Motion.
 //
 // The overlay is server-rendered and switched on by a tiny inline script
 // before the first paint (LAUNCH_SCRIPT), so the app never flashes in
@@ -19,10 +19,11 @@ var app=window.matchMedia('(display-mode: standalone)').matches||navigator.stand
 if(!app||sessionStorage.getItem('wt-launched'))return;
 sessionStorage.setItem('wt-launched','1');
 d.setAttribute('data-launch','');
-setTimeout(function(){d.removeAttribute('data-launch')},1700);
+setTimeout(function(){d.removeAttribute('data-launch')},1500);
 }catch(e){}})();`;
 
-// The W tile, as in app/icon.svg, in the standard amber.
+// The W tile, as in app/icon.svg, at a fixed amber so it matches the
+// launch image (which iOS caches, so it cannot follow the genre color).
 export function LaunchTile() {
   return (
     <svg viewBox="0 0 32 32" width="112" height="112" aria-hidden>

@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Inter } from "next/font/google";
 import { SessionProvider } from "next-auth/react";
 import RevealObserver from "@/components/RevealObserver";
 import LiquidGlass from "@/components/LiquidGlass";
 import PullToRefresh from "@/components/PullToRefresh";
 import LaunchIntro, { LAUNCH_SCRIPT } from "@/components/LaunchIntro";
+import { SPLASH_SCREENS, splashMedia } from "@/lib/splash-screens.mjs";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { libraryItems } from "@/db/schema";
@@ -25,22 +27,34 @@ const inter = Inter({
   axes: ["opsz"],
 });
 
-export const metadata: Metadata = {
-  title: "Watchtrack",
-  description: "Track every film and series you finish. See the hours add up.",
-  // Added to the home screen, it opens full screen like a native app, and
-  // the page draws under the status bar (behind a glass strip, below).
-  appleWebApp: {
-    capable: true,
+// iPhones get no manifest link: with one present, iOS appears to skip the
+// apple-touch-startup-image launch images and open on plain black. Android
+// and desktop keep it for installing. (iPads in desktop mode report as a
+// Mac and keep it too.)
+export async function generateMetadata(): Promise<Metadata> {
+  const ua = (await headers()).get("user-agent") ?? "";
+  const iPhone = /iPhone|iPod/.test(ua);
+  return {
     title: "Watchtrack",
-    statusBarStyle: "black-translucent",
-  },
-  // Next writes the newer "mobile-web-app-capable"; older iOS versions
-  // still look for the Apple-prefixed tag.
-  other: {
-    "apple-mobile-web-app-capable": "yes",
-  },
-};
+    description: "Track every film and series you finish. See the hours add up.",
+    ...(iPhone ? {} : { manifest: "/manifest.webmanifest" }),
+    // Added to the home screen, it opens full screen like a native app, and
+    // the page draws under the status bar (behind a glass strip, below).
+    appleWebApp: {
+      capable: true,
+      title: "Watchtrack",
+      statusBarStyle: "black-translucent",
+      // The launch image iOS shows while the home-screen app loads, one per
+      // screen size; it matches the first frame of the launch intro.
+      startupImage: SPLASH_SCREENS.map((s) => ({ url: `/splash/${s.file}`, media: splashMedia(s) })),
+    },
+    // Next writes the newer "mobile-web-app-capable"; iOS still looks for
+    // the Apple-prefixed tag before it will use the launch images.
+    other: {
+      "apple-mobile-web-app-capable": "yes",
+    },
+  };
+}
 
 // Rigid app-like screen on phones: no pinch-zoom drift, no accidental
 // input-focus zoom (paired with 16px input text on mobile in globals.css).
