@@ -87,19 +87,22 @@ export default async function DashboardPage() {
           {s.episodesWatched === 1 ? "episode" : "episodes"}.
         </p>
 
-        <div className="flex flex-wrap gap-2 mt-6">
+        {/* One glass strip, equal columns: number over label. */}
+        <div className="stat-strip glass-lite mt-6" style={{ ["--cols" as string]: stats.length + (s.avgRating ? 1 : 0) }}>
           {stats.map((stat) => (
-            <Link key={stat.label} href={stat.href} className="chip h-9 px-4 text-[14px]">
-              <span className="tnum font-semibold">{stat.value}</span>
-              <span style={{ color: "var(--muted)" }}>{stat.label}</span>
+            <Link key={stat.label} href={stat.href} className="stat-cell">
+              <span className="stat-value tnum">{stat.value}</span>
+              <span className="stat-label">{stat.label}</span>
             </Link>
           ))}
           {s.avgRating ? (
-            <span className="chip h-9 px-4 text-[14px] pointer-events-none">
-              <Icon name="star" size={14} filled style={{ color: "var(--bulb)" }} />
-              <span className="tnum font-semibold">{s.avgRating.toFixed(1)}</span>
-              <span style={{ color: "var(--muted)" }}>average</span>
-            </span>
+            <div className="stat-cell">
+              <span className="stat-value tnum">
+                <Icon name="star" size={15} filled style={{ color: "var(--bulb)" }} />
+                {s.avgRating.toFixed(1)}
+              </span>
+              <span className="stat-label">Average</span>
+            </div>
           ) : null}
         </div>
 

@@ -1148,6 +1148,66 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
   opacity: 0.3;
 }
 
+/* Home's stats: one glass strip, equal columns, number over label. */
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  max-width: 34rem;
+  border-radius: calc(var(--r-lg) * var(--g2));
+  overflow: hidden;
+}
+.stat-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 13px 4px 12px;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur) var(--ease);
+}
+.stat-cell + .stat-cell::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+a.stat-cell:hover,
+a.stat-cell:active {
+  background: rgba(255, 255, 255, 0.06);
+}
+.stat-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.stat-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+@media (min-width: 640px) {
+  .stat-value {
+    font-size: 24px;
+  }
+  .stat-label {
+    font-size: 13px;
+  }
+  .stat-cell {
+    padding: 15px 8px 14px;
+  }
+}
+
 /* Home's search entry: desktop only (phones have the floating search
    button), a slim glass pill in proportion with the stat chips above it. */
 .home-search {
