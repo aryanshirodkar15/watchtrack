@@ -96,7 +96,7 @@ export function TabBar() {
   return (
     <nav className="tabbar md:hidden" aria-label="Main">
       <div className="tabbar-row">
-      <div className="tabbar-pill glass" style={{ ["--tabs" as string]: PHONE_TABS.length }}>
+      <div className="tabbar-pill glass glass-frost" data-lg-blur="22" style={{ ["--tabs" as string]: PHONE_TABS.length }}>
         <span
           aria-hidden
           className="tab-lens"
@@ -135,7 +135,8 @@ export function TabBar() {
       </div>
       <Link
         href="/search"
-        className="tabbar-search glass"
+        className="tabbar-search glass glass-frost"
+        data-lg-blur="22"
         data-active={searching}
         aria-label="Search"
         aria-current={searching ? "page" : undefined}

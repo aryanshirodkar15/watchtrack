@@ -13,6 +13,10 @@
 /* menus, buttons over posters, badges, paddles) is liquid glass. Use  */
 /* .glass or .liquid for panels (refracts in Chromium) and .glass-lite */
 /* or .icon-btn for small pieces. Never hand-roll a frosted background. */
+/* Layering: when glass sits on glass, the surface below is frosted   */
+/* (.glass-frost: heavy blur, deep tint) and whatever floats on it is */
+/* near-transparent, carried by its rim and sheen (see "Glass on      */
+/* glass" below).                                                     */
 /* ================================================================== */
 
 :root {
@@ -1459,13 +1463,11 @@ a.stat-cell:active {
   border-radius: 999px;
   font-size: 14px;
   color: var(--muted);
-  --lg-tint: rgba(255, 255, 255, 0.06);
   transition: color var(--dur) var(--ease);
 }
 .header-search:hover,
 .header-search[data-active="true"] {
   color: var(--paper);
-  --lg-tint: rgba(255, 255, 255, 0.11);
 }
 .header-search > kbd {
   margin-left: auto;
@@ -1606,6 +1608,46 @@ a.stat-cell:active {
   }
 }
 
+/* Glass on glass. The surface underneath is frosted: a heavy blur and a
+   deep tint, so what floats on it reads cleanly. */
+@layer components {
+  .glass-frost {
+    --lg-tint: rgba(24, 24, 28, 0.55);
+    -webkit-backdrop-filter: blur(22px) saturate(180%) brightness(1.02);
+    backdrop-filter: blur(22px) saturate(180%) brightness(1.02);
+  }
+  .lg-refract .glass-frost {
+    --lg-tint: rgba(24, 24, 28, 0.48);
+  }
+  /* What floats on glass is near-transparent: no blur of its own (the
+     frosting below already did it), a whisper of tint, and a brighter
+     rim to carry the shape. */
+  .autohide .glass-lite,
+  .autohide .icon-btn,
+  .liquid .glass-lite,
+  .liquid .icon-btn,
+  .glass .glass-lite,
+  .glass .icon-btn,
+  .search-overlay .glass-lite,
+  .search-overlay .icon-btn,
+  .glass-lite .glass-lite,
+  .glass-lite .icon-btn {
+    --lg-tint: rgba(255, 255, 255, 0.035);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow:
+      inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.6),
+      inset 0 -1px 1px -1px rgba(255, 255, 255, 0.25),
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+  }
+  .autohide .glass-lite:hover,
+  .autohide .icon-btn:hover:not(:disabled),
+  .liquid .icon-btn:hover:not(:disabled),
+  .search-overlay .icon-btn:hover:not(:disabled) {
+    --lg-tint: rgba(255, 255, 255, 0.08);
+  }
+}
+
 /* Phone tab bar: a floating glass capsule with a liquid lens that flows
    to the tab you pick. */
 .tabbar {
@@ -1649,7 +1691,7 @@ a.stat-cell:active {
     transform var(--dur-spring) var(--ease-spring);
 }
 .tabbar-search.glass {
-  --lg-tint: rgba(22, 22, 26, 0.22);
+  --lg-tint: rgba(24, 24, 28, 0.55);
   box-shadow:
     inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.5),
     inset 0 -1px 1px -1px rgba(255, 255, 255, 0.2),
@@ -1658,7 +1700,7 @@ a.stat-cell:active {
     0 2px 8px rgba(0, 0, 0, 0.35);
 }
 .lg-refract .tabbar-search.glass {
-  --lg-tint: rgba(22, 22, 26, 0.14);
+  --lg-tint: rgba(24, 24, 28, 0.48);
 }
 .tabbar-search[data-active="true"] {
   color: var(--bulb);
@@ -1670,7 +1712,7 @@ a.stat-cell:active {
   transform: scale(0.9);
 }
 .tabbar-pill.glass {
-  --lg-tint: rgba(22, 22, 26, 0.22);
+  --lg-tint: rgba(24, 24, 28, 0.55);
   box-shadow:
     inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.5),
     inset 0 -1px 1px -1px rgba(255, 255, 255, 0.2),
@@ -1679,7 +1721,7 @@ a.stat-cell:active {
     0 2px 8px rgba(0, 0, 0, 0.35);
 }
 .lg-refract .tabbar-pill.glass {
-  --lg-tint: rgba(22, 22, 26, 0.14);
+  --lg-tint: rgba(24, 24, 28, 0.48);
 }
 /* With the glass this clear, a soft shadow keeps labels readable over
    bright posters. */
@@ -1716,14 +1758,17 @@ header .glass ~ * {
   position: absolute;
   inset: 0;
   border-radius: 999px;
+  /* Near-transparent: it floats on the frosted bar, so it is drawn by
+     its rim and a little light, not a fill. */
   background:
-    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.2), transparent 70%),
-    rgba(255, 255, 255, 0.09);
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.12), transparent 65%),
+    rgba(255, 255, 255, 0.03);
   box-shadow:
-    inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.6),
-    inset 0 -1px 1px -1px rgba(255, 255, 255, 0.25),
-    inset 0 0 10px rgba(255, 255, 255, 0.06),
-    0 4px 14px -4px rgba(0, 0, 0, 0.5);
+    inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.75),
+    inset 0 -1px 1px -1px rgba(255, 255, 255, 0.35),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.16),
+    inset 0 0 12px rgba(255, 255, 255, 0.05),
+    0 4px 14px -6px rgba(0, 0, 0, 0.45);
   transition: transform 420ms var(--ease-spring);
 }
 .tab-lens[data-moving="true"] > span {

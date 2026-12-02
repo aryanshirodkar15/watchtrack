@@ -79,7 +79,7 @@ export default async function RootLayout({
         {/* Glass behind the clock and battery. Zero height in a browser
             tab; in the home-screen app it blurs what scrolls under the
             status bar, like a native iOS app. */}
-        <div aria-hidden className="status-glass glass" data-lg-blur="8" />
+        <div aria-hidden className="status-glass glass glass-frost" data-lg-blur="22" />
         <RevealObserver />
         <LiquidGlass />
         <PullToRefresh />
