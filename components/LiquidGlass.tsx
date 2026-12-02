@@ -4,48 +4,26 @@ import { useEffect } from "react";
 
 // Liquid glass, in two layers.
 //
-// 1. Light (every browser). While the page scrolls, the glass catches it:
-//    the specular sheen glides across each panel, the rim's highlight
-//    swings around the edge, and both brighten with scroll speed before
-//    settling back. Driven by three CSS variables on <html>, so the CSS in
-//    globals.css does the painting and this only does arithmetic.
+// 1. Light (every browser): the sheen glides across the bars and sheets as
+//    the page scrolls. That is pure CSS (a scroll timeline in globals.css),
+//    so the browser runs it without restyling the page each frame.
 //
-// 2. Refraction (Chromium only: Chrome, Edge, Android). Each glass panel
-//    gets its own SVG displacement filter, sized to it, that bends what is
-//    behind it near the edges like the rim of a lens, with a touch of
-//    color dispersion. Content scrolling under a bar visibly warps as it
-//    crosses the edge. Safari cannot run SVG filters in backdrop-filter,
-//    so there the panels keep layer 1 on a clear frosted base.
+// 2. Refraction (Chromium only: Chrome, Edge, Android), set up here. Each
+//    glass panel gets its own SVG displacement filter, sized to it, that
+//    bends what is behind it near the edges like the rim of a lens. Content
+//    scrolling under a bar visibly warps as it crosses the edge. Safari
+//    cannot run SVG filters in backdrop-filter, so there the panels keep
+//    layer 1 on a clear frosted base.
 
 const SELECTOR = ".glass, .liquid";
 
 export default function LiquidGlass() {
   useEffect(() => {
     const root = document.documentElement;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // ---------- Layer 1: light that follows the scroll ----------
-    let lastY = window.scrollY;
-    let energy = 0;
-    let raf = 0;
-    const paint = () => {
-      const y = window.scrollY;
-      const dy = y - lastY;
-      lastY = y;
-      // Speed feeds the energy; it then eases back to rest.
-      energy = Math.min(1, energy * 0.9 + Math.min(1, Math.abs(dy) / 60) * 0.35);
-      const x = 50 + 38 * Math.sin(y / 260);
-      const tilt = 28 * Math.sin(y / 340);
-      root.style.setProperty("--lg-x", `${x.toFixed(1)}%`);
-      root.style.setProperty("--lg-tilt", `${tilt.toFixed(1)}deg`);
-      root.style.setProperty("--lg-energy", energy.toFixed(3));
-      raf = energy > 0.01 ? requestAnimationFrame(paint) : 0;
-      if (!raf) root.style.setProperty("--lg-energy", "0");
-    };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(paint);
-    };
-    if (!reduced) window.addEventListener("scroll", onScroll, { passive: true });
+    // Layer 1 (light that follows the scroll) is pure CSS now: a scroll
+    // timeline in globals.css. Updating variables on <html> every frame from
+    // here restyled the whole page per frame and made scrolling stutter.
 
     // ---------- Layer 2: refraction where the engine allows it ----------
     const canRefract =
@@ -57,8 +35,6 @@ export default function LiquidGlass() {
     }
 
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(raf);
       cleanupRefraction();
       root.classList.remove("lg-refract");
     };
@@ -158,8 +134,8 @@ function startRefraction() {
 // and within `band` of the edge a vector pointing out along the edge's
 // normal, ramping up toward the rim. The filter samples the backdrop
 // inward by that vector, so the edges magnify and bend what is behind
-// them. Red, green and blue are displaced by slightly different amounts
-// for a faint prism fringe at the very rim.
+// them. One displacement pass: a per-channel prism fringe tripled the cost
+// of every frame for little visible gain.
 function buildFilter(
   id: string,
   w: number,
@@ -247,13 +223,6 @@ function buildFilter(
   const s = strength;
   f.innerHTML = `
     <feImage href="${href}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>
-    <feDisplacementMap in="SourceGraphic" in2="map" scale="${-s}" xChannelSelector="R" yChannelSelector="G" result="dr"/>
-    <feDisplacementMap in="SourceGraphic" in2="map" scale="${-s * 0.93}" xChannelSelector="R" yChannelSelector="G" result="dg"/>
-    <feDisplacementMap in="SourceGraphic" in2="map" scale="${-s * 0.86}" xChannelSelector="R" yChannelSelector="G" result="db"/>
-    <feColorMatrix in="dr" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/>
-    <feColorMatrix in="dg" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/>
-    <feColorMatrix in="db" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/>
-    <feBlend in="r" in2="g" mode="screen" result="rg"/>
-    <feBlend in="rg" in2="b" mode="screen"/>`;
+    <feDisplacementMap in="SourceGraphic" in2="map" scale="${-s}" xChannelSelector="R" yChannelSelector="G"/>`;
   return f;
 }

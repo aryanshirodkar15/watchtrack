@@ -760,10 +760,14 @@ body {
      behind stays legible and vivid (Chromium adds edge refraction on top,
      see components/LiquidGlass.tsx);
    - body: a thin tint plus a soft top-down light gradient;
-   - ::before, the rim: a gradient hairline whose highlight swings around
-     the edge as the page scrolls (--lg-tilt);
-   - ::after, the sheen: a specular glow that glides across the panel with
-     the scroll (--lg-x) and brightens with scroll speed (--lg-energy).
+   - ::before, the rim: a gradient hairline, brightest on the top-left;
+   - ::after, the sheen: a specular glow. On the bars and sheets it glides
+     across as the page scrolls, driven by a CSS scroll timeline, so the
+     browser runs it without restyling the page on every frame (driving it
+     from JS through variables on <html> restyled everything each frame
+     and made scrolling stutter).
+   Small pieces (.glass-lite, .icon-btn) skip the backdrop blur: hundreds
+   of tiny blurs over scrolling posters cost far more than they show.
    Hosts must be positioned (sticky, fixed, absolute or relative). */
 @layer components {
   .glass,
@@ -782,6 +786,11 @@ body {
       inset 0 -1px 1px -1px rgba(255, 255, 255, 0.18),
       inset 0 0 18px rgba(255, 255, 255, 0.035),
       0 12px 32px -14px rgba(0, 0, 0, 0.65);
+  }
+  .glass-lite,
+  .icon-btn {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   /* Chromium refracts at the edges, so the body can be even clearer. */
   .lg-refract .glass,
@@ -809,7 +818,7 @@ body {
   .icon-btn::before {
     padding: 1px;
     background: linear-gradient(
-      calc(150deg + var(--lg-tilt, 0deg)),
+      150deg,
       rgba(255, 255, 255, 0.55),
       rgba(255, 255, 255, 0.1) 28%,
       rgba(255, 255, 255, 0.02) 50%,
@@ -819,16 +828,52 @@ body {
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-    opacity: calc(0.75 + 0.25 * var(--lg-energy, 0));
+    opacity: 0.8;
   }
   .glass::after,
   .liquid::after,
   .glass-lite::after,
   .icon-btn::after {
     background:
-      radial-gradient(70% 160% at var(--lg-x, 30%) -55%, rgba(255, 255, 255, calc(0.13 + 0.16 * var(--lg-energy, 0))), transparent 62%),
-      radial-gradient(45% 120% at calc(100% - var(--lg-x, 30%)) 155%, rgba(255, 255, 255, calc(0.04 + 0.08 * var(--lg-energy, 0))), transparent 60%);
+      radial-gradient(70% 160% at 30% -55%, rgba(255, 255, 255, 0.15), transparent 62%),
+      radial-gradient(45% 120% at 70% 155%, rgba(255, 255, 255, 0.05), transparent 60%);
     mix-blend-mode: plus-lighter;
+  }
+  /* The gliding sheen, on the few large glass surfaces only. */
+  @supports (animation-timeline: scroll()) {
+    .glass::after,
+    .liquid::after {
+      background:
+        radial-gradient(35% 160% at 50% -55%, rgba(255, 255, 255, 0.16), transparent 62%),
+        radial-gradient(25% 120% at 50% 155%, rgba(255, 255, 255, 0.05), transparent 60%);
+      background-size: 200% 100%;
+      background-repeat: no-repeat;
+      animation: lg-sheen linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+@keyframes lg-sheen {
+  0% {
+    background-position: 0% 0;
+  }
+  25% {
+    background-position: 100% 0;
+  }
+  50% {
+    background-position: 10% 0;
+  }
+  75% {
+    background-position: 90% 0;
+  }
+  100% {
+    background-position: 30% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass::after,
+  .liquid::after {
+    animation: none;
   }
 }
 
