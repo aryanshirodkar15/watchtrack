@@ -1,5 +1,8 @@
+"use client";
+
 import Shelf from "@/components/Shelf";
 import PosterCard from "@/components/PosterCard";
+import { useLibrarySheet } from "@/components/LibrarySheetHost";
 
 type ShelfItem = {
   id: string;
@@ -15,7 +18,8 @@ type ShelfItem = {
 
 // One library status as a shelf, most recently touched first.
 // The header links into the library pre-filtered to that status. Series in
-// progress show how far through they are.
+// progress show how far through they are. Tapping a poster opens the edit
+// sheet (episodes, status, rating), with a link on to the title page.
 export function StatusShelf({
   items,
   status,
@@ -30,6 +34,7 @@ export function StatusShelf({
   const list = items
     .filter((i) => i.status === status)
     .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+  const openSheet = useLibrarySheet();
   if (list.length === 0) return null;
 
   return (
@@ -45,6 +50,7 @@ export function StatusShelf({
             href={`/title/${item.mediaType}/${item.tmdbId}`}
             title={item.title}
             posterPath={item.posterPath}
+            onOpen={() => openSheet({ id: item.id })}
             progress={progress}
             subcaption={
               status === "watching" && item.totalEpisodes

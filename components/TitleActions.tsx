@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import RatingSlider from "@/components/RatingSlider";
 import Icon from "@/components/Icon";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
+import { useLibrarySheet } from "@/components/LibrarySheetHost";
 
 // Add-to-library controls for the title page: Add -> status choice ->
 // (series + watching) season picker -> confirmation with undo. Mirrors the
@@ -29,6 +30,7 @@ export default function TitleActions({
 }) {
   const [phase, setPhase] = useState<Phase>({ name: "loading" });
   const refreshStats = useStatsRefresh();
+  const openSheet = useLibrarySheet();
 
   useEffect(() => {
     fetch("/api/library")
@@ -119,12 +121,28 @@ export default function TitleActions({
     return <div className="skeleton h-11 w-44 r-pill" />;
   }
 
+  // In the library: one tap opens the shared edit sheet (episodes and
+  // seasons, status, rating), and the label follows whatever changes there.
   if (phase.name === "inLibrary") {
+    const id = phase.id;
+    const label = phase.status === "completed" ? "Seen" : phase.status;
     return (
-      <p className="chip min-h-[44px] px-5 text-[15px] pointer-events-none" style={{ color: "var(--good)" }}>
+      <button
+        onClick={() =>
+          openSheet({ id }, (next) =>
+            setPhase(next ? { name: "inLibrary", status: next.status, id: next.id } : { name: "idle" }),
+          )
+        }
+        className="chip min-h-[44px] px-5 text-[15px]"
+        style={{ color: "var(--good)" }}
+      >
         <Icon name="check" size={18} strokeWidth={2.6} />
-        <span className="capitalize">In your library: {phase.status}</span>
-      </p>
+        <span className="capitalize">In your library: {label}</span>
+        <span className="ml-1 font-medium" style={{ color: "var(--paper)" }}>
+          Edit
+        </span>
+        <Icon name="chevron-right" size={15} strokeWidth={2.4} style={{ color: "var(--muted)" }} />
+      </button>
     );
   }
 
@@ -143,6 +161,16 @@ export default function TitleActions({
         </p>
         <button onClick={undo} className="btn-ghost">
           Undo
+        </button>
+        <button
+          onClick={() =>
+            openSheet({ id: phase.id }, (next) =>
+              setPhase(next ? { name: "inLibrary", status: next.status, id: next.id } : { name: "idle" }),
+            )
+          }
+          className="btn-ghost"
+        >
+          Edit
         </button>
       </div>
     );

@@ -73,7 +73,9 @@ export default function LibrarySheet({
   onClose: () => void;
 }) {
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const [showEpisodes, setShowEpisodes] = useState(false);
+  // A series in progress opens with its episodes showing: that is usually why
+  // you tapped it.
+  const [showEpisodes, setShowEpisodes] = useState(item.mediaType === "tv" && item.status === "watching");
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();

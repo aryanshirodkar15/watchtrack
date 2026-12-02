@@ -10,6 +10,7 @@ import { DesktopNav, TabBar } from "@/components/NavLinks";
 import AccountMenu from "@/components/AccountMenu";
 import AutoHideHeader from "@/components/AutoHideHeader";
 import LiveUpdatesProvider from "@/components/LiveUpdates";
+import LibrarySheetHost from "@/components/LibrarySheetHost";
 import Footer from "@/components/Footer";
 import { AppMark } from "@/components/BrandMark";
 
@@ -43,6 +44,7 @@ export default async function AppLayout({
 
   return (
     <LiveUpdatesProvider>
+      <LibrarySheetHost>
       <div className="relative z-10 min-h-screen flex flex-col with-tabbar">
         <AutoHideHeader>
           {/* The glass is its own layer so the account menu, which opens
@@ -73,6 +75,7 @@ export default async function AppLayout({
         <Footer />
       </div>
       <TabBar />
+      </LibrarySheetHost>
     </LiveUpdatesProvider>
   );
 }

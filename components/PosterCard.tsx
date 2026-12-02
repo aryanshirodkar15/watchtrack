@@ -12,9 +12,13 @@ export default function PosterCard({
   subcaption,
   width = "w-[128px] sm:w-[152px]",
   size = "w342",
+  onOpen,
   children,
 }: {
   href: string;
+  // When set, the poster is a button that calls this instead of a link to
+  // the title page (used for titles you track: it opens the edit sheet).
+  onOpen?: () => void;
   title: string;
   posterPath: string | null;
   badge?: React.ReactNode;
@@ -28,7 +32,7 @@ export default function PosterCard({
 }) {
   return (
     <div className={`${width} flex flex-col`}>
-      <Link href={href} className="poster aspect-[2/3]" title={title}>
+      <PosterFrame href={href} onOpen={onOpen} title={title}>
         {posterPath ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -54,7 +58,7 @@ export default function PosterCard({
             />
           </span>
         )}
-      </Link>
+      </PosterFrame>
       {caption && <p className="mt-2 text-[13.5px] font-medium leading-tight line-clamp-1">{caption}</p>}
       {subcaption && (
         <p className="mt-0.5 text-[12px] leading-tight line-clamp-1" style={{ color: "var(--muted)" }}>
@@ -63,6 +67,31 @@ export default function PosterCard({
       )}
       {children}
     </div>
+  );
+}
+
+function PosterFrame({
+  href,
+  onOpen,
+  title,
+  children,
+}: {
+  href: string;
+  onOpen?: () => void;
+  title: string;
+  children: React.ReactNode;
+}) {
+  if (onOpen) {
+    return (
+      <button type="button" onClick={onOpen} className="poster aspect-[2/3] block w-full text-left" title={title}>
+        {children}
+      </button>
+    );
+  }
+  return (
+    <Link href={href} className="poster aspect-[2/3]" title={title}>
+      {children}
+    </Link>
   );
 }
 
