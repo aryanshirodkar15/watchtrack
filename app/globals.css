@@ -790,7 +790,10 @@ html:not(.landing-3d) body:not(:has(.topbar)) {
 }
 .topbar {
   top: 0;
-  padding-top: env(safe-area-inset-top);
+  /* Clear the status bar, plus some breathing room: iOS's own edge blur
+     reaches a little below it. min() makes the extra room zero in a
+     browser tab, where the inset is zero. */
+  padding-top: calc(env(safe-area-inset-top) + min(env(safe-area-inset-top), 14px));
 }
 .status-glass {
   position: fixed;
