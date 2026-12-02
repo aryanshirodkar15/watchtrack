@@ -75,7 +75,7 @@ export function TabBar() {
             <Link
               key={link.href}
               href={link.href}
-              className="flex flex-col items-center justify-center gap-[3px] pt-1"
+              className="flex flex-col items-center justify-center gap-[3px]"
               style={{ color: active ? "var(--bulb)" : "rgba(235,235,245,0.55)" }}
               aria-current={active ? "page" : undefined}
             >
