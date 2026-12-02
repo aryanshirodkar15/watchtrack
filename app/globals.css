@@ -942,7 +942,10 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
   overflow: hidden;
   isolation: isolate;
   border-radius: calc(var(--r-2xl) * var(--g2));
-  padding: 24px 0 22px 22px;
+  /* Vertical padding only: the heading and the row carry the same side
+     inset, so both edges match and cards scroll out to the panel edge. */
+  --season-inset: 22px;
+  padding: 24px 0 22px;
   background:
     radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--season-accent) 28%, transparent), transparent 55%),
     linear-gradient(140deg, var(--season-a), var(--season-b));
@@ -953,8 +956,12 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
 }
 @media (min-width: 640px) {
   .season-panel {
-    padding: 32px 0 28px 32px;
+    --season-inset: 32px;
+    padding: 32px 0 28px;
   }
+}
+.season-head {
+  padding-inline: var(--season-inset);
 }
 .season-kicker {
   display: inline-flex;
@@ -971,9 +978,9 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
   gap: 14px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scroll-padding-left: 22px;
+  scroll-padding-inline: var(--season-inset);
   margin-top: 18px;
-  padding: 4px 22px 4px 0;
+  padding: 4px var(--season-inset);
   scrollbar-width: none;
 }
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {

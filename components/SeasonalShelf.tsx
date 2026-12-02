@@ -135,6 +135,7 @@ export default function SeasonalShelf() {
       </div>
 
       <div className="relative">
+        <div className="season-head">
         <p className="season-kicker">
           {s.particles === "snow" && <Icon name="snowflake" size={14} strokeWidth={2} />}
           Watchtrack picks for the season
@@ -143,12 +144,13 @@ export default function SeasonalShelf() {
         <p className="text-[15px] mt-1 max-w-xl" style={{ color: "rgba(255,255,255,0.72)" }}>
           {s.subtitle}
         </p>
+        </div>
 
         <div className="relative">
         <button
           type="button"
           aria-label={`Scroll ${s.title} back`}
-          className="shelf-paddle season-paddle left-0"
+          className="shelf-paddle season-paddle left-3 sm:left-4"
           disabled={atStart}
           onClick={() => page(-1)}
         >
@@ -157,7 +159,7 @@ export default function SeasonalShelf() {
         <button
           type="button"
           aria-label={`Scroll ${s.title} forward`}
-          className="shelf-paddle season-paddle right-4 sm:right-6"
+          className="shelf-paddle season-paddle right-3 sm:right-4"
           disabled={atEnd}
           onClick={() => page(1)}
         >
