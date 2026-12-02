@@ -7,6 +7,7 @@ import LibrarySheet, { type LibraryItem } from "@/components/LibrarySheet";
 import { LIBRARY_CHANGED } from "@/components/LibrarySheetHost";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
 import Icon from "@/components/Icon";
+import { genreList } from "@/lib/genres";
 
 type Item = LibraryItem;
 
@@ -64,7 +65,7 @@ function Tile({ item, showStatus, onOpen }: { item: Item; showStatus: boolean; o
       </span>
       <span className="mt-2 text-[13.5px] font-medium leading-tight line-clamp-1">{item.title}</span>
       <span className="mt-0.5 text-[12px] leading-tight line-clamp-1" style={{ color: "var(--muted)" }}>
-        {[item.mediaType === "tv" ? "Series" : "Film", item.genres.split(",")[0]].filter(Boolean).join(" · ")}
+        {[item.mediaType === "tv" ? "Series" : "Film", genreList(item.genres)[0]].filter(Boolean).join(" · ")}
       </span>
     </button>
   );
@@ -143,7 +144,7 @@ export default function LibraryPage() {
 
   const allGenres = useMemo(
     () =>
-      [...new Set(items.flatMap((i) => i.genres.split(",").filter(Boolean)))].sort((a, b) =>
+      [...new Set(items.flatMap((i) => genreList(i.genres)))].sort((a, b) =>
         a.localeCompare(b)
       ),
     [items]
@@ -153,7 +154,7 @@ export default function LibraryPage() {
     const filtered = items.filter(
       (i) =>
         (filter === "all" || i.status === filter) &&
-        (genreFilter === "all" || i.genres.split(",").includes(genreFilter))
+        (genreFilter === "all" || genreList(i.genres).includes(genreFilter))
     );
     // API order is newest-first, so "recent" keeps it as-is.
     if (sortBy === "title") {
@@ -163,7 +164,7 @@ export default function LibraryPage() {
       return [...filtered].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1));
     }
     if (sortBy === "genre") {
-      const firstGenre = (i: Item) => i.genres.split(",")[0] || "zzz";
+      const firstGenre = (i: Item) => genreList(i.genres)[0] || "zzz";
       return [...filtered].sort(
         (a, b) => firstGenre(a).localeCompare(firstGenre(b)) || a.title.localeCompare(b.title)
       );
@@ -176,7 +177,7 @@ export default function LibraryPage() {
     if (sortBy !== "genre") return [{ name: "", items: shown }];
     const out: { name: string; items: Item[] }[] = [];
     for (const item of shown) {
-      const g = item.genres.split(",")[0] || "Other";
+      const g = genreList(item.genres)[0] || "Other";
       const last = out[out.length - 1];
       if (last && last.name === g) last.items.push(item);
       else out.push({ name: g, items: [item] });

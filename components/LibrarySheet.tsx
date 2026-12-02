@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import Icon from "@/components/Icon";
 import SeasonTracker from "@/components/SeasonTracker";
 import ProviderBadges, { type Provider } from "@/components/ProviderBadges";
+import { genreList } from "@/lib/genres";
 
 export type LibraryItem = {
   id: string;
@@ -88,7 +89,7 @@ export default function LibrarySheet({
     };
   }, [onClose]);
 
-  const genres = item.genres.split(",").filter(Boolean);
+  const genres = genreList(item.genres);
   const poster = item.posterPath ? `https://image.tmdb.org/t/p/w342${item.posterPath}` : null;
 
   // Rendered into <body> so it stacks above the tab bar and top bar,

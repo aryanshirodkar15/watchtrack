@@ -1,5 +1,6 @@
 import type { InferSelectModel } from "drizzle-orm";
 import type { libraryItems } from "@/db/schema";
+import { genreList } from "@/lib/genres";
 
 export type LibraryItem = InferSelectModel<typeof libraryItems>;
 
@@ -33,7 +34,7 @@ export function summarize(items: LibraryItem[], totals?: WatchedTotals) {
   for (const item of items) {
     const mins = minutesWatched(item, totals);
     if (mins === 0) continue;
-    const genres = item.genres.split(",").filter(Boolean);
+    const genres = genreList(item.genres);
     for (const g of genres) {
       // Split an item's minutes evenly across its genres so a 3-genre film
       // doesn't triple-count into the totals.

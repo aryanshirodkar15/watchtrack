@@ -5,6 +5,7 @@ import { friendships, libraryItems, users } from "@/db/schema";
 import { and, eq, or } from "drizzle-orm";
 import { summarize } from "@/lib/stats";
 import { getWatchedTotals } from "@/lib/progress";
+import { genreList } from "@/lib/genres";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -78,7 +79,7 @@ export async function GET(_req: Request, { params }: Params) {
     for (const i of items) {
       if (!watchedStatuses.has(i.status)) continue;
       const w = i.rating ?? 7;
-      for (const g of i.genres.split(",").filter(Boolean)) {
+      for (const g of genreList(i.genres)) {
         v.set(g, (v.get(g) ?? 0) + w);
       }
     }
