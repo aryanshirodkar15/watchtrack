@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import { useLiveUpdates } from "@/components/LiveUpdates";
 import StampPicker from "@/components/StampPicker";
 
@@ -192,20 +193,14 @@ export default function FriendChat({
   }
 
   return (
-    <section
-      data-reveal
-      className="frame"
-      style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
-    >
-      <div className="px-5 pt-5 pb-3">
-        <p className="eyebrow" style={{ color: "var(--bulb)" }}>
-          Chat
-        </p>
-        <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>
+    <section data-reveal className="time-panel glass-lite overflow-hidden">
+      <div className="px-5 sm:px-6 pt-5 pb-3">
+        <h2 className="title-md">Chat</h2>
+        <p className="text-[14px] mt-1" style={{ color: "var(--muted)" }}>
           Only you and {friendName.split(" ")[0]} can read this. Attach a title and point at
           the exact minute.
         </p>
-        <p className="text-[10px] mt-1" style={{ color: "var(--muted)", opacity: 0.8 }}>
+        <p className="text-[12px] mt-1.5" style={{ color: "var(--faint)" }}>
           Messages are between you two. The developer does not monitor them and is not responsible
           for what is sent. See the{" "}
           <Link href="/terms" className="underline">
@@ -224,13 +219,8 @@ export default function FriendChat({
           ) : (
             // The gate: an older account has not accepted the terms, so the
             // thread and the input stay out of reach until they do.
-            <div
-              className="p-5 text-center"
-              style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
-            >
-              <p className="eyebrow mb-3" style={{ color: "var(--bulb)" }}>
-                Before you chat
-              </p>
+            <div className="p-5 text-center r-lg" style={{ background: "var(--fill)" }}>
+              <p className="text-[15px] font-semibold mb-2">Before you chat</p>
               <p className="text-sm leading-relaxed mb-1.5" style={{ color: "var(--paper)" }}>
                 Chat is private between you and your friends. The developer does not monitor
                 messages and is not responsible for what people send. You are responsible for what
@@ -246,7 +236,7 @@ export default function FriendChat({
               <button
                 onClick={acceptTerms}
                 disabled={accepting}
-                className="btn text-sm px-5 py-2 disabled:opacity-50"
+                className="btn disabled:opacity-50"
               >
                 {accepting ? "..." : "I agree, open chat"}
               </button>
@@ -255,7 +245,7 @@ export default function FriendChat({
         </div>
       ) : (
         <>
-      <div className="px-5 max-h-80 overflow-y-auto space-y-3 pb-3">
+      <div className="px-5 sm:px-6 max-h-96 overflow-y-auto space-y-2.5 pb-3">
         {loaded && thread.length === 0 && (
           <p className="text-sm py-6 text-center" style={{ color: "var(--muted)" }}>
             No messages yet. Send the first one.
@@ -266,21 +256,15 @@ export default function FriendChat({
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <div
-                className="max-w-[85%] sm:max-w-[70%] px-3 py-2"
-                style={{
-                  background: mine ? "color-mix(in srgb, var(--bulb) 16%, var(--ink))" : "var(--ink)",
-                  border: "1px solid var(--ink-line)",
-                }}
+                className="chat-bubble max-w-[85%] sm:max-w-[70%] px-3.5 py-2.5"
+                data-mine={mine}
               >
                 {m.tmdbId && m.mediaType && (
                   <Link
                     href={`/title/${m.mediaType}/${m.tmdbId}`}
                     className="flex gap-2.5 items-center mb-1.5 group"
                   >
-                    <span
-                      className="w-8 shrink-0 aspect-[2/3] overflow-hidden block"
-                      style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
-                    >
+                    <span className="poster w-9 shrink-0 aspect-[2/3] block r-xs">
                       {m.posterPath && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -291,22 +275,19 @@ export default function FriendChat({
                       )}
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-xs font-semibold truncate group-hover:underline">
+                      <span className="block text-[13px] font-semibold truncate group-hover:underline">
                         {m.title}
                       </span>
                       {m.stamp && (
-                        <span
-                          className="mono inline-block text-[10px] mt-0.5 px-1.5 py-px"
-                          style={{ background: "var(--bulb)", color: "var(--ink)" }}
-                        >
-                          ▸ {m.stamp}
+                        <span className="stamp-pill mt-1">
+                          <Icon name="play" size={9} filled /> {m.stamp}
                         </span>
                       )}
                     </span>
                   </Link>
                 )}
-                {m.body && <p className="text-sm whitespace-pre-wrap break-words">{m.body}</p>}
-                <p className="mono text-[9px] mt-1 text-right" style={{ color: "var(--muted)" }}>
+                {m.body && <p className="text-[15px] leading-snug whitespace-pre-wrap break-words">{m.body}</p>}
+                <p className="text-[11px] mt-1 text-right tnum" style={{ color: "var(--faint)" }}>
                   {timeLabel(m.createdAt)}
                 </p>
               </div>
@@ -316,14 +297,11 @@ export default function FriendChat({
         <div ref={endRef} />
       </div>
 
-      <div className="px-5 pb-5 pt-2 space-y-2" style={{ borderTop: "1px solid var(--ink-line)" }}>
+      <div className="px-5 sm:px-6 pb-5 pt-3 space-y-2.5" style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.07)" }}>
         {attachment ? (
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span
-                className="mono text-[10px] px-2 py-1 inline-flex items-center gap-1.5"
-                style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
-              >
+              <span className="glass-lite r-pill text-[13px] font-medium pl-3 pr-1.5 h-8 inline-flex items-center gap-1.5">
                 {attachment.title}
                 <button
                   onClick={() => {
@@ -331,17 +309,15 @@ export default function FriendChat({
                     setStamp("");
                   }}
                   aria-label="Remove attached title"
+                  className="w-6 h-6 r-pill flex items-center justify-center"
                   style={{ color: "var(--muted)" }}
                 >
-                  ✕
+                  <Icon name="x" size={12} strokeWidth={2.6} />
                 </button>
               </span>
               {stamp && (
-                <span
-                  className="mono text-[10px] px-1.5 py-px"
-                  style={{ background: "var(--bulb)", color: "var(--ink)" }}
-                >
-                  ▸ {stamp}
+                <span className="stamp-pill">
+                  <Icon name="play" size={9} filled /> {stamp}
                 </span>
               )}
             </div>
@@ -361,8 +337,7 @@ export default function FriendChat({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search a film or series to attach"
-                className="field text-xs py-1.5 flex-1"
-                style={{ background: "var(--ink)" }}
+                className="field h-10 text-[15px] flex-1"
                 autoFocus
               />
               <button
@@ -370,13 +345,13 @@ export default function FriendChat({
                   setAttaching(false);
                   setSearch("");
                 }}
-                className="chip text-xs px-2.5 py-1.5"
+                className="glass-btn glass-lite px-4"
               >
                 Cancel
               </button>
             </div>
             {results.length > 0 && (
-              <div className="mt-1" style={{ border: "1px solid var(--ink-line)" }}>
+              <div className="lib-matches glass-lite mt-2">
                 {results.map((r) => (
                   <button
                     key={`${r.media_type}-${r.id}`}
@@ -390,10 +365,9 @@ export default function FriendChat({
                       setAttaching(false);
                       setSearch("");
                     }}
-                    className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-xs hover:opacity-70"
-                    style={{ background: "var(--ink)" }}
+                    className="lib-match text-left text-[14px]"
                   >
-                    <span className="w-6 shrink-0 aspect-[2/3] overflow-hidden">
+                    <span className="poster w-7 shrink-0 aspect-[2/3] r-xs">
                       {r.poster_path && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -404,8 +378,8 @@ export default function FriendChat({
                       )}
                     </span>
                     <span className="truncate">{r.title ?? r.name}</span>
-                    <span className="mono text-[9px] uppercase ml-auto shrink-0" style={{ color: "var(--muted)" }}>
-                      {r.media_type === "movie" ? "film" : "tv"}
+                    <span className="text-[12px] ml-auto shrink-0" style={{ color: "var(--muted)" }}>
+                      {r.media_type === "movie" ? "Film" : "Series"}
                     </span>
                   </button>
                 ))}
@@ -413,8 +387,8 @@ export default function FriendChat({
             )}
           </div>
         ) : (
-          <button onClick={() => setAttaching(true)} className="chip text-[10px] px-2.5 py-1">
-            + Attach a title
+          <button onClick={() => setAttaching(true)} className="glass-btn glass-lite px-4">
+            <Icon name="plus" size={15} strokeWidth={2.4} /> Attach a title
           </button>
         )}
 
@@ -425,16 +399,17 @@ export default function FriendChat({
             onKeyDown={(e) => e.key === "Enter" && send()}
             maxLength={1000}
             placeholder="Write a note..."
-            className="field flex-1"
-            style={{ background: "var(--ink)" }}
+            className="field h-11 r-pill px-4 flex-1"
             aria-label={`Message ${friendName}`}
           />
           <button
             onClick={send}
             disabled={sending || (!text.trim() && !attachment)}
-            className="btn text-xs px-4 disabled:opacity-50"
+            className="icon-btn w-11 h-11 disabled:opacity-40"
+            aria-label="Send"
+            style={{ color: "var(--bulb)" }}
           >
-            {sending ? "..." : "Send"}
+            <Icon name="send" size={18} strokeWidth={2.2} />
           </button>
         </div>
         {error && (

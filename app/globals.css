@@ -1391,6 +1391,57 @@ a.stat-cell:active {
   --lg-tint: rgba(255, 255, 255, 0.1);
 }
 
+/* Friends: initial avatar, chat bubbles and the timestamp pill. */
+.friend-avatar {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 650;
+  color: #fff;
+  --lg-tint: color-mix(in srgb, var(--bulb) 55%, transparent);
+}
+.friend-card {
+  position: relative;
+  padding: 16px;
+  border-radius: calc(var(--r-xl) * var(--g2));
+  transition: transform var(--dur-spring) var(--ease-spring);
+}
+.friend-card:hover {
+  transform: translateY(-2px);
+}
+.friend-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: calc(var(--r-lg) * var(--g2));
+}
+.chat-bubble {
+  border-radius: 18px;
+  background: var(--fill);
+}
+.chat-bubble[data-mine="true"] {
+  background: color-mix(in srgb, var(--bulb) 26%, rgba(40, 40, 46, 0.6));
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.2);
+}
+.stamp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: #0b0b0c;
+  background: var(--bulb);
+}
+
 /* Desktop top bar search field. */
 .header-search {
   align-items: center;

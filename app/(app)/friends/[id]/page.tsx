@@ -3,6 +3,12 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import FriendChat from "@/components/FriendChat";
+import Shelf from "@/components/Shelf";
+import PosterCard, { PosterBadge } from "@/components/PosterCard";
+import Icon from "@/components/Icon";
+import { useLibrarySheet, LIBRARY_CHANGED } from "@/components/LibrarySheetHost";
+import { moodForGenre } from "@/lib/mood";
+import { formatHours } from "@/lib/stats";
 
 type ShelfItem = {
   tmdbId: number;
@@ -32,99 +38,20 @@ type Profile = {
 
 const itemKey = (i: { mediaType: string; tmdbId: number }) => `${i.mediaType}-${i.tmdbId}`;
 
-function PosterRow({
-  items,
-  showRating,
-  ranked,
-  expanded,
-  myLib,
-  onAdd,
-}: {
-  items: ShelfItem[];
-  showRating?: boolean;
-  ranked?: boolean;
-  expanded?: boolean;
-  myLib: Record<string, string>;
-  onAdd: (i: ShelfItem) => void;
-}) {
-  if (items.length === 0) return null;
-  return (
-    <div
-      className={
-        expanded
-          ? "flex flex-wrap gap-3 gap-y-6 pt-1"
-          : "flex gap-3 overflow-x-auto pb-2 pt-1"
-      }
-    >
-      {items.map((i, idx) => {
-        const mine = myLib[itemKey(i)];
-        return (
-          <div key={itemKey(i)} className={`relative shrink-0 ${ranked ? "w-28" : "w-24"}`}>
-            <Link
-              href={`/title/${i.mediaType}/${i.tmdbId}`}
-              title={i.title}
-              className="poster block w-full aspect-[2/3] relative"
-            >
-              {i.posterPath ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={`https://image.tmdb.org/t/p/w200${i.posterPath}`}
-                  alt={i.title}
-                  loading="lazy"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span className="block p-2 text-[11px] leading-tight font-semibold">{i.title}</span>
-              )}
-              {showRating && i.rating != null && (
-                <span
-                  className="mono absolute top-0 right-0 text-[10px] px-1.5 py-0.5"
-                  style={{ background: "var(--bulb)", color: "var(--ink)" }}
-                >
-                  ★ {i.rating}
-                </span>
-              )}
-              {ranked && (
-                <span
-                  aria-hidden
-                  className="title-lg absolute bottom-0 left-1 pointer-events-none select-none"
-                  style={{
-                    color: "transparent",
-                    WebkitTextStroke: "2px var(--paper)",
-                    textShadow: "3px 3px 0 rgba(0,0,0,0.6)",
-                  }}
-                >
-                  {idx + 1}
-                </span>
-              )}
-            </Link>
-            {mine ? (
-              <p
-                className="mt-1.5 text-[10px] text-center py-1 border capitalize truncate"
-                style={{ color: "var(--good)", borderColor: "var(--ink-line)" }}
-                title={`In your library: ${mine}`}
-              >
-                ✓ {mine}
-              </p>
-            ) : (
-              <button onClick={() => onAdd(i)} className="chip w-full mt-1.5 text-[10px] py-1">
-                + Watchlist
-              </button>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
+const STATUS: Record<string, string> = {
+  completed: "Seen",
+  watching: "Watching",
+  watchlist: "On your list",
+  dropped: "Dropped",
+};
 
 export default function FriendProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
-  // My own library, so every poster can offer "+ Watchlist" or show its status.
+  // My own library, so every poster can offer Watchlist or show its status.
   const [myLib, setMyLib] = useState<Record<string, string>>({});
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const openSheet = useLibrarySheet();
 
   useEffect(() => {
     fetch(`/api/friends/${id}/profile`)
@@ -134,14 +61,18 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
         setProfile(d);
       })
       .catch((e) => setError(e.message));
-    fetch("/api/library")
-      .then((r) => r.json())
-      .then((d) => {
-        const map: Record<string, string> = {};
-        for (const i of d.items ?? []) map[`${i.mediaType}-${i.tmdbId}`] = i.status;
-        setMyLib(map);
-      })
-      .catch(() => {});
+    const loadMine = () =>
+      fetch("/api/library")
+        .then((r) => r.json())
+        .then((d) => {
+          const map: Record<string, string> = {};
+          for (const i of d.items ?? []) map[`${i.mediaType}-${i.tmdbId}`] = i.status;
+          setMyLib(map);
+        })
+        .catch(() => {});
+    loadMine();
+    window.addEventListener(LIBRARY_CHANGED, loadMine);
+    return () => window.removeEventListener(LIBRARY_CHANGED, loadMine);
   }, [id]);
 
   async function addToWatchlist(i: ShelfItem) {
@@ -153,138 +84,167 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
     });
   }
 
-  const toggle = (k: string) => setExpanded((prev) => ({ ...prev, [k]: !prev[k] }));
-  const viewAll = (k: string, count: number) => (
-    <button onClick={() => toggle(k)} className="chip text-[10px] px-2.5 py-1 ml-1">
-      {expanded[k] ? "Collapse" : `View all ${count}`}
-    </button>
-  );
+  // One poster: their rating (and rank) as a glass badge, then your own
+  // status, or a glass Watchlist button. Titles you track open your edit
+  // sheet; the rest go to the title page.
+  const card = (i: ShelfItem, opts: { rank?: number; showRating?: boolean } = {}) => {
+    const mine = myLib[itemKey(i)];
+    const badge = [opts.rank ? `#${opts.rank}` : null, opts.showRating && i.rating != null ? `★ ${i.rating}` : null]
+      .filter(Boolean)
+      .join(" · ");
+    return (
+      <PosterCard
+        key={itemKey(i)}
+        href={`/title/${i.mediaType}/${i.tmdbId}`}
+        title={i.title}
+        posterPath={i.posterPath}
+        onOpen={mine ? () => openSheet({ tmdbId: i.tmdbId, mediaType: i.mediaType }) : undefined}
+        badge={badge ? <PosterBadge>{badge}</PosterBadge> : undefined}
+        caption={i.title}
+      >
+        {mine ? (
+          <p className="mt-2 h-8 flex items-center gap-1 text-[13px] font-medium" style={{ color: "var(--good)" }}>
+            <Icon name="check" size={15} strokeWidth={2.4} /> {STATUS[mine] ?? mine}
+          </p>
+        ) : (
+          <button onClick={() => addToWatchlist(i)} className="glass-btn glass-lite w-full mt-2">
+            <Icon name="plus" size={15} strokeWidth={2.4} /> Watchlist
+          </button>
+        )}
+      </PosterCard>
+    );
+  };
 
   if (error) {
     return (
       <div className="py-16 text-center">
-        <p className="text-sm mb-4" style={{ color: "var(--bad)" }}>{error}</p>
-        <Link href="/friends" className="text-sm underline" style={{ color: "var(--bulb)" }}>
-          Back to friends
+        <p className="text-[15px] mb-5" style={{ color: "var(--bad)" }}>{error}</p>
+        <Link href="/friends" className="btn-ghost">
+          <Icon name="chevron-left" size={16} strokeWidth={2.4} /> Back to friends
         </Link>
       </div>
     );
   }
   if (!profile) {
-    return <p className="text-sm" style={{ color: "var(--muted)" }}>Loading profile...</p>;
+    return (
+      <div className="space-y-4 pt-4">
+        <div className="skeleton h-4 w-24 r-xs" />
+        <div className="skeleton h-14 w-3/4 r-sm" />
+        <div className="skeleton h-20 w-full max-w-lg r-lg" />
+      </div>
+    );
   }
 
   const { friend, topRated, stats, shelves, blend } = profile;
+  const first = friend.name.split(" ")[0];
   const maxGenre = stats.topGenres[0]?.minutes ?? 1;
+  const counts = [
+    { label: "Completed", value: stats.completedCount },
+    { label: "Watching", value: stats.watchingCount },
+    { label: "Watchlist", value: stats.watchlistCount },
+  ];
 
   return (
-    <div className="space-y-14">
-      <section data-reveal>
-        <Link href="/friends" className="eyebrow hover:opacity-70" style={{ color: "var(--muted)" }}>
-          ← Friends
-        </Link>
-        <h1 className="title-lg mt-2 mb-1">{friend.name}</h1>
-        <p className="text-sm" style={{ color: "var(--muted)" }}>
-          {stats.totalHours.toLocaleString()} hours on screen, {stats.totalDays} days straight,
-          across {stats.movieCount} {stats.movieCount === 1 ? "film" : "films"} and{" "}
-          {stats.episodesWatched} episodes.
-        </p>
+    <div className="space-y-14 sm:space-y-16">
+      {/* Hero, like Home's: their hours, then the numbers and your match. */}
+      <section data-reveal className="hero pt-2 sm:pt-6">
+        <div className="hero-text">
+          <Link href="/friends" className="inline-flex items-center gap-1 text-[15px] font-medium hover:opacity-80" style={{ color: "var(--muted)" }}>
+            <Icon name="chevron-left" size={16} strokeWidth={2.4} /> Friends
+          </Link>
+          <div className="flex items-center gap-3 mt-4">
+            <span className="friend-avatar glass-lite" aria-hidden>
+              {friend.name.slice(0, 1).toUpperCase()}
+            </span>
+            <p className="text-[17px] font-semibold">{friend.name}</p>
+          </div>
+          <h1 className="title-xl mt-3 tnum">
+            {stats.totalHours.toLocaleString()} hours
+            <span className="block sm:inline" style={{ color: "var(--muted)" }}>
+              {" "}of film and TV.
+            </span>
+          </h1>
+          <p className="text-[17px] mt-3" style={{ color: "var(--muted)" }}>
+            That&apos;s {stats.totalDays} days straight, across {stats.movieCount}{" "}
+            {stats.movieCount === 1 ? "film" : "films"} and {stats.episodesWatched} episodes.
+          </p>
+        </div>
+
+        <div className="stat-strip glass-lite mt-6" style={{ ["--cols" as string]: 4 }}>
+          {counts.map((c) => (
+            <div key={c.label} className="stat-cell">
+              <span className="stat-value tnum">{c.value}</span>
+              <span className="stat-label">{c.label}</span>
+            </div>
+          ))}
+          <div className="stat-cell">
+            <span className="stat-value tnum" style={{ color: "var(--bulb)" }}>
+              {blend.match}%
+            </span>
+            <span className="stat-label">Match</span>
+          </div>
+        </div>
       </section>
 
-      <FriendChat friendId={friend.id} friendName={friend.name} />
-
-      {/* Blend */}
-      <section
-        data-reveal
-        className="frame p-6"
-        style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
-      >
-        <p className="eyebrow mb-4" style={{ color: "var(--bulb)" }}>
-          Your blend
-        </p>
-        <div className="flex items-baseline gap-3 flex-wrap mb-1">
-          <span className="mono font-semibold tabular-nums leading-none" style={{ fontSize: "clamp(2.5rem, 8vw, 4.5rem)" }}>
+      {/* Your blend */}
+      <section data-reveal className="time-panel glass-lite p-5 sm:p-7">
+        <span className="time-sink-label glass-lite">Your blend</span>
+        <div className="flex items-baseline gap-3 flex-wrap mt-4">
+          <span className="tnum font-bold tracking-tight leading-none" style={{ fontSize: "clamp(2.75rem, 7vw, 4.25rem)" }}>
             {blend.match}%
           </span>
           <span className="title-md" style={{ color: "var(--muted)" }}>
-            Taste match
+            taste match
           </span>
         </div>
-        <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
-          Based on shared titles and how your genres line up.
+        <div className="liquid-track mt-5 max-w-xl">
+          <div className="liquid-fill growbar" style={{ width: `${Math.max(3, blend.match)}%` }} />
+        </div>
+        <p className="text-[15px] mt-4" style={{ color: "var(--muted)" }}>
+          Based on the titles you share and how your genres line up.
         </p>
-
-        {blend.common.length > 0 && (
-          <div className="mb-6">
-            <h3 className="title-sm mb-2">
-              You both watched{" "}
-              <span className="mono text-sm align-middle" style={{ color: "var(--muted)" }}>
-                {blend.common.length}
-              </span>
-              {viewAll("common", blend.common.length)}
-            </h3>
-            <PosterRow items={blend.common} expanded={expanded.common} myLib={myLib} onAdd={addToWatchlist} />
-          </div>
-        )}
-
-        {blend.forYou.length > 0 && (
-          <div>
-            <h3 className="title-sm mb-2">
-              From their library, for you {viewAll("forYou", blend.forYou.length)}
-            </h3>
-            <p className="text-xs mb-2" style={{ color: "var(--muted)" }}>
-              Their highest-rated titles you haven&apos;t logged. Tap one to see it, or
-              watchlist it right here.
-            </p>
-            <PosterRow items={blend.forYou} showRating expanded={expanded.forYou} myLib={myLib} onAdd={addToWatchlist} />
-          </div>
-        )}
       </section>
 
-      {topRated.length > 0 && (
-        <section data-reveal>
-          <h2 className="title-md mb-1">
-            {friend.name.split(" ")[0]}&apos;s top {topRated.length}
-            {viewAll("top", topRated.length)}
-          </h2>
-          <p className="text-sm mb-3" style={{ color: "var(--muted)" }}>
-            Their highest-rated watches. Tap one to see it or add it.
-          </p>
-          <PosterRow items={topRated} ranked showRating expanded={expanded.top} myLib={myLib} onAdd={addToWatchlist} />
-        </section>
+      {blend.common.length > 0 && (
+        <Shelf title="You both watched" subtitle={`${blend.common.length} ${blend.common.length === 1 ? "title" : "titles"} in common.`}>
+          {blend.common.map((i) => card(i))}
+        </Shelf>
       )}
 
-      {/* Counters */}
-      <section
-        data-reveal
-        className="grid grid-cols-3 gap-px border"
-        style={{ background: "var(--ink-line)", borderColor: "var(--ink-line)" }}
-      >
-        {[
-          { label: "Completed", value: stats.completedCount },
-          { label: "Watching", value: stats.watchingCount },
-          { label: "Watchlist", value: stats.watchlistCount },
-        ].map((stat) => (
-          <div key={stat.label} className="p-5" style={{ background: "var(--ink)" }}>
-            <p className="mono text-3xl font-semibold tabular-nums">{stat.value}</p>
-            <p className="text-[13px] font-medium mt-1" style={{ color: "var(--muted)" }}>
-              {stat.label}
-            </p>
-          </div>
-        ))}
-      </section>
+      {blend.forYou.length > 0 && (
+        <Shelf title={`From ${first}'s library, for you`} subtitle="Their highest-rated titles you haven't logged.">
+          {blend.forYou.map((i) => card(i, { showRating: true }))}
+        </Shelf>
+      )}
+
+      <FriendChat friendId={friend.id} friendName={friend.name} />
+
+      {topRated.length > 0 && (
+        <Shelf title={`${first}'s top ${topRated.length}`} subtitle="Their highest-rated watches.">
+          {topRated.map((i, idx) => card(i, { rank: idx + 1, showRating: true }))}
+        </Shelf>
+      )}
 
       {stats.topGenres.length > 0 && (
         <section data-reveal>
-          <h2 className="title-md mb-5">Where their hours went</h2>
-          <div className="space-y-3">
-            {stats.topGenres.map((g) => (
-              <div key={g.name} className="flex items-center gap-4">
-                <span className="w-32 shrink-0 text-sm truncate">{g.name}</span>
-                <div className="flex-1 h-2.5 overflow-hidden" style={{ background: "var(--ink-raised)" }}>
+          <h2 className="title-md">Where their hours went</h2>
+          <p className="text-[15px] mb-5" style={{ color: "var(--muted)" }}>
+            {first}&apos;s time by genre.
+          </p>
+          <div className="time-panel glass-lite p-5 sm:p-6 space-y-4 max-w-3xl">
+            {stats.topGenres.map((g, idx) => (
+              <div key={g.name}>
+                <div className="flex items-baseline justify-between text-[15px] mb-2">
+                  <span className="font-medium truncate">{g.name}</span>
+                  <span className="tnum text-[13px]" style={{ color: "var(--muted)" }}>
+                    {formatHours(g.minutes)}
+                  </span>
+                </div>
+                <div className="liquid-track">
                   <div
-                    className="h-full growbar"
-                    style={{ width: `${(g.minutes / maxGenre) * 100}%`, background: "var(--bulb)" }}
+                    className="liquid-fill growbar"
+                    data-mood={moodForGenre(g.name) ?? undefined}
+                    style={{ width: `${Math.max(4, (g.minutes / maxGenre) * 100)}%`, transitionDelay: `${0.2 + idx * 0.08}s` }}
                   />
                 </div>
               </div>
@@ -293,20 +253,17 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
         </section>
       )}
 
-      {(["completed", "watching", "watchlist"] as const).map(
-        (s) =>
-          shelves[s].length > 0 && (
-            <section data-reveal key={s}>
-              <h2 className="title-md mb-4">
-                {s === "watchlist" ? "Watchlist" : s[0].toUpperCase() + s.slice(1)}{" "}
-                <span className="mono text-sm align-middle" style={{ color: "var(--muted)" }}>
-                  {shelves[s].length}
-                </span>
-                {viewAll(s, shelves[s].length)}
-              </h2>
-              <PosterRow items={shelves[s]} expanded={expanded[s]} myLib={myLib} onAdd={addToWatchlist} />
-            </section>
-          )
+      {(["watching", "completed", "watchlist"] as const).map(
+        (k) =>
+          shelves[k].length > 0 && (
+            <Shelf
+              key={k}
+              title={k === "watching" ? "Watching now" : k === "completed" ? "Recently watched" : "Their watchlist"}
+              subtitle={`${shelves[k].length} ${shelves[k].length === 1 ? "title" : "titles"}.`}
+            >
+              {shelves[k].map((i) => card(i, { showRating: k === "completed" }))}
+            </Shelf>
+          ),
       )}
     </div>
   );

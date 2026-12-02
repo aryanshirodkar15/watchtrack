@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import { useLiveUpdates } from "@/components/LiveUpdates";
 
 type Person = { id: string; name: string; username: string | null };
@@ -85,65 +86,67 @@ export default function FriendsPage() {
 
   return (
     <div className="space-y-12">
-      <div>
+      <div className="pt-2 sm:pt-6">
         <h1 className="title-lg mb-2">Friends</h1>
-        <p className="text-sm" style={{ color: "var(--muted)" }}>
+        <p className="text-[15px]" style={{ color: "var(--muted)" }}>
           Add friends by username, browse their libraries, and see how your tastes blend.
         </p>
       </div>
 
-      <section data-reveal className="frame panel p-5 max-w-lg">
-        <p className="eyebrow mb-3" style={{ color: "var(--bulb)" }}>
-          Add a friend
-        </p>
+      <section data-reveal className="time-panel glass-lite p-5 sm:p-6 max-w-lg">
+        <h2 className="text-[17px] font-semibold mb-3">Add a friend</h2>
         <div className="flex gap-2">
           <input
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && sendRequest()}
             placeholder="@username"
-            className="field"
-            style={{ background: "var(--ink)" }}
+            className="field h-11 r-pill px-4"
           />
-          <button onClick={sendRequest} disabled={sending} className="btn text-sm py-2 shrink-0">
+          <button onClick={sendRequest} disabled={sending} className="btn shrink-0">
             Send
           </button>
         </div>
-        <p className="text-xs mt-2" style={{ color: "var(--muted)" }}>
+        <p className="text-[13px] mt-2.5" style={{ color: "var(--muted)" }}>
           Ask your friend for their username, it&apos;s on their Profile page.
         </p>
         {message && (
-          <p className="text-xs mt-2" style={{ color: message.ok ? "var(--good)" : "var(--bad)" }}>
+          <p className="text-[13px] mt-2" style={{ color: message.ok ? "var(--good)" : "var(--bad)" }}>
             {message.text}
           </p>
         )}
       </section>
 
       {loading ? (
-        <p className="text-sm" style={{ color: "var(--muted)" }}>Loading...</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="skeleton h-[88px] r-xl" />
+          ))}
+        </div>
       ) : (
         <>
           {incoming.length > 0 && (
             <section data-reveal>
               <h2 className="title-md mb-4">
                 Requests{" "}
-                <span className="mono text-sm align-middle" style={{ color: "var(--bulb)" }}>
+                <span className="text-[15px] tnum align-middle" style={{ color: "var(--bulb)" }}>
                   {incoming.length}
                 </span>
               </h2>
               <div className="space-y-2 max-w-lg">
                 {incoming.map((p) => (
-                  <div key={p.id} className="panel flex items-center gap-3 p-3">
+                  <div key={p.id} className="friend-row glass-lite">
+                    <span className="friend-avatar glass-lite" aria-hidden>{p.name.slice(0, 1).toUpperCase()}</span>
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-sm truncate">{p.name}</p>
-                      <p className="mono text-xs truncate" style={{ color: "var(--muted)" }}>
+                      <p className="font-semibold text-[15px] truncate">{p.name}</p>
+                      <p className="text-[13px] truncate" style={{ color: "var(--muted)" }}>
                         {p.username ? `@${p.username}` : "no username yet"}
                       </p>
                     </div>
-                    <button onClick={() => respond(p.id, "accept")} className="btn text-xs py-1.5 px-3">
+                    <button onClick={() => respond(p.id, "accept")} className="btn h-9 px-4 text-[14px]">
                       Accept
                     </button>
-                    <button onClick={() => respond(p.id, "decline")} className="chip text-xs py-1.5 px-3">
+                    <button onClick={() => respond(p.id, "decline")} className="glass-btn glass-lite px-4">
                       Decline
                     </button>
                   </div>
@@ -155,12 +158,12 @@ export default function FriendsPage() {
           <section data-reveal>
             <h2 className="title-md mb-4">
               Your friends{" "}
-              <span className="mono text-sm align-middle" style={{ color: "var(--muted)" }}>
+              <span className="text-[15px] tnum align-middle" style={{ color: "var(--faint)" }}>
                 {friends.length}
               </span>
             </h2>
             {friends.length === 0 ? (
-              <p className="text-sm" style={{ color: "var(--muted)" }}>
+              <p className="text-[15px] max-w-lg" style={{ color: "var(--muted)" }}>
                 No friends yet. Ask a friend for their username (it&apos;s on their Profile page),
                 send a request above, and once they accept you can browse each other&apos;s
                 watch history.
@@ -170,11 +173,11 @@ export default function FriendsPage() {
                 {friends.map((p) =>
                   confirming === p.id ? (
                     // Confirm step, in place of the card so nothing shifts.
-                    <div key={p.id} className="panel frame p-4 flex flex-col">
-                      <p className="text-sm">
+                    <div key={p.id} className="friend-card glass-lite flex flex-col">
+                      <p className="text-[15px]">
                         Unfriend <span className="font-semibold">{p.name}</span>?
                       </p>
-                      <p className="text-xs mt-1.5" style={{ color: "var(--muted)" }}>
+                      <p className="text-[13px] mt-1.5" style={{ color: "var(--muted)" }}>
                         You will both lose access to each other&apos;s library and blend. You can
                         send a request again later.
                       </p>
@@ -182,38 +185,47 @@ export default function FriendsPage() {
                         <button
                           onClick={() => unfriend(p.id)}
                           disabled={removing === p.id}
-                          className="btn text-xs py-1.5 px-3 disabled:opacity-50"
+                          className="btn h-9 px-4 text-[14px] disabled:opacity-50"
                           style={{ background: "var(--bad)", borderColor: "var(--bad)", color: "var(--paper)" }}
                         >
                           {removing === p.id ? "Removing..." : "Unfriend"}
                         </button>
                         <button
                           onClick={() => setConfirming(null)}
-                          className="chip text-xs py-1.5 px-3"
+                          className="glass-btn glass-lite px-4"
                         >
                           Cancel
                         </button>
                       </div>
                     </div>
                   ) : (
-                    <div key={p.id} className="panel frame p-4 relative">
-                      <Link href={`/friends/${p.id}`} className="block hover:opacity-90">
-                        <p className="title-sm truncate pr-7">{p.name}</p>
-                        <p className="mono text-xs truncate mt-1" style={{ color: "var(--muted)" }}>
-                          {p.username ? `@${p.username}` : "no username yet"}
-                        </p>
-                        <p className="eyebrow mt-3" style={{ color: "var(--bulb)" }}>
-                          View profile & blend →
-                        </p>
+                    <div key={p.id} className="friend-card glass-lite">
+                      <Link href={`/friends/${p.id}`} className="flex items-center gap-3 pr-8">
+                        <span className="friend-avatar glass-lite" aria-hidden>
+                          {p.name.slice(0, 1).toUpperCase()}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-[16px] font-semibold truncate">{p.name}</span>
+                          <span className="block text-[13px] truncate" style={{ color: "var(--muted)" }}>
+                            {p.username ? `@${p.username}` : "no username yet"}
+                          </span>
+                        </span>
+                      </Link>
+                      <Link
+                        href={`/friends/${p.id}`}
+                        className="mt-3 inline-flex items-center gap-0.5 text-[14px] font-medium"
+                        style={{ color: "var(--bulb)" }}
+                      >
+                        Profile and blend <Icon name="chevron-right" size={15} strokeWidth={2.4} />
                       </Link>
                       <button
                         onClick={() => setConfirming(p.id)}
-                        className="absolute top-2.5 right-2.5 w-6 h-6 flex items-center justify-center text-xs leading-none hover:opacity-100"
-                        style={{ color: "var(--muted)", opacity: 0.6 }}
+                        className="icon-btn absolute top-3 right-3 w-8 h-8"
+                        style={{ color: "var(--muted)" }}
                         title={`Unfriend ${p.name}`}
                         aria-label={`Unfriend ${p.name}`}
                       >
-                        ✕
+                        <Icon name="x" size={13} strokeWidth={2.4} />
                       </button>
                     </div>
                   )
@@ -227,17 +239,18 @@ export default function FriendsPage() {
               <h2 className="title-md mb-4">Sent</h2>
               <div className="space-y-2 max-w-lg">
                 {outgoing.map((p) => (
-                  <div key={p.id} className="panel flex items-center gap-3 p-3">
+                  <div key={p.id} className="friend-row glass-lite">
+                    <span className="friend-avatar glass-lite" aria-hidden>{p.name.slice(0, 1).toUpperCase()}</span>
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-sm truncate">{p.name}</p>
-                      <p className="mono text-xs truncate" style={{ color: "var(--muted)" }}>
+                      <p className="font-semibold text-[15px] truncate">{p.name}</p>
+                      <p className="text-[13px] truncate" style={{ color: "var(--muted)" }}>
                         {p.username ? `@${p.username}` : "no username yet"}
                       </p>
                     </div>
-                    <span className="eyebrow" style={{ color: "var(--muted)" }}>
+                    <span className="text-[13px] font-medium" style={{ color: "var(--muted)" }}>
                       Pending
                     </span>
-                    <button onClick={() => remove(p.id)} className="chip text-xs py-1.5 px-3">
+                    <button onClick={() => remove(p.id)} className="glass-btn glass-lite px-4">
                       Cancel
                     </button>
                   </div>
