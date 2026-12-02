@@ -8,6 +8,11 @@
 /* white-opacity text levels, capsule buttons, G2 continuous corners,  */
 /* and tuned easing curves. The old variable names are kept so        */
 /* every component picks the new look up without a rewrite.            */
+/*                                                                     */
+/* Rule for new UI: anything that floats over content (bars, sheets,   */
+/* menus, buttons over posters, badges, paddles) is liquid glass. Use  */
+/* .glass or .liquid for panels (refracts in Chromium) and .glass-lite */
+/* or .icon-btn for small pieces. Never hand-roll a frosted background. */
 /* ================================================================== */
 
 :root {
@@ -474,9 +479,6 @@ body {
     transition: background-color var(--dur) var(--ease), transform var(--dur-spring) var(--ease-spring),
       opacity var(--dur) var(--ease);
   }
-  .icon-btn:hover:not(:disabled) {
-    background: var(--fill-hover);
-  }
   .icon-btn:active:not(:disabled) {
     transform: scale(0.92);
     transition-duration: var(--dur-press);
@@ -677,11 +679,7 @@ body {
     align-items: center;
     justify-content: center;
     border-radius: 999px;
-    background: rgba(42, 42, 46, 0.78);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
     color: var(--paper);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     opacity: 0;
     transition: opacity var(--dur) var(--ease), transform var(--dur-spring) var(--ease-spring);
   }
@@ -769,7 +767,9 @@ body {
    Hosts must be positioned (sticky, fixed, absolute or relative). */
 @layer components {
   .glass,
-  .liquid {
+  .liquid,
+  .glass-lite,
+  .icon-btn {
     --lg-tint: rgba(18, 18, 21, 0.2);
     isolation: isolate;
     background:
@@ -790,8 +790,12 @@ body {
   }
   .glass::before,
   .liquid::before,
+  .glass-lite::before,
+  .icon-btn::before,
   .glass::after,
-  .liquid::after {
+  .liquid::after,
+  .glass-lite::after,
+  .icon-btn::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -800,7 +804,9 @@ body {
     corner-shape: inherit;
   }
   .glass::before,
-  .liquid::before {
+  .liquid::before,
+  .glass-lite::before,
+  .icon-btn::before {
     padding: 1px;
     background: linear-gradient(
       calc(150deg + var(--lg-tilt, 0deg)),
@@ -816,7 +822,9 @@ body {
     opacity: calc(0.75 + 0.25 * var(--lg-energy, 0));
   }
   .glass::after,
-  .liquid::after {
+  .liquid::after,
+  .glass-lite::after,
+  .icon-btn::after {
     background:
       radial-gradient(70% 160% at var(--lg-x, 30%) -55%, rgba(255, 255, 255, calc(0.13 + 0.16 * var(--lg-energy, 0))), transparent 62%),
       radial-gradient(45% 120% at calc(100% - var(--lg-x, 30%)) 155%, rgba(255, 255, 255, calc(0.04 + 0.08 * var(--lg-energy, 0))), transparent 60%);
@@ -930,10 +938,6 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
   font-weight: 600;
   line-height: 1;
   color: #fff;
-  background: rgba(20, 20, 22, 0.58);
-  -webkit-backdrop-filter: saturate(180%) blur(12px);
-  backdrop-filter: saturate(180%) blur(12px);
-  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.25);
 }
 
 /* Seasonal panel: its own colored card with things drifting through it. */
@@ -1028,14 +1032,10 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
   font-size: 13px;
   font-weight: 600;
   color: #fff;
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.3);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  transition: background-color var(--dur) var(--ease);
+  --lg-tint: rgba(255, 255, 255, 0.1);
 }
 .season-add:hover {
-  background: rgba(255, 255, 255, 0.22);
+  --lg-tint: rgba(255, 255, 255, 0.18);
 }
 .season-sky {
   position: absolute;
@@ -1192,6 +1192,27 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
   translate: 0 calc(-100% - 16px);
   transition-duration: 300ms;
   transition-timing-function: var(--ease);
+}
+
+/* Small glass pieces (buttons, badges): the same material without the
+   per-element refraction filter, which would be too heavy on hundreds of
+   badges. They must be positioned for the rim and sheen layers. */
+@layer components {
+  .glass-lite,
+  .icon-btn {
+    position: relative;
+    --lg-tint: rgba(28, 28, 32, 0.42);
+    box-shadow:
+      inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.45),
+      inset 0 -1px 1px -1px rgba(255, 255, 255, 0.18),
+      0 6px 18px -8px rgba(0, 0, 0, 0.6);
+  }
+  .icon-btn:hover:not(:disabled) {
+    --lg-tint: rgba(60, 60, 66, 0.5);
+  }
+  .shelf-paddle.glass {
+    --lg-tint: rgba(28, 28, 32, 0.4);
+  }
 }
 
 /* Phone tab bar: a floating glass capsule with a liquid lens that flows

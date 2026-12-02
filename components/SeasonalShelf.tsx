@@ -150,7 +150,7 @@ export default function SeasonalShelf() {
         <button
           type="button"
           aria-label={`Scroll ${s.title} back`}
-          className="shelf-paddle season-paddle left-3 sm:left-4"
+          className="shelf-paddle glass season-paddle left-3 sm:left-4"
           disabled={atStart}
           onClick={() => page(-1)}
         >
@@ -159,7 +159,7 @@ export default function SeasonalShelf() {
         <button
           type="button"
           aria-label={`Scroll ${s.title} forward`}
-          className="shelf-paddle season-paddle right-3 sm:right-4"
+          className="shelf-paddle glass season-paddle right-3 sm:right-4"
           disabled={atEnd}
           onClick={() => page(1)}
         >
@@ -184,7 +184,7 @@ export default function SeasonalShelf() {
                     className="w-full h-full object-cover"
                   />
                   {seen && (
-                    <span className="lib-badge left-2">
+                    <span className="lib-badge glass-lite left-2">
                       <Icon name="check" size={10} strokeWidth={3} /> Seen
                     </span>
                   )}
@@ -199,7 +199,7 @@ export default function SeasonalShelf() {
                       <Icon name="check" size={16} strokeWidth={2.4} /> On your list
                     </p>
                   ) : (
-                    <button onClick={() => watchlist(p)} className="season-add mt-2">
+                    <button onClick={() => watchlist(p)} className="season-add glass-lite mt-2">
                       <Icon name="plus" size={15} strokeWidth={2.4} /> Watchlist
                     </button>
                   ))}

@@ -40,8 +40,9 @@ function Reset() {
     <main className="relative z-10 min-h-screen flex items-center justify-center px-5 py-10">
       <div
         data-reveal
-        className="w-full max-w-sm px-7 py-9 sm:px-9 r-2xl"
-        style={{ background: "rgba(22,22,24,0.7)", WebkitBackdropFilter: "saturate(180%) blur(30px)", backdropFilter: "saturate(180%) blur(30px)", border: "1px solid var(--ink-line)" }}
+        className="liquid relative w-full max-w-sm px-7 py-9 sm:px-9 r-2xl"
+        data-lg-blur="18"
+        style={{ ["--lg-tint" as string]: "rgba(22,22,26,0.62)" }}
       >
         <BrandMark className="mb-7" />
 

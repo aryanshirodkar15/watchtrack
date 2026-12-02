@@ -42,9 +42,9 @@ function Tile({ item, showStatus, onOpen }: { item: Item; showStatus: boolean; o
         ) : (
           <span className="flex h-full items-end p-3 text-[13px] font-semibold leading-tight">{item.title}</span>
         )}
-        {status && <span className="lib-badge left-2">{status}</span>}
+        {status && <span className="lib-badge glass-lite left-2">{status}</span>}
         {(item.rating != null || item.rewatches > 0) && (
-          <span className="lib-badge right-2 tnum">
+          <span className="lib-badge glass-lite right-2 tnum">
             {item.rating != null && (
               <>
                 <Icon name="star" size={10} filled style={{ color: "var(--bulb)" }} />

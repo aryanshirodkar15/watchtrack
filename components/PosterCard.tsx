@@ -95,16 +95,12 @@ function PosterFrame({
   );
 }
 
-// A small frosted capsule for the poster's corner ("In 5 days", "New").
+// A small glass capsule for the poster's corner ("In 5 days", "New").
 export function PosterBadge({ children, tone = "glass" }: { children: React.ReactNode; tone?: "glass" | "accent" }) {
   return (
     <span
-      className="r-pill inline-flex items-center px-2 py-[3px] text-[11px] font-semibold leading-none"
-      style={
-        tone === "accent"
-          ? { background: "var(--bulb)", color: "#0b0b0c" }
-          : { background: "rgba(20,20,22,0.62)", color: "#fff", backdropFilter: "saturate(180%) blur(12px)", WebkitBackdropFilter: "saturate(180%) blur(12px)" }
-      }
+      className={`r-pill inline-flex items-center px-2 py-[3px] text-[11px] font-semibold leading-none ${tone === "accent" ? "" : "glass-lite"}`}
+      style={tone === "accent" ? { background: "var(--bulb)", color: "#0b0b0c" } : { color: "#fff" }}
     >
       {children}
     </span>

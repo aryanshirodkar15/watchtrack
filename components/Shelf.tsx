@@ -87,7 +87,7 @@ export default function Shelf({
         <button
           type="button"
           aria-label={`Scroll ${title} back`}
-          className="shelf-paddle -left-5"
+          className="shelf-paddle glass -left-5"
           disabled={atStart}
           onClick={() => page(-1)}
         >
@@ -106,7 +106,7 @@ export default function Shelf({
         <button
           type="button"
           aria-label={`Scroll ${title} forward`}
-          className="shelf-paddle -right-5"
+          className="shelf-paddle glass -right-5"
           disabled={atEnd}
           onClick={() => page(1)}
         >
