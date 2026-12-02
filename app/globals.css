@@ -823,6 +823,250 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
     visibility 0s linear 120ms;
 }
 
+/* Library: a poster grid, three across on phones up to seven on wide
+   screens, each tile opening the edit sheet. */
+.lib-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 12px;
+}
+@media (min-width: 640px) {
+  .lib-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px 16px;
+  }
+}
+@media (min-width: 900px) {
+  .lib-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1200px) {
+  .lib-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+.lib-tile {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-spring) var(--ease-spring);
+}
+.lib-tile:active {
+  transform: scale(0.96);
+}
+@media (hover: hover) {
+  .lib-tile:hover .poster {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.8);
+  }
+}
+.lib-tile .poster {
+  transition:
+    transform var(--dur-spring) var(--ease-spring),
+    box-shadow var(--dur-spring) var(--ease-spring);
+}
+.poster[data-dim="true"] img {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+.lib-badge {
+  position: absolute;
+  top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  color: #fff;
+  background: rgba(20, 20, 22, 0.58);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  backdrop-filter: saturate(180%) blur(12px);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* Seasonal panel: its own colored card with things drifting through it. */
+.season-panel {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: calc(var(--r-2xl) * var(--g2));
+  padding: 24px 0 22px 22px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--season-accent) 28%, transparent), transparent 55%),
+    linear-gradient(140deg, var(--season-a), var(--season-b));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 24px 60px -30px rgba(0, 0, 0, 0.9);
+}
+@media (min-width: 640px) {
+  .season-panel {
+    padding: 32px 0 28px 32px;
+  }
+}
+.season-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--season-accent);
+}
+.season-row {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 22px;
+  margin-top: 18px;
+  padding: 4px 22px 4px 0;
+  scrollbar-width: none;
+}
+.season-row::-webkit-scrollbar {
+  display: none;
+}
+.season-card {
+  flex: none;
+  width: 124px;
+  scroll-snap-align: start;
+}
+@media (min-width: 640px) {
+  .season-card {
+    width: 148px;
+  }
+}
+.season-add {
+  width: 100%;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.3);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: background-color var(--dur) var(--ease);
+}
+.season-add:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+.season-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.season-sky > span {
+  position: absolute;
+  top: -20px;
+  color: #fff;
+  line-height: 1;
+  animation: season-fall linear infinite;
+}
+.season-panel[data-particles="hearts"] .season-sky > span,
+.season-panel[data-particles="embers"] .season-sky > span,
+.season-panel[data-particles="leaves"] .season-sky > span,
+.season-panel[data-particles="sun"] .season-sky > span {
+  color: var(--season-accent);
+}
+/* Embers and sun motes rise instead of fall. */
+.season-panel[data-particles="embers"] .season-sky > span,
+.season-panel[data-particles="sun"] .season-sky > span {
+  top: auto;
+  bottom: -20px;
+  animation-name: season-rise;
+}
+@keyframes season-fall {
+  from {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate(var(--drift, 0px), 560px) rotate(200deg);
+  }
+}
+@keyframes season-rise {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(var(--drift, 0px), -560px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .season-sky {
+    display: none;
+  }
+}
+
+/* Edit sheet pieces. */
+.sheet-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.rating-row {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 5px;
+}
+.rating-row > button {
+  height: 38px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  background: var(--fill);
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    transform var(--dur-spring) var(--ease-bounce);
+}
+.rating-row > button[data-on="true"] {
+  color: #0b0b0c;
+  background: var(--bulb);
+}
+.rating-row > button:active {
+  transform: scale(0.88);
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 4px;
+  border-radius: calc(var(--r-md) * var(--g2));
+  background: var(--fill);
+  font-size: 15px;
+  font-weight: 600;
+}
+.stepper > button {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--dur) var(--ease);
+}
+.stepper > button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+.stepper > button:disabled {
+  opacity: 0.3;
+}
+
 /* Pull to refresh (home-screen app): a glass bubble that drops in from
    under the status bar as you pull. */
 .ptr {

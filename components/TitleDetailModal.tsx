@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import Icon from "@/components/Icon";
 
 type Fallback = {
@@ -75,7 +76,9 @@ export default function TitleDetailModal({
           .filter(Boolean)
           .join(" · ") || null;
 
-  return (
+  // Rendered into <body> so it stacks above the tab bar and top bar,
+  // not inside the page layer.
+  return createPortal(
     <div
       className="fade-in fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6"
       style={{ background: "rgba(0, 0, 0, 0.55)" }}
@@ -168,6 +171,7 @@ export default function TitleDetailModal({
           </Link>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

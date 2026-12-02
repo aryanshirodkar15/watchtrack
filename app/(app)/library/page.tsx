@@ -1,45 +1,73 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import SeasonTracker from "@/components/SeasonTracker";
-import ProviderBadges, { type Provider } from "@/components/ProviderBadges";
+import { type Provider } from "@/components/ProviderBadges";
+import LibrarySheet, { type LibraryItem } from "@/components/LibrarySheet";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
 import Icon from "@/components/Icon";
 
-type Item = {
-  id: string;
-  tmdbId: number;
-  mediaType: "movie" | "tv";
-  title: string;
-  posterPath: string | null;
-  runtimeMinutes: number;
-  genres: string;
-  status: string;
-  rating: number | null;
-  episodesWatched: number;
-  totalEpisodes: number | null;
-  watchedOn: string | null;
-  rewatches: number;
-};
+type Item = LibraryItem;
 
 const FILTERS = ["all", "watching", "completed", "watchlist", "dropped"];
 
-const today = () => new Date().toISOString().slice(0, 10);
+const STATUS_LABEL: Record<string, string> = {
+  watching: "Watching",
+  watchlist: "Watchlist",
+  dropped: "Dropped",
+};
 
-// The select's value for a stored watch date: a full date within the last
-// six weeks reads as "recent"; anything older collapses to its year.
-function watchedValue(w: string | null): string {
-  if (!w) return "";
-  if (w.length === 4) return w;
-  const age = (Date.now() - new Date(w + "T00:00:00Z").getTime()) / 86400000;
-  return age <= 45 ? "recent" : w.slice(0, 4);
+// One title on the shelf: a crisp 2:3 poster with what matters at a glance
+// (your rating, rewatches, how far through a series), the title beneath,
+// and the whole thing a button that opens the sheet.
+function Tile({ item, showStatus, onOpen }: { item: Item; showStatus: boolean; onOpen: () => void }) {
+  const progress =
+    item.mediaType === "tv" && item.status === "watching" && item.totalEpisodes
+      ? Math.min(1, item.episodesWatched / item.totalEpisodes)
+      : null;
+  const status = showStatus ? STATUS_LABEL[item.status] : undefined;
+  return (
+    <button onClick={onOpen} className="lib-tile text-left" aria-label={`${item.title}: edit`}>
+      <span className="poster aspect-[2/3] block" data-dim={item.status === "dropped"}>
+        {item.posterPath ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={`https://image.tmdb.org/t/p/w342${item.posterPath}`}
+            srcSet={`https://image.tmdb.org/t/p/w342${item.posterPath} 1x, https://image.tmdb.org/t/p/w500${item.posterPath} 2x`}
+            alt=""
+            loading="lazy"
+            draggable={false}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <span className="flex h-full items-end p-3 text-[13px] font-semibold leading-tight">{item.title}</span>
+        )}
+        {status && <span className="lib-badge left-2">{status}</span>}
+        {(item.rating != null || item.rewatches > 0) && (
+          <span className="lib-badge right-2 tnum">
+            {item.rating != null && (
+              <>
+                <Icon name="star" size={10} filled style={{ color: "var(--bulb)" }} />
+                {item.rating}
+              </>
+            )}
+            {item.rating != null && item.rewatches > 0 && <span className="opacity-50">·</span>}
+            {item.rewatches > 0 && <>{item.rewatches + 1}&times;</>}
+          </span>
+        )}
+        {progress != null && (
+          <span aria-hidden className="absolute inset-x-2.5 bottom-2.5 h-[4px] r-pill overflow-hidden" style={{ background: "rgba(0,0,0,0.5)" }}>
+            <span className="block h-full r-pill" style={{ width: `${progress * 100}%`, background: "var(--paper)" }} />
+          </span>
+        )}
+      </span>
+      <span className="mt-2 text-[13.5px] font-medium leading-tight line-clamp-1">{item.title}</span>
+      <span className="mt-0.5 text-[12px] leading-tight line-clamp-1" style={{ color: "var(--muted)" }}>
+        {[item.mediaType === "tv" ? "Series" : "Film", item.genres.split(",")[0]].filter(Boolean).join(" · ")}
+      </span>
+    </button>
+  );
 }
-
-const YEARS = Array.from(
-  { length: new Date().getFullYear() - 1949 },
-  (_, i) => String(new Date().getFullYear() - i)
-);
 
 export default function LibraryPage() {
   const [items, setItems] = useState<Item[]>([]);
@@ -48,7 +76,7 @@ export default function LibraryPage() {
   const [genreFilter, setGenreFilter] = useState("all");
   const [sortBy, setSortBy] = useState("genre");
   const [loading, setLoading] = useState(true);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [openId, setOpenId] = useState<string | null>(null);
   const [providers, setProviders] = useState<Record<string, Provider[]>>({});
   // A person matching the search text, and the titles they are credited on,
   // so "christopher nolan" finds his films on your shelf.
@@ -121,10 +149,14 @@ export default function LibraryPage() {
   }
 
   async function remove(id: string) {
+    setOpenId(null);
     setItems((prev) => prev.filter((i) => i.id !== id));
     await fetch(`/api/library/${id}`, { method: "DELETE" });
     refreshStats();
   }
+
+  const closeSheet = useCallback(() => setOpenId(null), []);
+  const open = items.find((i) => i.id === openId) ?? null;
 
   const allGenres = useMemo(
     () =>
@@ -162,26 +194,38 @@ export default function LibraryPage() {
     return filtered;
   }, [items, query, filter, genreFilter, sortBy, person]);
 
+  // "By genre" gets a heading per genre; every other sort is one grid.
+  const groups = useMemo(() => {
+    if (sortBy !== "genre") return [{ name: "", items: shown }];
+    const out: { name: string; items: Item[] }[] = [];
+    for (const item of shown) {
+      const g = item.genres.split(",")[0] || "Other";
+      const last = out[out.length - 1];
+      if (last && last.name === g) last.items.push(item);
+      else out.push({ name: g, items: [item] });
+    }
+    return out;
+  }, [shown, sortBy]);
+
   if (loading) {
     return (
       <div className="space-y-3">
         <div className="skeleton h-10 w-40 r-sm" />
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="card p-3 flex gap-4">
-            <div className="skeleton w-16 aspect-[2/3] r-sm" />
-            <div className="flex-1 space-y-2 py-1">
-              <div className="skeleton h-4 w-1/3 r-xs" />
-              <div className="skeleton h-3 w-1/4 r-xs" />
+        <div className="lib-grid pt-4">
+          {Array.from({ length: 12 }, (_, i) => (
+            <div key={i}>
+              <div className="skeleton aspect-[2/3]" />
+              <div className="skeleton h-3.5 w-3/4 mt-2.5 r-xs" />
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     );
   }
 
   const label = (f: string) =>
     f === "all" ? "All" : f === "watchlist" ? "Watchlist" : f[0].toUpperCase() + f.slice(1);
-  const pill = "field min-h-0 h-8 w-auto py-0 pl-3 text-[13px]";
+  const pill = "field min-h-0 h-9 w-auto py-0 pl-3 text-[14px]";
 
   return (
     <div>
@@ -276,187 +320,42 @@ export default function LibraryPage() {
         </div>
       )}
 
-      <div className="space-y-3">
-        {shown.map((item, idx) => (
-          <div
-            key={item.id}
-            data-reveal
-            className="card flex gap-4 p-3 sm:p-3.5"
-            style={{ transitionDelay: `${Math.min(idx, 8) * 40}ms` }}
-          >
-            <Link
-              href={`/title/${item.mediaType}/${item.tmdbId}`}
-              className="poster w-16 sm:w-[72px] shrink-0 aspect-[2/3] r-sm"
-            >
-              {item.posterPath && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={`https://image.tmdb.org/t/p/w200${item.posterPath}`}
-                  alt=""
-                  className="w-full h-full object-cover"
-                />
-              )}
-            </Link>
-
-            <div className="min-w-0 flex-1">
-              <h3 className="text-[16px] font-semibold leading-snug">
-                <Link href={`/title/${item.mediaType}/${item.tmdbId}`} className="hover:underline">
-                  {item.title}
-                </Link>
-              </h3>
-              <p className="text-[13px] mt-0.5" style={{ color: "var(--muted)" }}>
-                {item.genres.split(",").filter(Boolean).join(", ") || "No genres listed"}
-              </p>
-              <ProviderBadges providers={providers[`${item.mediaType}-${item.tmdbId}`]} />
-
-              <div className="flex gap-2 mt-3 flex-wrap items-center">
-                <select
-                  value={item.status}
-                  onChange={(e) =>
-                    patch(item.id, {
-                      status: e.target.value,
-                      // Completing without a date means "watched recently".
-                      ...(e.target.value === "completed" && !item.watchedOn
-                        ? { watchedOn: today() }
-                        : {}),
-                    })
-                  }
-                  className={pill}
-                  aria-label="Status"
-                >
-                  {["watchlist", "watching", "completed", "dropped"].map((s) => (
-                    <option key={s} value={s}>
-                      {label(s)}
-                    </option>
-                  ))}
-                </select>
-
-                {item.status === "completed" && (
-                  <select
-                    value={watchedValue(item.watchedOn)}
-                    onChange={(e) =>
-                      patch(item.id, {
-                        watchedOn: e.target.value === "recent" ? today() : e.target.value || null,
-                      })
-                    }
-                    className={pill}
-                    title="When did you watch it? A rough year is fine."
-                    aria-label="When you watched it"
-                  >
-                    <option value="">Watched when?</option>
-                    <option value="recent">Recently</option>
-                    {YEARS.map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </select>
-                )}
-
-                {item.status === "completed" && (
-                  <span className="chip h-8 pl-3 pr-1 gap-1 text-[13px]" role="group" aria-label="Rewatches">
-                    <button
-                      onClick={() => patch(item.id, { rewatches: item.rewatches + 1, watchedOn: today() })}
-                      className="flex items-center gap-1"
-                      title="Watched it again: adds the runtime to your hours once more"
-                    >
-                      <Icon name="refresh" size={14} strokeWidth={2.2} />
-                      {item.rewatches > 0 ? (
-                        <span className="tnum font-semibold">{item.rewatches + 1}&times;</span>
-                      ) : (
-                        "Rewatched"
-                      )}
-                    </button>
-                    {item.rewatches > 0 ? (
-                      <button
-                        onClick={() => patch(item.id, { rewatches: item.rewatches - 1 })}
-                        className="w-6 h-6 r-pill flex items-center justify-center hover:bg-white/10"
-                        style={{ color: "var(--muted)" }}
-                        title="Undo one rewatch"
-                        aria-label="Undo one rewatch"
-                      >
-                        <Icon name="x" size={11} strokeWidth={2.6} />
-                      </button>
-                    ) : (
-                      <span className="w-1.5" />
-                    )}
-                  </span>
-                )}
-
-                {item.mediaType === "tv" && (
-                  <button
-                    onClick={() => setExpanded((prev) => ({ ...prev, [item.id]: !prev[item.id] }))}
-                    className="chip h-8 px-3 text-[13px]"
-                    aria-expanded={!!expanded[item.id]}
-                  >
-                    <span className="tnum">
-                      {item.episodesWatched}
-                      {item.totalEpisodes ? ` of ${item.totalEpisodes}` : ""} episodes
-                    </span>
-                    <Icon
-                      name="chevron-down"
-                      size={14}
-                      strokeWidth={2.4}
-                      style={{
-                        color: "var(--muted)",
-                        transform: expanded[item.id] ? "rotate(180deg)" : "none",
-                        transition: "transform 0.4s var(--ease-spring)",
-                      }}
-                    />
-                  </button>
-                )}
-
-                <select
-                  value={item.rating ?? ""}
-                  onChange={(e) =>
-                    patch(item.id, {
-                      rating: e.target.value ? Number(e.target.value) : null,
-                    })
-                  }
-                  className={pill}
-                  aria-label="Your rating"
-                >
-                  <option value="">Rate</option>
-                  {[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
-                    <option key={n} value={n}>
-                      ★ {n}
-                    </option>
-                  ))}
-                </select>
-
-                <button
-                  onClick={() => remove(item.id)}
-                  className="text-[13px] font-medium ml-auto px-2 h-8 hover:opacity-75"
-                  style={{ color: "var(--bad)" }}
-                >
-                  Remove
-                </button>
-              </div>
-
-              {item.mediaType === "tv" && expanded[item.id] && (
-                <SeasonTracker
-                  itemId={item.id}
-                  onProgress={({ episodesWatched, completed }) => {
-                    setItems((prev) =>
-                      prev.map((i) =>
-                        i.id === item.id
-                          ? {
-                              ...i,
-                              episodesWatched,
-                              status: completed ? "completed" : i.status,
-                            }
-                          : i
-                      )
-                    );
-                    // Episodes ticked here change the hours on Home.
-                    refreshStats();
-                  }}
-                />
-              )}
-            </div>
+      {groups.map((g) => (
+        <section key={g.name || "all"} className={g.name ? "mb-9" : undefined}>
+          {g.name && (
+            <h2 className="flex items-baseline gap-2 mb-3.5">
+              <span className="text-[19px] font-semibold tracking-[-0.015em]">{g.name}</span>
+              <span className="text-[13px] tnum" style={{ color: "var(--faint)" }}>
+                {g.items.length}
+              </span>
+            </h2>
+          )}
+          <div className="lib-grid">
+            {g.items.map((item) => (
+              <Tile key={item.id} item={item} showStatus={filter === "all"} onOpen={() => setOpenId(item.id)} />
+            ))}
           </div>
-        ))}
-      </div>
+        </section>
+      ))}
+
+      {open && (
+        <LibrarySheet
+          item={open}
+          providers={providers[`${open.mediaType}-${open.tmdbId}`]}
+          onPatch={(changes) => patch(open.id, changes)}
+          onRemove={() => remove(open.id)}
+          onClose={closeSheet}
+          onProgress={({ episodesWatched, completed }) => {
+            setItems((prev) =>
+              prev.map((i) =>
+                i.id === open.id ? { ...i, episodesWatched, status: completed ? "completed" : i.status } : i,
+              ),
+            );
+            // Episodes ticked here change the hours on Home.
+            refreshStats();
+          }}
+        />
+      )}
     </div>
   );
 }

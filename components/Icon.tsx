@@ -30,7 +30,10 @@ type IconName =
   | "info"
   | "clock"
   | "play"
-  | "gear";
+  | "gear"
+  | "minus"
+  | "trash"
+  | "snowflake";
 
 const PATHS: Record<IconName, React.ReactNode> = {
   home: <path d="M3.5 10.2 12 3.5l8.5 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-4.25v-5.75h-5.5v5.75H5A1.5 1.5 0 0 1 3.5 19z" />,
@@ -70,6 +73,9 @@ const PATHS: Record<IconName, React.ReactNode> = {
     </>
   ),
   plus: <path d="M12 4.75v14.5M4.75 12h14.5" />,
+  minus: <path d="M4.75 12h14.5" />,
+  trash: <path d="M4.5 6.75h15M9.75 6.5V4.75h4.5V6.5M6.5 6.75l.9 12a1.75 1.75 0 0 0 1.75 1.5h5.7a1.75 1.75 0 0 0 1.75-1.5l.9-12M10.25 10.5v6M13.75 10.5v6" />,
+  snowflake: <path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5M3.9 10.6l3.4-.9-.9-3.4M20.1 13.4l-3.4.9.9 3.4M6.4 17.7l.9-3.4-3.4-.9M17.6 6.3l-.9 3.4 3.4.9" />,
   check: <path d="m4.75 12.75 4.5 4.5 10-10.5" />,
   x: <path d="m6 6 12 12M18 6 6 18" />,
   "chevron-left": <path d="m14.75 5.5-6.5 6.5 6.5 6.5" />,

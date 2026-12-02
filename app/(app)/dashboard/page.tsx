@@ -10,6 +10,7 @@ import { StatusShelf } from "@/components/StatusShelves";
 import CountUp from "@/components/CountUp";
 import FriendRecs from "@/components/FriendRecs";
 import ComingSoon from "@/components/ComingSoon";
+import SeasonalShelf from "@/components/SeasonalShelf";
 import Greeting from "@/components/Greeting";
 import Icon from "@/components/Icon";
 
@@ -53,6 +54,7 @@ export default async function DashboardPage() {
         </section>
         <FriendRecs />
         <Recommendations limit={12} start={0} />
+        <SeasonalShelf />
         <ComingSoon />
       </div>
     );
@@ -117,6 +119,8 @@ export default async function DashboardPage() {
       />
 
       <Recommendations limit={12} start={0} />
+
+      <SeasonalShelf />
 
       <FriendRecs />
 
