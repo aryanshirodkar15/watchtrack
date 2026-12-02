@@ -176,6 +176,23 @@ CREATE TABLE IF NOT EXISTS provider_cache (
   try {
     await client.execute("ALTER TABLE users ADD COLUMN seen_update TEXT");
   } catch {}
+  // Series progress used to count specials (season 0) in "X of Y episodes",
+  // so marking a show complete could read "191 of 134". Recount regular
+  // episodes only, for rows that are off. Cheap, and a no-op once fixed.
+  try {
+    await client.execute(`
+      UPDATE library_items
+      SET episodes_watched = (
+        SELECT count(*) FROM watched_episodes w
+        WHERE w.library_item_id = library_items.id AND w.season_number > 0
+      )
+      WHERE media_type = 'tv'
+        AND EXISTS (SELECT 1 FROM watched_episodes w WHERE w.library_item_id = library_items.id AND w.season_number = 0)
+        AND episodes_watched != (
+          SELECT count(*) FROM watched_episodes w
+          WHERE w.library_item_id = library_items.id AND w.season_number > 0
+        )`);
+  } catch {}
   try {
     await client.execute("ALTER TABLE users ADD COLUMN terms_accepted_at INTEGER");
   } catch {}

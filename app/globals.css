@@ -1145,6 +1145,64 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
   opacity: 0.3;
 }
 
+/* Home's search entry. Phones: a full-width field. Desktop: a slim glass
+   pill in proportion with the stat chips above it. */
+.home-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  max-width: 36rem;
+  padding: 0 16px;
+  border-radius: calc(var(--r-md) * var(--g2));
+  background: var(--fill);
+  color: var(--faint);
+  font-size: 16px;
+  transition: color var(--dur) var(--ease);
+}
+.home-search-kbd {
+  display: none;
+}
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .home-search {
+    position: relative;
+    isolation: isolate;
+    height: 44px;
+    max-width: 440px;
+    padding: 0 8px 0 16px;
+    gap: 10px;
+    border-radius: 999px;
+    font-size: 15px;
+    color: var(--muted);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015) 45%, rgba(255, 255, 255, 0.03)),
+      rgba(28, 28, 32, 0.42);
+    -webkit-backdrop-filter: blur(10px) saturate(200%) brightness(1.05);
+    backdrop-filter: blur(10px) saturate(200%) brightness(1.05);
+    box-shadow:
+      inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.45),
+      inset 0 -1px 1px -1px rgba(255, 255, 255, 0.18),
+      0 6px 18px -8px rgba(0, 0, 0, 0.6);
+  }
+  .home-search:hover {
+    color: var(--paper);
+  }
+  .home-search-kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font: 600 12px var(--font-sans);
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.2);
+  }
+}
+
 /* Pull to refresh (home-screen app): a glass bubble that drops in from
    under the status bar as you pull. */
 .ptr {

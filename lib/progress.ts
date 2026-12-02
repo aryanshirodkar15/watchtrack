@@ -40,13 +40,6 @@ export async function getWatchedTotals(userId: string): Promise<WatchedTotals> {
 // are tracked but never required for completion, matching how TMDB's own
 // number_of_episodes excludes them.
 export async function syncProgress(itemId: string) {
-  const watchedTotal =
-    (await db
-      .select({ n: sql<number>`count(*)` })
-      .from(watchedEpisodes)
-      .where(eq(watchedEpisodes.libraryItemId, itemId))
-      .get())?.n ?? 0;
-
   const regularTotal =
     (await db
       .select({ n: sql<number>`coalesce(sum(${seasons.episodeCount}), 0)` })
@@ -68,13 +61,16 @@ export async function syncProgress(itemId: string) {
 
   const complete = regularTotal > 0 && regularWatched >= regularTotal;
 
+  // The visible "X of Y episodes" counts regular episodes only, the same
+  // way TMDB's number_of_episodes (Y) does. Specials still count toward
+  // hours through getWatchedTotals; they just never push X past Y.
   const changes: {
     episodesWatched: number;
     updatedAt: string;
     status?: string;
     watchedOn?: ReturnType<typeof sql<string>>;
   } = {
-    episodesWatched: watchedTotal,
+    episodesWatched: regularWatched,
     updatedAt: new Date().toISOString(),
   };
   if (complete) {
@@ -88,5 +84,5 @@ export async function syncProgress(itemId: string) {
 
   await db.update(libraryItems).set(changes).where(eq(libraryItems.id, itemId));
 
-  return { episodesWatched: watchedTotal, completed: complete };
+  return { episodesWatched: regularWatched, completed: complete };
 }

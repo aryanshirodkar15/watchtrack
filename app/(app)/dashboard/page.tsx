@@ -102,13 +102,12 @@ export default async function DashboardPage() {
           ) : null}
         </div>
 
-        <Link
-          href="/search"
-          className="mt-7 flex items-center gap-3 h-12 px-4 r-md max-w-xl transition-colors"
-          style={{ background: "var(--fill)", color: "var(--faint)" }}
-        >
+        {/* Phones: a full-width field. Desktop: a slim glass pill sized to sit
+            with the stat chips above it, with a keyboard hint. */}
+        <Link href="/search" className="home-search mt-7" aria-label="Search films, series, people, or describe a plot">
           <Icon name="search" size={19} />
-          <span className="text-[16px] truncate">Films, series, people, or describe a plot</span>
+          <span className="truncate">Films, series, people, or describe a plot</span>
+          <kbd className="home-search-kbd">/</kbd>
         </Link>
       </section>
 
