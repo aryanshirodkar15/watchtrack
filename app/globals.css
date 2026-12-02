@@ -696,6 +696,56 @@ body {
   .shelf-paddle:active {
     transform: scale(0.9);
   }
+
+  /* Desktop: the row stays inside the content column (no empty strip
+     out to the window edge), fits a whole number of cards, fades softly
+     where more continue, and keeps its paddles in view. */
+  @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+    .bleed-host {
+      --per-row: var(--shelf-per-row, 6);
+    }
+    .shelf {
+      margin-inline: 0;
+      padding-inline: 0;
+      scroll-padding-inline: 0;
+      cursor: grab;
+      -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+      mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+    }
+    .shelf[data-at-end="true"] {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+    .shelf[data-at-start="false"][data-at-end="false"] {
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+    }
+    .shelf[data-at-start="false"][data-at-end="true"] {
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 48px);
+      mask-image: linear-gradient(90deg, transparent, #000 48px);
+    }
+    .shelf[data-dragging="true"] {
+      cursor: grabbing;
+      scroll-snap-type: none;
+      scroll-behavior: auto;
+      user-select: none;
+    }
+    .shelf > * {
+      width: calc((100cqw - (var(--per-row) - 1) * var(--shelf-gap)) / var(--per-row)) !important;
+    }
+    .shelf-paddle:not(:disabled) {
+      opacity: 1;
+    }
+    /* Centered on the posters, not on posters plus captions. */
+    .shelf-paddle {
+      top: calc(10px + (100cqw - (var(--per-row) - 1) * var(--shelf-gap)) / var(--per-row) * 0.75);
+    }
+  }
+  @media (min-width: 768px) and (max-width: 1023px) and (hover: hover) and (pointer: fine) {
+    .bleed-host {
+      --per-row: calc(var(--shelf-per-row, 6) - 1);
+    }
+  }
   .shelf-paddle:disabled {
     opacity: 0 !important;
     pointer-events: none;
@@ -925,6 +975,18 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
   margin-top: 18px;
   padding: 4px 22px 4px 0;
   scrollbar-width: none;
+}
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .season-row {
+    cursor: grab;
+    scroll-behavior: smooth;
+  }
+  .season-row[data-dragging="true"] {
+    cursor: grabbing;
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+    user-select: none;
+  }
 }
 .season-row::-webkit-scrollbar {
   display: none;

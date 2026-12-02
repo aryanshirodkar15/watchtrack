@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/Icon";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
+import { useDesktopScroller } from "@/lib/useDesktopScroller";
 
 type Look = {
   id: string;
@@ -42,6 +43,8 @@ export default function SeasonalShelf() {
   const [data, setData] = useState<{ season: Look | null; results: Pick[] } | null>(null);
   const [added, setAdded] = useState<Set<string>>(new Set());
   const refreshStats = useStatsRefresh();
+  const row = useRef<HTMLDivElement>(null);
+  useDesktopScroller(row, { ready: !!data?.season && data.results.length > 0 });
 
   useEffect(() => {
     const d = new Date();
@@ -120,7 +123,7 @@ export default function SeasonalShelf() {
           {s.subtitle}
         </p>
 
-        <div className="season-row">
+        <div ref={row} className="season-row">
           {data.results.map((p) => {
             const title = p.title ?? p.name ?? "";
             const year = (p.release_date ?? p.first_air_date ?? "").slice(0, 4);

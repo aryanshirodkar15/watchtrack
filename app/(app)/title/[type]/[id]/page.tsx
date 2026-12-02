@@ -152,7 +152,7 @@ export default async function TitlePage({
       </section>
 
       {cast.length > 0 && (
-        <Shelf title="Cast">
+        <Shelf title="Cast" perRow={8} autoplay={false}>
           {cast.map((c) => (
             <div key={c.id} className="w-[96px] sm:w-[112px] text-center">
               <div
