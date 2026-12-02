@@ -63,12 +63,19 @@ export function DesktopNav({ isAdmin = false }: { isAdmin?: boolean }) {
   );
 }
 
+// Phones get the tabs without Search: as in iOS 26's own apps, search is
+// an action, not a place, so it floats as its own glass button beside the
+// tab bar, one tap away on every screen.
+const PHONE_TABS = LINKS.filter((l) => l.href !== "/search");
+
 // Phones: a floating glass capsule near the bottom, where a thumb can
-// reach it, with a liquid lens that flows to the active tab.
+// reach it, with a liquid lens that flows to the active tab, and the
+// round search button beside it.
 export function TabBar() {
   const pathname = usePathname();
   const badgeFor = useBadges();
-  const index = LINKS.findIndex((l) => pathname.startsWith(l.href));
+  const index = PHONE_TABS.findIndex((l) => pathname.startsWith(l.href));
+  const searching = pathname.startsWith("/search");
   const [moving, setMoving] = useState(false);
   const [pressed, setPressed] = useState(false);
   const last = useRef(index);
@@ -84,7 +91,8 @@ export function TabBar() {
 
   return (
     <nav className="tabbar md:hidden" aria-label="Main">
-      <div className="tabbar-pill glass">
+      <div className="tabbar-row">
+      <div className="tabbar-pill glass" style={{ ["--tabs" as string]: PHONE_TABS.length }}>
         <span
           aria-hidden
           className="tab-lens"
@@ -94,8 +102,8 @@ export function TabBar() {
         >
           <span />
         </span>
-        <div className="grid grid-cols-5 h-[54px]">
-          {LINKS.map((link, i) => {
+        <div className="grid h-[54px]" style={{ gridTemplateColumns: `repeat(${PHONE_TABS.length}, minmax(0, 1fr))` }}>
+          {PHONE_TABS.map((link, i) => {
             const active = i === index;
             return (
               <Link
@@ -120,6 +128,16 @@ export function TabBar() {
             );
           })}
         </div>
+      </div>
+      <Link
+        href="/search"
+        className="tabbar-search glass"
+        data-active={searching}
+        aria-label="Search"
+        aria-current={searching ? "page" : undefined}
+      >
+        <Icon name="search" size={24} strokeWidth={searching ? 2.4 : 1.9} />
+      </Link>
       </div>
     </nav>
   );
