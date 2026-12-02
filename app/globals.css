@@ -1295,6 +1295,7 @@ a.stat-cell:active {
 }
 .liquid-fill {
   position: relative;
+  display: block;
   height: 100%;
   min-width: 10px;
   border-radius: 999px;
@@ -1321,8 +1322,14 @@ a.stat-cell:active {
   border-radius: 999px;
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.55) 30%, rgba(255, 255, 255, 0.18));
 }
-/* Slim variant for progress on posters. */
+/* Slim variant for progress on posters, pinned along the poster's foot.
+   (Positioned here, not with utility classes: .liquid-track's own
+   position would override those and drop the bar out of place.) */
 .liquid-track[data-size="sm"] {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
   height: 5px;
   background: rgba(0, 0, 0, 0.42);
   box-shadow:

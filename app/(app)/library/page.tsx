@@ -58,8 +58,8 @@ function Tile({ item, showStatus, onOpen }: { item: Item; showStatus: boolean; o
           </span>
         )}
         {progress != null && (
-          <span aria-hidden className="liquid-track absolute inset-x-2.5 bottom-2.5" data-size="sm">
-            <span className="liquid-fill block" style={{ width: `${progress * 100}%` }} />
+          <span aria-hidden className="liquid-track" data-size="sm">
+            <span className="liquid-fill" style={{ width: `${progress * 100}%` }} />
           </span>
         )}
       </span>

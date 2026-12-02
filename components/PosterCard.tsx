@@ -47,8 +47,8 @@ export default function PosterCard({
         )}
         {badge && <span className="absolute top-2 left-2">{badge}</span>}
         {typeof progress === "number" && progress > 0 && (
-          <span aria-hidden className="liquid-track absolute inset-x-2.5 bottom-2.5" data-size="sm">
-            <span className="liquid-fill block" style={{ width: `${Math.min(progress, 1) * 100}%` }} />
+          <span aria-hidden className="liquid-track" data-size="sm">
+            <span className="liquid-fill" style={{ width: `${Math.min(progress, 1) * 100}%` }} />
           </span>
         )}
       </PosterFrame>
