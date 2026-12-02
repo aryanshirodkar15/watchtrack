@@ -51,7 +51,7 @@ export default function PrivacyPage() {
             <Row label="Account" detail="Your name, username, email address, and a one-way hash of your password." />
             <Row label="Your library" detail="The films and series you add, their status, your ratings, and which episodes you have marked watched." />
             <Row label="Social" detail="Who you are friends with, pending requests, your groups, and titles sent between you." />
-            <Row label="Recommendations" detail="Titles you swipe away, so the same picks stop resurfacing." />
+            <Row label="Recommendations" detail="Your swipes in both directions, which train your picks. Picks also learn, in aggregate, from what other people with similar taste kept: a title is only suggested that way once at least two people back it, and no one can see another person's library through it." />
             <Row label="Security" detail="Short-lived sign-in attempt counters, keyed by network address, used only for lockouts." />
           </div>
           <p>

@@ -151,6 +151,14 @@ CREATE TABLE IF NOT EXISTS messages (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   read_at TEXT
 );
+CREATE TABLE IF NOT EXISTS title_features (
+  tmdb_id INTEGER NOT NULL,
+  media_type TEXT NOT NULL,
+  tokens TEXT NOT NULL DEFAULT '{}',
+  title TEXT NOT NULL DEFAULT '',
+  fetched_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (tmdb_id, media_type)
+);
 CREATE TABLE IF NOT EXISTS provider_cache (
   tmdb_id INTEGER NOT NULL,
   media_type TEXT NOT NULL,

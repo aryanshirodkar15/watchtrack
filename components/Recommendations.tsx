@@ -20,6 +20,7 @@ type Rec = {
   vote_count?: number;
   genre_ids?: number[];
   because: string | null;
+  reason?: string;
   rank: number;
 };
 
@@ -502,7 +503,7 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
                 style={{ background: "linear-gradient(to top, rgba(0,0,0,0.92) 20%, rgba(0,0,0,0.55) 60%, transparent)" }}
               >
                 <p className="eyebrow line-clamp-1" style={{ color: "color-mix(in srgb, var(--bulb) 85%, white)" }}>
-                  {top.because ? `Because you liked ${top.because}` : "Trending this week"}
+                  {top.reason ?? (top.because ? `Because you liked ${top.because}` : "Trending this week")}
                 </p>
                 <Link
                   href={`/title/${top.media_type}/${top.id}`}

@@ -170,7 +170,7 @@ export const recPasses = sqliteTable(
 
 // Swipe interactions with the feature snapshot the deck showed at the time:
 // one row per title a user swiped, in either direction. This is the training
-// data for the learned preference model (lib/recModel.ts) — richer than
+// data for the learned preference model (lib/recs/) — richer than
 // rec_passes because it captures right swipes too, and the title's era,
 // rating, and popularity, so the model can learn more than genres.
 export const swipeEvents = sqliteTable(
@@ -218,6 +218,23 @@ export const providerCache = sqliteTable(
     tmdbId: integer("tmdb_id").notNull(),
     mediaType: text("media_type").notNull(), // 'movie' | 'tv'
     providers: text("providers").notNull().default("[]"),
+    fetchedAt: text("fetched_at").default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [primaryKey({ columns: [t.tmdbId, t.mediaType] })]
+);
+
+// What a title is made of, for the recommender: TMDB metadata flattened into
+// tokens (genres, plot keywords, director, lead cast, studio, language,
+// decade) with display names. Public catalog data, shared by every user and
+// fetched once per title, so ranking never waits on TMDB for a title it has
+// already seen. See lib/recs/features.ts.
+export const titleFeatures = sqliteTable(
+  "title_features",
+  {
+    tmdbId: integer("tmdb_id").notNull(),
+    mediaType: text("media_type").notNull(), // 'movie' | 'tv'
+    tokens: text("tokens").notNull().default("{}"), // JSON { token: label }
+    title: text("title").notNull().default(""),
     fetchedAt: text("fetched_at").default(sql`CURRENT_TIMESTAMP`),
   },
   (t) => [primaryKey({ columns: [t.tmdbId, t.mediaType] })]
