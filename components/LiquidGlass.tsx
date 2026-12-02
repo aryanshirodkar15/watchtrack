@@ -7,8 +7,9 @@ import { useEffect } from "react";
 // 1. Light (every browser). While the page scrolls, the glass catches it:
 //    the specular sheen glides across each panel, the rim's highlight
 //    swings around the edge, and both brighten with scroll speed before
-//    settling back. Driven by three CSS variables on <html>, so the CSS in
-//    globals.css does the painting and this only does arithmetic.
+//    settling back. Driven by three CSS variables written onto the glass
+//    elements currently on screen, so the CSS in globals.css does the
+//    painting and this only does arithmetic.
 //
 // 2. Refraction (Chromium only: Chrome, Edge, Android). Each glass panel
 //    gets its own SVG displacement filter, sized to it, that bends what is
@@ -18,6 +19,8 @@ import { useEffect } from "react";
 //    so there the panels keep layer 1 on a clear frosted base.
 
 const SELECTOR = ".glass, .liquid";
+// Everything that catches the light (the lighting layers in globals.css).
+const LIGHT_SELECTOR = ".glass, .liquid, .glass-lite, .icon-btn";
 
 export default function LiquidGlass() {
   useEffect(() => {
@@ -25,6 +28,48 @@ export default function LiquidGlass() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // ---------- Layer 1: light that follows the scroll ----------
+    // The three lighting variables are written onto the glass elements that
+    // are on screen, not onto <html>. Every element inherits from <html>, so
+    // writing there restyled the whole page every frame; written on a glass
+    // element, only that element and its few children are restyled. Same
+    // look, a fraction of the work.
+    const onScreen = new Set<HTMLElement>();
+    const seen = new WeakSet<HTMLElement>();
+    let current = { x: "50%", tilt: "0deg", energy: "0" };
+    const apply = (el: HTMLElement) => {
+      el.style.setProperty("--lg-x", current.x);
+      el.style.setProperty("--lg-tilt", current.tilt);
+      el.style.setProperty("--lg-energy", current.energy);
+    };
+    const visibility = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const el = e.target as HTMLElement;
+          if (e.isIntersecting) {
+            onScreen.add(el);
+            apply(el); // catch up on anything that changed while off screen
+          } else {
+            onScreen.delete(el);
+          }
+        }
+      },
+      { rootMargin: "120px 0px" },
+    );
+    const track = () => {
+      for (const el of document.querySelectorAll<HTMLElement>(LIGHT_SELECTOR)) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        visibility.observe(el);
+      }
+      for (const el of onScreen) if (!el.isConnected) onScreen.delete(el);
+    };
+    let trackPending = 0;
+    const tracker = new MutationObserver(() => {
+      if (!trackPending) trackPending = requestAnimationFrame(() => ((trackPending = 0), track()));
+    });
+    tracker.observe(document.body, { childList: true, subtree: true });
+    track();
+
     let lastY = window.scrollY;
     let energy = 0;
     let raf = 0;
@@ -34,13 +79,13 @@ export default function LiquidGlass() {
       lastY = y;
       // Speed feeds the energy; it then eases back to rest.
       energy = Math.min(1, energy * 0.9 + Math.min(1, Math.abs(dy) / 60) * 0.35);
-      const x = 50 + 38 * Math.sin(y / 260);
-      const tilt = 28 * Math.sin(y / 340);
-      root.style.setProperty("--lg-x", `${x.toFixed(1)}%`);
-      root.style.setProperty("--lg-tilt", `${tilt.toFixed(1)}deg`);
-      root.style.setProperty("--lg-energy", energy.toFixed(3));
       raf = energy > 0.01 ? requestAnimationFrame(paint) : 0;
-      if (!raf) root.style.setProperty("--lg-energy", "0");
+      current = {
+        x: `${(50 + 38 * Math.sin(y / 260)).toFixed(1)}%`,
+        tilt: `${(28 * Math.sin(y / 340)).toFixed(1)}deg`,
+        energy: raf ? energy.toFixed(3) : "0",
+      };
+      for (const el of onScreen) apply(el);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(paint);
@@ -58,6 +103,9 @@ export default function LiquidGlass() {
 
     return () => {
       window.removeEventListener("scroll", onScroll);
+      visibility.disconnect();
+      tracker.disconnect();
+      cancelAnimationFrame(trackPending);
       cancelAnimationFrame(raf);
       cleanupRefraction();
       root.classList.remove("lg-refract");
