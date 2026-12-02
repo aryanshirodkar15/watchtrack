@@ -1,17 +1,21 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { DESKTOP_QUERY } from "@/lib/useDesktopScroller";
 
-// The top bar gets out of the way: scrolling down (content moving up)
-// slides it off the top, and the first scroll back up brings it down
-// again. Near the top of the page it always shows, and it stays put while
-// its account menu is open.
+// On phones the top bar gets out of the way: scrolling down (content
+// moving up) slides it off the top, and the first scroll back up brings
+// it down again. Near the top of the page it always shows, and it stays
+// put while its account menu is open. On computers, where height is not
+// scarce and the bar holds search, it simply stays.
 export default function AutoHideHeader({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const desktop = window.matchMedia(DESKTOP_QUERY);
+    if (desktop.matches) return;
     let lastY = Math.max(0, window.scrollY);
     let travel = 0; // distance moved in the current direction
     let hidden = false;
