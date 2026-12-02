@@ -141,7 +141,7 @@ export default function SeasonalShelf() {
           Watchtrack picks for the season
         </p>
         <h2 className="title-md mt-1">{s.title}</h2>
-        <p className="text-[15px] mt-1 max-w-xl" style={{ color: "rgba(255,255,255,0.72)" }}>
+        <p className="text-[15px] mt-1 text-pretty" style={{ color: "rgba(255,255,255,0.72)" }}>
           {s.subtitle}
         </p>
         </div>
