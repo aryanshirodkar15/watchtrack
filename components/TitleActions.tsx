@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import RatingSlider from "@/components/RatingSlider";
+import Icon from "@/components/Icon";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
 
 // Add-to-library controls for the title page: Add -> status choice ->
@@ -115,35 +116,32 @@ export default function TitleActions({
   }
 
   if (phase.name === "loading") {
-    return <div className="skeleton h-10 w-44" />;
+    return <div className="skeleton h-11 w-44 r-pill" />;
   }
 
   if (phase.name === "inLibrary") {
     return (
-      <p
-        className="inline-block text-sm px-4 py-2.5 border capitalize"
-        style={{ color: "var(--good)", borderColor: "var(--ink-line)", background: "var(--ink-raised)" }}
-      >
-        ✓ In your library · {phase.status}
+      <p className="chip min-h-[44px] px-5 text-[15px] pointer-events-none" style={{ color: "var(--good)" }}>
+        <Icon name="check" size={18} strokeWidth={2.6} />
+        <span className="capitalize">In your library: {phase.status}</span>
       </p>
     );
   }
 
   if (phase.name === "added") {
     return (
-      <div className="flex items-stretch gap-2">
-        <p
-          className="text-sm px-4 py-2.5 border capitalize"
-          style={{ color: "var(--good)", borderColor: "var(--ink-line)", background: "var(--ink-raised)" }}
-        >
-          ✓ {phase.status}
+      <div className="flex items-center gap-2">
+        <p className="chip min-h-[44px] px-5 text-[15px] pointer-events-none flex-col items-start gap-0" style={{ color: "var(--good)" }}>
+          <span className="flex items-center gap-1.5 capitalize">
+            <Icon name="check" size={18} strokeWidth={2.6} /> {phase.status}
+          </span>
           {phase.detail && (
-            <span className="mono text-[9px] uppercase tracking-wider block" style={{ color: "var(--muted)" }}>
+            <span className="text-[12px] font-normal" style={{ color: "var(--muted)" }}>
               {phase.detail}
             </span>
           )}
         </p>
-        <button onClick={undo} className="chip text-xs px-3">
+        <button onClick={undo} className="btn-ghost">
           Undo
         </button>
       </div>
@@ -152,7 +150,7 @@ export default function TitleActions({
 
   if (phase.name === "rate") {
     return (
-      <div className="max-w-xs">
+      <div className="w-72 max-w-full">
         <RatingSlider
           onSave={saveRating}
           onSkip={() =>
@@ -166,14 +164,13 @@ export default function TitleActions({
   if (phase.name === "seasons") {
     return (
       <div className="flex items-center gap-3 flex-wrap">
-        <span className="mono text-[10px] uppercase tracking-wider" style={{ color: "var(--bulb)" }}>
+        <span className="text-[14px] font-medium" style={{ color: "var(--muted)" }}>
           How far in are you?
         </span>
         <select
           defaultValue=""
           onChange={(e) => pickSeasons(Number(e.target.value))}
-          className="field text-xs py-2 w-44"
-          style={{ background: "var(--ink)" }}
+          className="field w-48"
         >
           <option value="" disabled>
             Seasons finished
@@ -189,15 +186,25 @@ export default function TitleActions({
   }
 
   if (phase.name === "saving") {
-    return <p className="text-sm" style={{ color: "var(--muted)" }}>Saving...</p>;
+    return (
+      <p className="min-h-[44px] flex items-center text-[15px]" style={{ color: "var(--muted)" }}>
+        Saving...
+      </p>
+    );
   }
 
   if (phase.name === "choosing") {
     return (
       <div className="flex gap-2 flex-wrap">
         {STATUS_OPTIONS.map((s) => (
-          <button key={s} onClick={() => choose(s)} className="chip text-xs px-4 py-2 capitalize">
-            {s === "watchlist" ? "+ Watchlist" : s === "completed" ? "✓ Completed" : "▶ Watching"}
+          <button key={s} onClick={() => choose(s)} className={s === "completed" ? "btn" : "btn-ghost"}>
+            <Icon
+              name={s === "watchlist" ? "plus" : s === "completed" ? "check" : "play"}
+              size={17}
+              strokeWidth={2.4}
+              filled={s === "watching"}
+            />
+            {s === "watchlist" ? "Watchlist" : s === "completed" ? "Completed" : "Watching"}
           </button>
         ))}
       </div>
@@ -205,8 +212,8 @@ export default function TitleActions({
   }
 
   return (
-    <button onClick={() => setPhase({ name: "choosing" })} className="btn text-sm">
-      + Add to library
+    <button onClick={() => setPhase({ name: "choosing" })} className="btn">
+      <Icon name="plus" size={18} strokeWidth={2.4} /> Add to library
     </button>
   );
 }

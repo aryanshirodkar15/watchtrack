@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section data-reveal className="space-y-3">
-      <h2 className="display text-2xl">{title}</h2>
+      <h2 className="title-md">{title}</h2>
       <div className="text-sm leading-relaxed space-y-3" style={{ color: "var(--muted)" }}>
         {children}
       </div>
@@ -24,17 +24,17 @@ export default function TermsPage() {
     <main className="relative z-10 min-h-screen">
       <div className="max-w-2xl mx-auto px-5 py-14 space-y-12">
         <div data-reveal>
-          <Link href="/" className="mono text-xs uppercase tracking-wider hover:opacity-70" style={{ color: "var(--muted)" }}>
+          <Link href="/" className="eyebrow hover:opacity-70" style={{ color: "var(--muted)" }}>
             ← Watchtrack
           </Link>
-          <h1 className="display text-4xl sm:text-5xl mt-3 mb-2">TERMS &amp; DISCLAIMER</h1>
+          <h1 className="title-lg mt-3 mb-2">Terms &amp; disclaimer</h1>
           <p className="text-sm" style={{ color: "var(--muted)" }}>
             Plain terms for a personal project. By creating an account or using Watchtrack, you
             agree to these.
           </p>
         </div>
 
-        <Section title="THE SHORT VERSION">
+        <Section title="The short version">
           <p>
             Watchtrack is a free hobby project, offered as-is. You are responsible for what you
             type here, and the developer is not responsible for what other people type. Be decent,
@@ -42,7 +42,7 @@ export default function TermsPage() {
           </p>
         </Section>
 
-        <Section title="YOU ARE RESPONSIBLE FOR WHAT YOU POST">
+        <Section title="You are responsible for what you post">
           <p>
             Anything you type &mdash; chat messages, notes, ratings, your username and display
             name, and anything you send to a friend or a group &mdash; is your own content and your
@@ -51,7 +51,7 @@ export default function TermsPage() {
           </p>
         </Section>
 
-        <Section title="THE DEVELOPER IS NOT LIABLE FOR USER CONTENT">
+        <Section title="The developer is not liable for user content">
           <p>
             Watchtrack lets users send messages and notes to one another. That content is created
             by users, not by the developer. Under Section 230 of the Communications Decency Act
@@ -68,7 +68,7 @@ export default function TermsPage() {
           </p>
         </Section>
 
-        <Section title="RULES FOR WHAT YOU POST">
+        <Section title="Rules for what you post">
           <p>Do not use Watchtrack to post, send, or store anything that:</p>
           <ul className="list-disc pl-5 space-y-1.5">
             <li>breaks the law, or encourages others to;</li>
@@ -85,7 +85,7 @@ export default function TermsPage() {
           </p>
         </Section>
 
-        <Section title="COPYRIGHT">
+        <Section title="Copyright">
           <p>
             Watchtrack is not for sharing copyrighted video or files; it stores your notes about
             titles, not the titles themselves. If you believe something a user posted infringes
@@ -96,7 +96,7 @@ export default function TermsPage() {
           </p>
         </Section>
 
-        <Section title="NO WARRANTY, AND LIMITED LIABILITY">
+        <Section title="No warranty, and limited liability">
           <p>
             Watchtrack is provided &ldquo;as is&rdquo; and &ldquo;as available,&rdquo; with no
             warranties of any kind, express or implied, including any implied warranty of
@@ -111,7 +111,7 @@ export default function TermsPage() {
           </p>
         </Section>
 
-        <Section title="CHANGES">
+        <Section title="Changes">
           <p>
             These terms may change as the project changes. The current version always lives at this
             page. Continuing to use Watchtrack after a change means you accept the updated terms.

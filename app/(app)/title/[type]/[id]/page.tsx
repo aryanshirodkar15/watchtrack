@@ -3,6 +3,8 @@ import { getFullDetails } from "@/lib/tmdb";
 import { formatHours } from "@/lib/stats";
 import TitleActions from "@/components/TitleActions";
 import ShareSheet from "@/components/ShareSheet";
+import Shelf from "@/components/Shelf";
+import Icon from "@/components/Icon";
 
 type CastMember = {
   id: number;
@@ -27,8 +29,8 @@ export default async function TitlePage({
     d = await getFullDetails(tmdbId, type);
   } catch {
     return (
-      <div className="py-16 text-center">
-        <p className="text-sm" style={{ color: "var(--muted)" }}>
+      <div className="py-20 text-center">
+        <p className="text-[15px]" style={{ color: "var(--muted)" }}>
           Could not load this title from TMDB. Try again in a minute.
         </p>
       </div>
@@ -38,7 +40,7 @@ export default async function TitlePage({
   const title: string = d.title ?? d.name ?? "Untitled";
   const year = (d.release_date ?? d.first_air_date ?? "").slice(0, 4);
   const genres: string[] = (d.genres ?? []).map((g: { name: string }) => g.name);
-  const cast: CastMember[] = (d.credits?.cast ?? []).slice(0, 8);
+  const cast: CastMember[] = (d.credits?.cast ?? []).slice(0, 12);
   const providers: ProviderEntry[] = d["watch/providers"]?.results?.US?.flatrate ?? [];
   const runtimeLine =
     type === "movie"
@@ -46,153 +48,149 @@ export default async function TitlePage({
         ? formatHours(d.runtime)
         : null
       : [
-          d.number_of_seasons &&
-            `${d.number_of_seasons} season${d.number_of_seasons === 1 ? "" : "s"}`,
-          d.number_of_episodes && `${d.number_of_episodes} episodes`,
-          d.episode_run_time?.[0] && `~${d.episode_run_time[0]}m/ep`,
+          d.number_of_seasons && `${d.number_of_seasons} season${d.number_of_seasons === 1 ? "" : "s"}`,
+          d.episode_run_time?.[0] && `${d.episode_run_time[0]}m episodes`,
         ]
           .filter(Boolean)
-          .join(" · ");
+          .join(", ");
+  const meta = [year, type === "tv" ? "Series" : "Film", runtimeLine, genres.slice(0, 3).join(", ")].filter(Boolean);
+  const backdrop = d.backdrop_path
+    ? `https://image.tmdb.org/t/p/w1280${d.backdrop_path}`
+    : d.poster_path
+    ? `https://image.tmdb.org/t/p/w780${d.poster_path}`
+    : null;
 
   return (
-    <div className="space-y-12">
-      {/* Backdrop hero */}
-      {d.backdrop_path && (
-        <div
-          className="relative -mx-4 sm:-mx-6 -mt-10 h-56 sm:h-72 overflow-hidden"
-          style={{ borderBottom: "1px solid var(--ink-line)" }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`https://image.tmdb.org/t/p/w1280${d.backdrop_path}`}
-            alt=""
-            className="w-full h-full object-cover opacity-40"
-          />
-          <div
-            className="absolute inset-0"
-            style={{ background: "linear-gradient(to top, var(--ink), transparent 70%)" }}
-          />
-        </div>
-      )}
-
-      <section data-reveal className="flex flex-col sm:flex-row gap-8">
-        <div className="poster w-40 sm:w-48 shrink-0 aspect-[2/3]">
-          {d.poster_path ? (
-            // eslint-disable-next-line @next/next/no-img-element
+    <div className="space-y-14">
+      {/* Cinematic hero: artwork bleeding edge to edge, fading into the page. */}
+      <section className="relative -mt-6 sm:-mt-10" style={{ marginInline: "calc(50% - 50vw)" }}>
+        {backdrop && (
+          <div aria-hidden className="absolute inset-0 overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={`https://image.tmdb.org/t/p/w342${d.poster_path}`}
-              alt={title}
+              src={backdrop}
+              alt=""
               className="w-full h-full object-cover"
+              style={
+                d.backdrop_path
+                  ? { opacity: 0.55, objectPosition: "center 25%" }
+                  : { opacity: 0.5, filter: "blur(48px) saturate(1.3)", transform: "scale(1.2)" }
+              }
             />
-          ) : (
-            <span className="block p-3 text-sm font-semibold">{title}</span>
-          )}
-        </div>
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(to top, var(--ink) 4%, color-mix(in srgb, var(--ink) 70%, transparent) 45%, color-mix(in srgb, var(--ink) 25%, transparent)), linear-gradient(to right, color-mix(in srgb, var(--ink) 75%, transparent), transparent 70%)",
+              }}
+            />
+          </div>
+        )}
 
-        <div className="min-w-0 flex-1">
-          <p className="mono text-xs uppercase tracking-[0.3em] mb-3" style={{ color: "var(--bulb)" }}>
-            {type === "tv" ? "Series" : "Film"}
-            {year && ` / ${year}`}
-          </p>
-          <h1 className="display leading-none mb-3" style={{ fontSize: "clamp(2.2rem, 6vw, 4rem)" }}>
-            {title.toUpperCase()}
-          </h1>
-          {d.tagline && (
-            <p className="text-sm italic mb-3" style={{ color: "var(--muted)" }}>
-              {d.tagline}
+        <div
+          data-reveal
+          className="relative max-w-6xl mx-auto px-[var(--gutter)] pt-10 sm:pt-28 pb-2 flex flex-col sm:flex-row sm:items-end gap-6 sm:gap-9"
+        >
+          <div
+            className="poster w-36 sm:w-52 shrink-0 aspect-[2/3]"
+            style={{ boxShadow: "0 30px 60px -20px rgba(0,0,0,0.9), inset 0 0 0 1px rgba(255,255,255,0.1)" }}
+          >
+            {d.poster_path ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={`https://image.tmdb.org/t/p/w500${d.poster_path}`} alt={title} className="w-full h-full object-cover" />
+            ) : (
+              <span className="flex h-full items-end p-3 text-sm font-semibold">{title}</span>
+            )}
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <h1 className="title-xl">{title}</h1>
+            <p className="text-[15px] mt-2.5 tnum" style={{ color: "var(--muted)" }}>
+              {meta.join("  ·  ")}
             </p>
-          )}
-
-          <p className="mono text-xs uppercase tracking-wider mb-4" style={{ color: "var(--muted)" }}>
-            {[
-              d.vote_average && `★ ${d.vote_average.toFixed(1)} (${(d.vote_count ?? 0).toLocaleString()} votes)`,
-              runtimeLine,
-              genres.join(" / "),
-            ]
-              .filter(Boolean)
-              .join("   ·   ")}
-          </p>
-
-          <p className="text-sm leading-relaxed max-w-2xl mb-6" style={{ color: "var(--paper)" }}>
-            {d.overview || "No description available."}
-          </p>
-
-          {providers.length > 0 && (
-            <div className="flex items-center gap-2 mb-6 flex-wrap">
-              <span className="mono text-[10px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
-                Streaming on
-              </span>
-              {providers.map((p) => (
-                <span
-                  key={p.provider_name}
-                  className="flex items-center gap-1.5 text-xs px-2 py-1 border"
-                  style={{ borderColor: "var(--ink-line)", background: "var(--ink-raised)" }}
-                >
-                  {p.logo_path && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={`https://image.tmdb.org/t/p/w45${p.logo_path}`}
-                      alt=""
-                      className="w-4 h-4 object-cover"
-                    />
-                  )}
-                  {p.provider_name}
+            {d.vote_average ? (
+              <p className="text-[14px] mt-1.5 flex items-center gap-1.5 tnum" style={{ color: "var(--muted)" }}>
+                <Icon name="star" size={14} filled style={{ color: "var(--bulb)" }} />
+                <span className="font-semibold" style={{ color: "var(--paper)" }}>
+                  {d.vote_average.toFixed(1)}
                 </span>
-              ))}
-            </div>
-          )}
+                <span>from {(d.vote_count ?? 0).toLocaleString()} ratings on TMDB</span>
+              </p>
+            ) : null}
+            {d.tagline && (
+              <p className="text-[17px] italic mt-4" style={{ color: "var(--paper)" }}>
+                {d.tagline}
+              </p>
+            )}
+            <p className="text-[16px] leading-relaxed max-w-2xl mt-3" style={{ color: "var(--muted)" }}>
+              {d.overview || "No description available."}
+            </p>
 
-          <TitleActions tmdbId={tmdbId} mediaType={type} />
-          <ShareSheet tmdbId={tmdbId} mediaType={type} />
+            {providers.length > 0 && (
+              <div className="flex items-center gap-2 mt-5 flex-wrap">
+                <span className="text-[13px]" style={{ color: "var(--faint)" }}>
+                  Streaming on
+                </span>
+                {providers.map((p) => (
+                  <span key={p.provider_name} className="chip h-8 pl-1 pr-3 text-[13px] pointer-events-none">
+                    {p.logo_path && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={`https://image.tmdb.org/t/p/w45${p.logo_path}`} alt="" className="w-6 h-6 r-xs g2 object-cover" />
+                    )}
+                    {p.provider_name}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-6 flex flex-wrap items-start gap-3">
+              <TitleActions tmdbId={tmdbId} mediaType={type} />
+              <ShareSheet tmdbId={tmdbId} mediaType={type} title={title} />
+            </div>
+          </div>
         </div>
       </section>
 
       {cast.length > 0 && (
-        <section data-reveal>
-          <h2 className="display text-2xl mb-4">CAST</h2>
-          <div className="flex gap-4 overflow-x-auto pb-2">
-            {cast.map((c) => (
-              <div key={c.id} className="w-24 shrink-0">
-                <div
-                  className="aspect-[2/3] overflow-hidden mb-2"
-                  style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
-                >
-                  {c.profile_path && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={`https://image.tmdb.org/t/p/w185${c.profile_path}`}
-                      alt={c.name}
-                      loading="lazy"
-                      className="w-full h-full object-cover"
-                    />
-                  )}
-                </div>
-                <p className="text-xs font-semibold leading-tight line-clamp-2">{c.name}</p>
-                {c.character && (
-                  <p className="text-[10px] mt-0.5 line-clamp-2" style={{ color: "var(--muted)" }}>
-                    {c.character}
-                  </p>
+        <Shelf title="Cast">
+          {cast.map((c) => (
+            <div key={c.id} className="w-[96px] sm:w-[112px] text-center">
+              <div
+                className="mx-auto w-[84px] h-[84px] sm:w-[100px] sm:h-[100px] r-pill overflow-hidden flex items-center justify-center"
+                style={{ background: "linear-gradient(160deg, #3a3a3d, #232326)" }}
+              >
+                {c.profile_path ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`https://image.tmdb.org/t/p/w185${c.profile_path}`} alt={c.name} loading="lazy" className="w-full h-full object-cover" />
+                ) : (
+                  <Icon name="person" size={34} strokeWidth={1.4} style={{ color: "var(--faint)" }} />
                 )}
               </div>
-            ))}
-          </div>
-        </section>
+              <p className="text-[13px] font-medium leading-tight line-clamp-2 mt-2.5">{c.name}</p>
+              {c.character && (
+                <p className="text-[12px] mt-0.5 line-clamp-1" style={{ color: "var(--faint)" }}>
+                  {c.character}
+                </p>
+              )}
+            </div>
+          ))}
+        </Shelf>
       )}
 
       {type === "tv" && Array.isArray(d.seasons) && d.seasons.length > 0 && (
         <section data-reveal>
-          <h2 className="display text-2xl mb-4">SEASONS</h2>
-          <div className="space-y-2 max-w-lg">
+          <h2 className="title-md mb-4">Seasons</h2>
+          <div className="group-list max-w-xl">
             {d.seasons
               .filter((s: { season_number: number }) => s.season_number > 0)
               .map((s: { season_number: number; name: string; episode_count: number; air_date: string | null }) => (
-                <div key={s.season_number} className="panel flex items-center gap-3 p-3">
-                  <span className="mono text-sm tabular-nums w-8" style={{ color: "var(--bulb)" }}>
+                <div key={s.season_number} className="flex items-center gap-3 px-4 py-3">
+                  <span className="tnum text-[15px] font-semibold w-6" style={{ color: "var(--bulb)" }}>
                     {s.season_number}
                   </span>
-                  <span className="text-sm flex-1 truncate">{s.name}</span>
-                  <span className="mono text-xs" style={{ color: "var(--muted)" }}>
-                    {s.episode_count} eps{s.air_date ? ` · ${s.air_date.slice(0, 4)}` : ""}
+                  <span className="text-[15px] flex-1 truncate">{s.name}</span>
+                  <span className="tnum text-[13px]" style={{ color: "var(--muted)" }}>
+                    {s.episode_count} episodes{s.air_date ? `, ${s.air_date.slice(0, 4)}` : ""}
                   </span>
                 </div>
               ))}

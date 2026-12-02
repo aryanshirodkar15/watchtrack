@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useLiveUpdates } from "@/components/LiveUpdates";
+import Shelf from "@/components/Shelf";
+import PosterCard from "@/components/PosterCard";
+import Icon from "@/components/Icon";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
 
 type FRec = {
@@ -58,54 +60,40 @@ export default function FriendRecs() {
   if (recs.length === 0) return null;
 
   return (
-    <section data-reveal>
-      <div className="flex items-baseline gap-3 mb-1">
-        <h2 className="display text-2xl">FROM YOUR FRIENDS</h2>
-        <span className="mono text-[10px] uppercase tracking-[0.25em]" style={{ color: "var(--bulb)" }}>
-          {recs.length} waiting
-        </span>
-      </div>
-      <p className="text-sm mb-5" style={{ color: "var(--muted)" }}>
-        Titles your friends think you should watch.
-      </p>
-
-      <div data-stagger className="flex gap-4 overflow-x-auto pb-3 pt-1">
-        {recs.map((rec) => (
-          <div key={key(rec)} className="w-32 shrink-0 flex flex-col">
-            <Link href={`/title/${rec.mediaType}/${rec.tmdbId}`} className="poster aspect-[2/3]" title={rec.title}>
-              {rec.posterPath ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={`https://image.tmdb.org/t/p/w342${rec.posterPath}`}
-                  alt={rec.title}
-                  loading="lazy"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span className="block p-2 text-[11px] leading-tight font-semibold">{rec.title}</span>
-              )}
-            </Link>
-            <p className="text-xs font-semibold leading-tight line-clamp-1 mt-2">{rec.title}</p>
-            <p className="mono text-[9px] uppercase tracking-wider mt-0.5 line-clamp-1" style={{ color: "var(--bulb)" }}>
-              From {rec.fromUsername ? `@${rec.fromUsername}` : rec.fromName}
+    <Shelf
+      title="From your friends"
+      subtitle={`${recs.length} ${recs.length === 1 ? "pick" : "picks"} your friends think you should watch.`}
+    >
+      {recs.map((rec) => (
+        <PosterCard
+          key={key(rec)}
+          href={`/title/${rec.mediaType}/${rec.tmdbId}`}
+          title={rec.title}
+          posterPath={rec.posterPath}
+          caption={rec.title}
+          subcaption={`From ${rec.fromUsername ? `@${rec.fromUsername}` : rec.fromName}`}
+        >
+          {added.has(key(rec)) ? (
+            <p className="mt-2 h-8 flex items-center gap-1 text-[13px] font-medium" style={{ color: "var(--good)" }}>
+              <Icon name="check" size={16} strokeWidth={2.4} /> Added
             </p>
-            {added.has(key(rec)) ? (
-              <p className="mt-2 text-[11px] text-center py-1.5 border" style={{ color: "var(--good)", borderColor: "var(--ink-line)" }}>
-                ✓ Watchlisted
-              </p>
-            ) : (
-              <div className="flex gap-1 mt-2">
-                <button onClick={() => addToWatchlist(rec)} className="btn flex-1 text-[11px] py-1.5" style={{ paddingLeft: 0, paddingRight: 0 }}>
-                  + List
-                </button>
-                <button onClick={() => dismiss(rec)} className="chip text-[11px] px-2.5" title="Dismiss">
-                  ✕
-                </button>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </section>
+          ) : (
+            <div className="flex gap-1.5 mt-2">
+              <button onClick={() => addToWatchlist(rec)} className="chip flex-1 h-8 text-[13px]">
+                <Icon name="plus" size={15} strokeWidth={2.4} /> Watchlist
+              </button>
+              <button
+                onClick={() => dismiss(rec)}
+                className="icon-btn w-8 h-8"
+                aria-label={`Dismiss ${rec.title}`}
+                title="Dismiss"
+              >
+                <Icon name="x" size={14} strokeWidth={2.4} />
+              </button>
+            </div>
+          )}
+        </PosterCard>
+      ))}
+    </Shelf>
   );
 }

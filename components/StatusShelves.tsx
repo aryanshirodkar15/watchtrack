@@ -1,4 +1,5 @@
-import Link from "next/link";
+import Shelf from "@/components/Shelf";
+import PosterCard from "@/components/PosterCard";
 
 type ShelfItem = {
   id: string;
@@ -8,73 +9,63 @@ type ShelfItem = {
   posterPath: string | null;
   status: string;
   updatedAt: string | null;
+  episodesWatched?: number;
+  totalEpisodes?: number | null;
 };
 
-// Completed leads: the dashboard's job is answering "what have I watched?"
-const SHELVES = [
-  { status: "completed", label: "COMPLETED" },
-  { status: "watching", label: "WATCHING" },
-  { status: "watchlist", label: "WATCHLIST" },
-  { status: "dropped", label: "DROPPED" },
-];
-
-// Poster thumbnails grouped by status, most recently touched first. Each
-// shelf links into the library pre-filtered to that status.
-export default function StatusShelves({ items }: { items: ShelfItem[] }) {
-  const shelves = SHELVES.map((shelf) => ({
-    ...shelf,
-    items: items
-      .filter((i) => i.status === shelf.status)
-      .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "")),
-  })).filter((shelf) => shelf.items.length > 0);
-
-  if (shelves.length === 0) return null;
+// One library status as a shelf, most recently touched first.
+// The header links into the library pre-filtered to that status. Series in
+// progress show how far through they are.
+export function StatusShelf({
+  items,
+  status,
+  title,
+  subtitle,
+}: {
+  items: ShelfItem[];
+  status: "completed" | "watching" | "watchlist" | "dropped";
+  title: string;
+  subtitle?: string;
+}) {
+  const list = items
+    .filter((i) => i.status === status)
+    .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+  if (list.length === 0) return null;
 
   return (
-    <section className="space-y-10">
-      {shelves.map((shelf) => (
-        <div key={shelf.status} data-reveal>
-          <div className="flex items-baseline justify-between mb-4">
-            <h2 className="display text-2xl">
-              {shelf.label}{" "}
-              <span className="mono text-sm align-middle" style={{ color: "var(--muted)" }}>
-                {shelf.items.length}
-              </span>
-            </h2>
-            <Link
-              href={`/library?filter=${shelf.status}`}
-              className="text-xs underline"
-              style={{ color: "var(--bulb)" }}
-            >
-              View all
-            </Link>
-          </div>
-          <div data-stagger className="flex gap-3 overflow-x-auto pb-2">
-            {shelf.items.map((item) => (
-              <Link
-                key={item.id}
-                href={`/title/${item.mediaType}/${item.tmdbId}`}
-                title={item.title}
-                className="poster w-24 shrink-0 aspect-[2/3]"
-              >
-                {item.posterPath ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={`https://image.tmdb.org/t/p/w200${item.posterPath}`}
-                    alt={item.title}
-                    loading="lazy"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span className="block p-2 text-[11px] leading-tight font-semibold">
-                    {item.title}
-                  </span>
-                )}
-              </Link>
-            ))}
-          </div>
-        </div>
-      ))}
-    </section>
+    <Shelf title={title} href={`/library?filter=${status}`} subtitle={subtitle}>
+      {list.map((item) => {
+        const progress =
+          status === "watching" && item.totalEpisodes
+            ? (item.episodesWatched ?? 0) / item.totalEpisodes
+            : null;
+        return (
+          <PosterCard
+            key={item.id}
+            href={`/title/${item.mediaType}/${item.tmdbId}`}
+            title={item.title}
+            posterPath={item.posterPath}
+            progress={progress}
+            subcaption={
+              status === "watching" && item.totalEpisodes
+                ? `${item.episodesWatched ?? 0} of ${item.totalEpisodes} episodes`
+                : undefined
+            }
+          />
+        );
+      })}
+    </Shelf>
+  );
+}
+
+// Kept for any caller that still wants every status at once.
+export default function StatusShelves({ items }: { items: ShelfItem[] }) {
+  return (
+    <div className="space-y-12">
+      <StatusShelf items={items} status="watching" title="Continue watching" />
+      <StatusShelf items={items} status="watchlist" title="Watchlist" />
+      <StatusShelf items={items} status="completed" title="Recently watched" />
+      <StatusShelf items={items} status="dropped" title="Dropped" />
+    </div>
   );
 }

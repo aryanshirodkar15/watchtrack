@@ -87,7 +87,7 @@ function PosterRow({
               {ranked && (
                 <span
                   aria-hidden
-                  className="display absolute bottom-0 left-1 text-5xl leading-none pointer-events-none select-none"
+                  className="title-lg absolute bottom-0 left-1 pointer-events-none select-none"
                   style={{
                     color: "transparent",
                     WebkitTextStroke: "2px var(--paper)",
@@ -180,10 +180,10 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
   return (
     <div className="space-y-14">
       <section data-reveal>
-        <Link href="/friends" className="mono text-xs uppercase tracking-wider hover:opacity-70" style={{ color: "var(--muted)" }}>
+        <Link href="/friends" className="eyebrow hover:opacity-70" style={{ color: "var(--muted)" }}>
           ← Friends
         </Link>
-        <h1 className="display text-5xl mt-2 mb-1">{friend.name.toUpperCase()}</h1>
+        <h1 className="title-lg mt-2 mb-1">{friend.name}</h1>
         <p className="text-sm" style={{ color: "var(--muted)" }}>
           {stats.totalHours.toLocaleString()} hours on screen, {stats.totalDays} days straight,
           across {stats.movieCount} {stats.movieCount === 1 ? "film" : "films"} and{" "}
@@ -199,15 +199,15 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
         className="frame p-6"
         style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
       >
-        <p className="mono text-xs uppercase tracking-[0.3em] mb-4" style={{ color: "var(--bulb)" }}>
+        <p className="eyebrow mb-4" style={{ color: "var(--bulb)" }}>
           Your blend
         </p>
         <div className="flex items-baseline gap-3 flex-wrap mb-1">
           <span className="mono font-semibold tabular-nums leading-none" style={{ fontSize: "clamp(2.5rem, 8vw, 4.5rem)" }}>
             {blend.match}%
           </span>
-          <span className="display text-2xl" style={{ color: "var(--muted)" }}>
-            TASTE MATCH
+          <span className="title-md" style={{ color: "var(--muted)" }}>
+            Taste match
           </span>
         </div>
         <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
@@ -216,8 +216,8 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
 
         {blend.common.length > 0 && (
           <div className="mb-6">
-            <h3 className="display text-xl mb-2">
-              YOU BOTH WATCHED{" "}
+            <h3 className="title-sm mb-2">
+              You both watched{" "}
               <span className="mono text-sm align-middle" style={{ color: "var(--muted)" }}>
                 {blend.common.length}
               </span>
@@ -229,8 +229,8 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
 
         {blend.forYou.length > 0 && (
           <div>
-            <h3 className="display text-xl mb-2">
-              FROM THEIR LIBRARY, FOR YOU {viewAll("forYou", blend.forYou.length)}
+            <h3 className="title-sm mb-2">
+              From their library, for you {viewAll("forYou", blend.forYou.length)}
             </h3>
             <p className="text-xs mb-2" style={{ color: "var(--muted)" }}>
               Their highest-rated titles you haven&apos;t logged. Tap one to see it, or
@@ -243,8 +243,8 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
 
       {topRated.length > 0 && (
         <section data-reveal>
-          <h2 className="display text-2xl mb-1">
-            {friend.name.split(" ")[0].toUpperCase()}&apos;S TOP {topRated.length}
+          <h2 className="title-md mb-1">
+            {friend.name.split(" ")[0]}&apos;s top {topRated.length}
             {viewAll("top", topRated.length)}
           </h2>
           <p className="text-sm mb-3" style={{ color: "var(--muted)" }}>
@@ -267,7 +267,7 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
         ].map((stat) => (
           <div key={stat.label} className="p-5" style={{ background: "var(--ink)" }}>
             <p className="mono text-3xl font-semibold tabular-nums">{stat.value}</p>
-            <p className="text-xs uppercase tracking-widest mt-1" style={{ color: "var(--muted)" }}>
+            <p className="text-[13px] font-medium mt-1" style={{ color: "var(--muted)" }}>
               {stat.label}
             </p>
           </div>
@@ -276,7 +276,7 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
 
       {stats.topGenres.length > 0 && (
         <section data-reveal>
-          <h2 className="display text-2xl mb-5">WHERE THEIR HOURS WENT</h2>
+          <h2 className="title-md mb-5">Where their hours went</h2>
           <div className="space-y-3">
             {stats.topGenres.map((g) => (
               <div key={g.name} className="flex items-center gap-4">
@@ -297,8 +297,8 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
         (s) =>
           shelves[s].length > 0 && (
             <section data-reveal key={s}>
-              <h2 className="display text-2xl mb-4">
-                {s.toUpperCase()}{" "}
+              <h2 className="title-md mb-4">
+                {s === "watchlist" ? "Watchlist" : s[0].toUpperCase() + s.slice(1)}{" "}
                 <span className="mono text-sm align-middle" style={{ color: "var(--muted)" }}>
                   {shelves[s].length}
                 </span>

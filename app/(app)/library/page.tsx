@@ -5,6 +5,7 @@ import Link from "next/link";
 import SeasonTracker from "@/components/SeasonTracker";
 import ProviderBadges, { type Provider } from "@/components/ProviderBadges";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
+import Icon from "@/components/Icon";
 
 type Item = {
   id: string;
@@ -162,53 +163,79 @@ export default function LibraryPage() {
   }, [items, query, filter, genreFilter, sortBy, person]);
 
   if (loading) {
-    return <p className="text-sm" style={{ color: "var(--muted)" }}>Loading your library...</p>;
+    return (
+      <div className="space-y-3">
+        <div className="skeleton h-10 w-40 r-sm" />
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="card p-3 flex gap-4">
+            <div className="skeleton w-16 aspect-[2/3] r-sm" />
+            <div className="flex-1 space-y-2 py-1">
+              <div className="skeleton h-4 w-1/3 r-xs" />
+              <div className="skeleton h-3 w-1/4 r-xs" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
   }
+
+  const label = (f: string) =>
+    f === "all" ? "All" : f === "watchlist" ? "Watchlist" : f[0].toUpperCase() + f.slice(1);
+  const pill = "field min-h-0 h-8 w-auto py-0 pl-3 text-[13px]";
 
   return (
     <div>
-      <h1 className="display text-4xl mb-2">LIBRARY</h1>
-      <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
+      <h1 className="title-lg mb-1">Library</h1>
+      <p className="text-[15px] mb-6 tnum" style={{ color: "var(--muted)" }}>
         {items.length} {items.length === 1 ? "title" : "titles"} tracked.
       </p>
 
-      <div className="mb-4 max-w-md">
+      <div className="mb-4 max-w-xl relative">
+        <Icon
+          name="search"
+          size={19}
+          className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+          style={{ color: "var(--faint)" }}
+        />
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by title, genre, actor, or director"
-          className="field px-4"
+          placeholder="Title, genre, actor, or director"
+          className="field h-11 pl-11 text-[16px]"
+          aria-label="Search your library"
         />
         {person && query.trim().length >= 3 && (
-          <p className="mono text-[10px] uppercase tracking-wider mt-1.5" style={{ color: "var(--bulb)" }}>
-            Also showing what {person.name} is credited on
+          <p className="text-[13px] mt-2" style={{ color: "var(--bulb)" }}>
+            Also showing what {person.name} is credited on.
           </p>
         )}
       </div>
 
-      <div className="flex gap-x-5 gap-y-3 mb-8 flex-wrap items-center">
-        <div className="flex gap-2 items-center flex-wrap">
-          <span className="mono text-[10px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
-            Filter
-          </span>
-          {FILTERS.map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className="chip text-xs px-3 py-1.5 capitalize"
-              data-active={filter === f}
-            >
-              {f}
-            </button>
-          ))}
+      <div className="flex gap-3 mb-7 flex-wrap items-center">
+        <div className="max-w-full overflow-x-auto" style={{ scrollbarWidth: "none" }}>
+          <div className="segmented" role="tablist" aria-label="Filter by status">
+            {FILTERS.map((f) => (
+              <button
+                key={f}
+                role="tab"
+                aria-selected={filter === f}
+                onClick={() => setFilter(f)}
+                data-active={filter === f}
+              >
+                {label(f)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex gap-2 w-full sm:w-auto">
           {allGenres.length > 0 && (
             <select
               value={genreFilter}
               onChange={(e) => setGenreFilter(e.target.value)}
-              className="field text-xs py-1.5 w-36"
-              style={{ background: "var(--ink)" }}
+              className={`${pill} flex-1 sm:flex-none min-w-0`}
+              aria-label="Filter by genre"
             >
-              <option value="all">Every genre</option>
+              <option value="all">All genres</option>
               {allGenres.map((g) => (
                 <option key={g} value={g}>
                   {g}
@@ -216,38 +243,33 @@ export default function LibraryPage() {
               ))}
             </select>
           )}
-        </div>
-        <div className="flex gap-2 items-center">
-          <span className="mono text-[10px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
-            Sort
-          </span>
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="field text-xs py-1.5 w-36"
-            style={{ background: "var(--ink)" }}
+            className={`${pill} flex-1 sm:flex-none min-w-0`}
+            aria-label="Sort"
           >
             <option value="recent">Recently added</option>
-            <option value="rating">My rating</option>
-            <option value="genre">Genre</option>
-            <option value="title">Title A-Z</option>
+            <option value="rating">By my rating</option>
+            <option value="genre">By genre</option>
+            <option value="title">A to Z</option>
           </select>
         </div>
       </div>
 
       {shown.length === 0 && (
-        <div className="py-12 text-center">
+        <div className="py-16 text-center">
           {query.trim() ? (
-            <p style={{ color: "var(--muted)" }}>
+            <p className="text-[15px]" style={{ color: "var(--muted)" }}>
               Nothing in your library matches &ldquo;{query.trim()}&rdquo;.
             </p>
           ) : (
             <>
-              <p className="mb-4" style={{ color: "var(--muted)" }}>
-                Nothing filed under {filter === "all" ? "your library" : filter} yet.
+              <p className="text-[15px] mb-5" style={{ color: "var(--muted)" }}>
+                Nothing filed under {filter === "all" ? "your library" : label(filter).toLowerCase()} yet.
               </p>
-              <Link href="/dashboard" className="text-sm underline" style={{ color: "var(--bulb)" }}>
-                Add a title from the dashboard
+              <Link href="/search" className="btn">
+                <Icon name="search" size={17} /> Find something to add
               </Link>
             </>
           )}
@@ -259,13 +281,12 @@ export default function LibraryPage() {
           <div
             key={item.id}
             data-reveal
-            className="panel flex gap-4 p-3"
-            style={{ transitionDelay: `${Math.min(idx, 8) * 45}ms` }}
+            className="card flex gap-4 p-3 sm:p-3.5"
+            style={{ transitionDelay: `${Math.min(idx, 8) * 40}ms` }}
           >
             <Link
               href={`/title/${item.mediaType}/${item.tmdbId}`}
-              className="w-16 shrink-0 aspect-[2/3] overflow-hidden block"
-              style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
+              className="poster w-16 sm:w-[72px] shrink-0 aspect-[2/3] r-sm"
             >
               {item.posterPath && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -278,17 +299,17 @@ export default function LibraryPage() {
             </Link>
 
             <div className="min-w-0 flex-1">
-              <h3 className="font-semibold">
+              <h3 className="text-[16px] font-semibold leading-snug">
                 <Link href={`/title/${item.mediaType}/${item.tmdbId}`} className="hover:underline">
                   {item.title}
                 </Link>
               </h3>
-              <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
-                {item.genres.split(",").filter(Boolean).join(" / ") || "No genres listed"}
+              <p className="text-[13px] mt-0.5" style={{ color: "var(--muted)" }}>
+                {item.genres.split(",").filter(Boolean).join(", ") || "No genres listed"}
               </p>
               <ProviderBadges providers={providers[`${item.mediaType}-${item.tmdbId}`]} />
 
-              <div className="flex gap-3 mt-3 flex-wrap items-center">
+              <div className="flex gap-2 mt-3 flex-wrap items-center">
                 <select
                   value={item.status}
                   onChange={(e) =>
@@ -300,11 +321,13 @@ export default function LibraryPage() {
                         : {}),
                     })
                   }
-                  className="text-xs px-2 py-1 capitalize"
-                  style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
+                  className={pill}
+                  aria-label="Status"
                 >
                   {["watchlist", "watching", "completed", "dropped"].map((s) => (
-                    <option key={s} value={s}>{s}</option>
+                    <option key={s} value={s}>
+                      {label(s)}
+                    </option>
                   ))}
                 </select>
 
@@ -316,64 +339,70 @@ export default function LibraryPage() {
                         watchedOn: e.target.value === "recent" ? today() : e.target.value || null,
                       })
                     }
-                    className="text-xs px-2 py-1"
-                    style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
+                    className={pill}
                     title="When did you watch it? A rough year is fine."
                     aria-label="When you watched it"
                   >
                     <option value="">Watched when?</option>
                     <option value="recent">Recently</option>
                     {YEARS.map((y) => (
-                      <option key={y} value={y}>{y}</option>
+                      <option key={y} value={y}>
+                        {y}
+                      </option>
                     ))}
                   </select>
                 )}
 
                 {item.status === "completed" && (
-                  <span className="flex items-center gap-1">
+                  <span className="chip h-8 pl-3 pr-1 gap-1 text-[13px]" role="group" aria-label="Rewatches">
                     <button
-                      onClick={() =>
-                        patch(item.id, { rewatches: item.rewatches + 1, watchedOn: today() })
-                      }
-                      className="chip text-xs px-2 py-1"
+                      onClick={() => patch(item.id, { rewatches: item.rewatches + 1, watchedOn: today() })}
+                      className="flex items-center gap-1"
                       title="Watched it again: adds the runtime to your hours once more"
                     >
-                      ↻ Rewatched
+                      <Icon name="refresh" size={14} strokeWidth={2.2} />
+                      {item.rewatches > 0 ? (
+                        <span className="tnum font-semibold">{item.rewatches + 1}&times;</span>
+                      ) : (
+                        "Rewatched"
+                      )}
                     </button>
-                    {item.rewatches > 0 && (
-                      <>
-                        <span className="mono text-xs tabular-nums" style={{ color: "var(--bulb)" }}>
-                          ×{item.rewatches + 1}
-                        </span>
-                        <button
-                          onClick={() => patch(item.id, { rewatches: item.rewatches - 1 })}
-                          className="mono text-xs px-1"
-                          style={{ color: "var(--muted)" }}
-                          title="Undo one rewatch"
-                          aria-label="Undo one rewatch"
-                        >
-                          −
-                        </button>
-                      </>
+                    {item.rewatches > 0 ? (
+                      <button
+                        onClick={() => patch(item.id, { rewatches: item.rewatches - 1 })}
+                        className="w-6 h-6 r-pill flex items-center justify-center hover:bg-white/10"
+                        style={{ color: "var(--muted)" }}
+                        title="Undo one rewatch"
+                        aria-label="Undo one rewatch"
+                      >
+                        <Icon name="x" size={11} strokeWidth={2.6} />
+                      </button>
+                    ) : (
+                      <span className="w-1.5" />
                     )}
                   </span>
                 )}
 
                 {item.mediaType === "tv" && (
                   <button
-                    onClick={() =>
-                      setExpanded((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
-                    }
-                    className="chip flex items-center gap-1.5 text-xs px-2 py-1"
+                    onClick={() => setExpanded((prev) => ({ ...prev, [item.id]: !prev[item.id] }))}
+                    className="chip h-8 px-3 text-[13px]"
                     aria-expanded={!!expanded[item.id]}
                   >
-                    <span className="mono tabular-nums">
+                    <span className="tnum">
                       {item.episodesWatched}
-                      {item.totalEpisodes ? ` / ${item.totalEpisodes}` : ""} eps
+                      {item.totalEpisodes ? ` of ${item.totalEpisodes}` : ""} episodes
                     </span>
-                    <span style={{ color: "var(--muted)" }}>
-                      {expanded[item.id] ? "▾" : "▸"}
-                    </span>
+                    <Icon
+                      name="chevron-down"
+                      size={14}
+                      strokeWidth={2.4}
+                      style={{
+                        color: "var(--muted)",
+                        transform: expanded[item.id] ? "rotate(180deg)" : "none",
+                        transition: "transform 0.4s var(--ease-spring)",
+                      }}
+                    />
                   </button>
                 )}
 
@@ -384,18 +413,20 @@ export default function LibraryPage() {
                       rating: e.target.value ? Number(e.target.value) : null,
                     })
                   }
-                  className="text-xs px-2 py-1"
-                  style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
+                  className={pill}
+                  aria-label="Your rating"
                 >
                   <option value="">Rate</option>
                   {[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
-                    <option key={n} value={n}>{n}</option>
+                    <option key={n} value={n}>
+                      ★ {n}
+                    </option>
                   ))}
                 </select>
 
                 <button
                   onClick={() => remove(item.id)}
-                  className="text-xs ml-auto"
+                  className="text-[13px] font-medium ml-auto px-2 h-8 hover:opacity-75"
                   style={{ color: "var(--bad)" }}
                 >
                   Remove
@@ -417,7 +448,7 @@ export default function LibraryPage() {
                           : i
                       )
                     );
-                    // Episodes ticked here change the hours on the dashboard.
+                    // Episodes ticked here change the hours on Home.
                     refreshStats();
                   }}
                 />

@@ -198,7 +198,7 @@ export default function FriendChat({
       style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
     >
       <div className="px-5 pt-5 pb-3">
-        <p className="mono text-xs uppercase tracking-[0.3em]" style={{ color: "var(--bulb)" }}>
+        <p className="eyebrow" style={{ color: "var(--bulb)" }}>
           Chat
         </p>
         <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>
@@ -228,7 +228,7 @@ export default function FriendChat({
               className="p-5 text-center"
               style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
             >
-              <p className="mono text-[10px] uppercase tracking-[0.3em] mb-3" style={{ color: "var(--bulb)" }}>
+              <p className="eyebrow mb-3" style={{ color: "var(--bulb)" }}>
                 Before you chat
               </p>
               <p className="text-sm leading-relaxed mb-1.5" style={{ color: "var(--paper)" }}>

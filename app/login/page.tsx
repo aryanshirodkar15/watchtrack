@@ -4,6 +4,7 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import BrandMark from "@/components/BrandMark";
 import GoogleButton from "@/components/GoogleButton";
 
 export default function LoginPage() {
@@ -59,17 +60,16 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="relative z-10 min-h-screen flex items-center justify-center px-6">
+    <main className="relative z-10 min-h-screen flex items-center justify-center px-5 py-10">
       <div
         data-reveal
-        className="frame w-full max-w-sm p-8"
-        style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
+        className="w-full max-w-sm px-7 py-9 sm:px-9 r-2xl"
+        style={{ background: "rgba(22,22,24,0.7)", WebkitBackdropFilter: "saturate(180%) blur(30px)", backdropFilter: "saturate(180%) blur(30px)", border: "1px solid var(--ink-line)" }}
       >
-        <Link href="/" className="display text-3xl tracking-wide block mb-1">
-          WATCH<span style={{ color: "var(--bulb)" }}>TRACK</span>
-        </Link>
-        <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
-          Sign in to get back to your library.
+        <BrandMark className="mb-7" />
+        <h1 className="title-lg">Sign in</h1>
+        <p className="text-[15px] mt-1.5 mb-7" style={{ color: "var(--muted)" }}>
+          Pick up where you left off.
         </p>
 
         <div className="mb-6">
@@ -78,7 +78,7 @@ export default function LoginPage() {
 
         <div className="space-y-4">
           <div>
-            <label className="block text-xs uppercase tracking-widest mb-2 mono" style={{ color: "var(--muted)" }}>
+            <label className="block text-[13px] font-medium mb-1.5 ml-0.5" style={{ color: "var(--muted)" }}>
               Email
             </label>
             <input
@@ -87,12 +87,11 @@ export default function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSignIn()}
               className="field"
-              style={{ background: "var(--ink)" }}
             />
           </div>
 
           <div>
-            <label className="block text-xs uppercase tracking-widest mb-2 mono" style={{ color: "var(--muted)" }}>
+            <label className="block text-[13px] font-medium mb-1.5 ml-0.5" style={{ color: "var(--muted)" }}>
               Password
             </label>
             <input
@@ -101,7 +100,6 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSignIn()}
               className="field"
-              style={{ background: "var(--ink)" }}
             />
           </div>
 

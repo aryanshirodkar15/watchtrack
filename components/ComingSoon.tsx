@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import ShareSheet from "@/components/ShareSheet";
+import Shelf from "@/components/Shelf";
+import PosterCard, { PosterBadge } from "@/components/PosterCard";
+import Icon from "@/components/Icon";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
 
 type Upcoming = {
@@ -59,85 +61,46 @@ export default function ComingSoon() {
   if (items !== null && items.length === 0) return null;
 
   return (
-    <section data-reveal>
-      <div className="flex items-baseline gap-3 mb-1">
-        <h2 className="display text-2xl">COMING SOON</h2>
-        <span className="mono text-[10px] uppercase tracking-[0.25em]" style={{ color: "var(--bulb)" }}>
-          Out soon and on air
-        </span>
-      </div>
-      <p className="text-sm mb-5" style={{ color: "var(--muted)" }}>
-        Films landing shortly and series airing now. Watchlist them, or send one to a friend and
-        plan to watch it together.
-      </p>
-
-      <div data-stagger className="flex gap-4 overflow-x-auto pb-3 pt-1">
-        {items === null
-          ? [0, 1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="w-36 shrink-0">
-                <div className="skeleton aspect-[2/3] mb-2" />
-                <div className="skeleton h-4 w-3/4" />
-              </div>
-            ))
-          : items.map((i) => {
-              const title = i.title ?? i.name ?? "";
-              const when =
-                i.media_type === "movie" ? countdown(i.release_date) : "On air now";
-              const isAdded = added.has(key(i));
-              return (
-                <div key={key(i)} className="w-36 shrink-0 flex flex-col">
-                  <Link
-                    href={`/title/${i.media_type}/${i.id}`}
-                    className="poster aspect-[2/3] relative"
-                    title={i.overview || title}
-                  >
-                    {i.poster_path && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={`https://image.tmdb.org/t/p/w342${i.poster_path}`}
-                        alt={title}
-                        loading="lazy"
-                        className="w-full h-full object-cover"
-                      />
-                    )}
-                    {when && (
-                      <span
-                        className="mono absolute top-0 left-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 font-semibold"
-                        style={{ background: "var(--bulb)", color: "var(--ink)" }}
-                      >
-                        {when}
-                      </span>
-                    )}
-                  </Link>
-
-                  <p className="text-sm font-semibold leading-tight line-clamp-2 mt-2">{title}</p>
-                  <p className="mono text-[9px] uppercase tracking-wider mt-1" style={{ color: "var(--muted)" }}>
-                    {i.media_type === "tv" ? "Series" : "Film"}
-                  </p>
-
-                  <div className="flex gap-1 mt-auto pt-2">
-                    {isAdded ? (
-                      <p
-                        className="flex-1 text-[11px] text-center py-1.5 border"
-                        style={{ color: "var(--good)", borderColor: "var(--ink-line)" }}
-                      >
-                        ✓ Watchlisted
-                      </p>
-                    ) : (
-                      <button
-                        onClick={() => watchlist(i)}
-                        className="btn flex-1 text-[11px] py-1.5"
-                        style={{ paddingLeft: 0, paddingRight: 0 }}
-                      >
-                        + List
-                      </button>
-                    )}
-                    <ShareSheet tmdbId={i.id} mediaType={i.media_type} compact title={title} />
-                  </div>
+    <Shelf
+      title="Coming soon"
+      subtitle="Films landing shortly and series on air now. Save one, or send it to a friend and plan to watch together."
+    >
+      {items === null
+        ? [0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="w-[128px] sm:w-[152px]">
+              <div className="skeleton aspect-[2/3]" />
+              <div className="skeleton h-3.5 w-3/4 mt-2.5 r-xs" />
+            </div>
+          ))
+        : items.map((i) => {
+            const title = i.title ?? i.name ?? "";
+            const when = i.media_type === "movie" ? countdown(i.release_date) : "On air";
+            const isAdded = added.has(key(i));
+            return (
+              <PosterCard
+                key={key(i)}
+                href={`/title/${i.media_type}/${i.id}`}
+                title={title}
+                posterPath={i.poster_path}
+                badge={when ? <PosterBadge>{when}</PosterBadge> : undefined}
+                caption={title}
+                subcaption={i.media_type === "tv" ? "Series" : "Film"}
+              >
+                <div className="flex gap-1.5 mt-2">
+                  {isAdded ? (
+                    <p className="flex-1 h-8 flex items-center gap-1 text-[13px] font-medium" style={{ color: "var(--good)" }}>
+                      <Icon name="check" size={16} strokeWidth={2.4} /> Added
+                    </p>
+                  ) : (
+                    <button onClick={() => watchlist(i)} className="chip flex-1 h-8 text-[13px]">
+                      <Icon name="plus" size={15} strokeWidth={2.4} /> Watchlist
+                    </button>
+                  )}
+                  <ShareSheet tmdbId={i.id} mediaType={i.media_type} compact title={title} />
                 </div>
-              );
-            })}
-      </div>
-    </section>
+              </PosterCard>
+            );
+          })}
+    </Shelf>
   );
 }

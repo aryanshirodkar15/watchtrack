@@ -84,6 +84,33 @@ export const RELEASES: Release[] = [
       },
     ],
   },
+  {
+    id: "2026-12-refresh",
+    date: "December 2026",
+    headline: "A cleaner Watchtrack",
+    items: [
+      {
+        tag: "New look",
+        title: "Cleaner and calmer",
+        body: "Softer shapes, clearer type, less clutter. Everything you track is easier to read at a glance, and your top genre still sets the colors.",
+      },
+      {
+        tag: "Home",
+        title: "What you're watching comes first",
+        body: "Home now opens on your hours, then what you're in the middle of, your picks, your watchlist and what's coming soon. The stats moved to the bottom.",
+      },
+      {
+        tag: "Getting around",
+        title: "Easier to find your way",
+        body: "Search has its own tab, phones get a bar along the bottom, and your profile and sign out live behind your initials in the corner.",
+      },
+      {
+        tag: "Picks",
+        title: "Swipe, or just tap",
+        body: "The deck has buttons now: pass, seen it, or add to your watchlist. On a computer the arrow keys work too. To log a lot at once, open the menu behind your initials and choose Quick-add titles.",
+      },
+    ],
+  },
 ];
 
 // The latest release id. The app gate shows the What's New screen to anyone

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Icon from "@/components/Icon";
 
 type Fallback = {
   title: string;
@@ -76,37 +77,40 @@ export default function TitleDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
-      style={{ background: "rgba(0, 0, 0, 0.7)", backdropFilter: "blur(4px)" }}
+      className="fade-in fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6"
+      style={{ background: "rgba(0, 0, 0, 0.55)" }}
       onClick={onClose}
     >
       <div
-        className="sheet-up frame w-full sm:max-w-lg max-h-[85vh] overflow-y-auto"
-        style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
+        role="dialog"
+        aria-label={fallback.title}
+        className="sheet sheet-up w-full sm:max-w-lg max-h-[88vh] overflow-y-auto r-2xl max-sm:rounded-b-none"
+        style={{
+          background: "rgba(30,30,33,0.94)",
+          WebkitBackdropFilter: "saturate(180%) blur(30px)",
+          backdropFilter: "saturate(180%) blur(30px)",
+          border: "1px solid rgba(255,255,255,0.08)",
+        }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-5">
-          <div className="flex items-start justify-between gap-3 mb-4">
+        <div className="px-5 sm:px-6 pt-2.5 pb-[calc(24px+env(safe-area-inset-bottom))]">
+          <div aria-hidden className="sm:hidden mx-auto mb-3 h-[5px] w-9 r-pill" style={{ background: "rgba(255,255,255,0.22)" }} />
+          <div className="flex items-start justify-between gap-3 mb-4 sm:pt-3">
             <div className="min-w-0">
-              <h2 className="display text-2xl leading-none">{fallback.title.toUpperCase()}</h2>
+              <h2 className="title-md">{fallback.title}</h2>
               {d?.tagline && (
-                <p className="text-xs italic mt-1.5" style={{ color: "var(--muted)" }}>
+                <p className="text-[14px] italic mt-1" style={{ color: "var(--muted)" }}>
                   {d.tagline}
                 </p>
               )}
             </div>
-            <button
-              onClick={onClose}
-              className="mono text-sm px-2 shrink-0 hover:opacity-70"
-              style={{ color: "var(--muted)" }}
-              aria-label="Close"
-            >
-              ✕
+            <button onClick={onClose} className="icon-btn w-8 h-8" aria-label="Close">
+              <Icon name="x" size={15} strokeWidth={2.4} />
             </button>
           </div>
 
           <div className="flex gap-4">
-            <div className="w-24 shrink-0 aspect-[2/3] overflow-hidden" style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}>
+            <div className="poster w-24 shrink-0 aspect-[2/3] r-sm">
               {fallback.posterPath && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -117,7 +121,7 @@ export default function TitleDetailModal({
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="mono text-[10px] uppercase tracking-wider mb-2" style={{ color: "var(--muted)" }}>
+              <p className="text-[13px] mb-2 tnum" style={{ color: "var(--muted)" }}>
                 {[
                   fallback.year,
                   rating != null && `★ ${rating.toFixed(1)}${d?.voteCount ? ` (${d.voteCount.toLocaleString()})` : ""}`,
@@ -128,9 +132,11 @@ export default function TitleDetailModal({
                   .join("  ·  ")}
               </p>
               {(d?.genres.length ?? 0) > 0 && (
-                <p className="text-xs mb-2">{d!.genres.join(" / ")}</p>
+                <p className="text-[13px] mb-2" style={{ color: "var(--muted)" }}>
+                  {d!.genres.join(", ")}
+                </p>
               )}
-              <p className="text-sm leading-relaxed" style={{ color: "var(--paper)" }}>
+              <p className="text-[15px] leading-relaxed">
                 {d?.overview || fallback.overview || "No description available."}
               </p>
             </div>
@@ -138,10 +144,8 @@ export default function TitleDetailModal({
 
           {(d?.cast.length ?? 0) > 0 && (
             <div className="mt-5">
-              <p className="mono text-[10px] uppercase tracking-widest mb-2" style={{ color: "var(--muted)" }}>
-                Cast
-              </p>
-              <p className="text-xs" style={{ color: "var(--paper)" }}>
+              <p className="text-[13px] font-semibold mb-1">Cast</p>
+              <p className="text-[14px] leading-relaxed" style={{ color: "var(--muted)" }}>
                 {d!.cast
                   .map((c) => (c.character ? `${c.name} as ${c.character}` : c.name))
                   .join(", ")}
@@ -151,22 +155,20 @@ export default function TitleDetailModal({
 
           {(d?.providers.length ?? 0) > 0 && (
             <div className="mt-4 flex items-center gap-2 flex-wrap">
-              <span className="mono text-[10px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+              <span className="text-[13px]" style={{ color: "var(--faint)" }}>
                 Streaming on
               </span>
               {d!.providers.map((p) => (
-                <span key={p} className="text-xs px-2 py-1 border" style={{ borderColor: "var(--ink-line)", background: "var(--ink)" }}>
+                <span key={p} className="chip h-7 px-3 text-[12px] pointer-events-none">
                   {p}
                 </span>
               ))}
             </div>
           )}
 
-          <Link
-            href={`/title/${mediaType}/${tmdbId}`}
-            className="btn-ghost text-xs mt-6 inline-block"
-          >
-            Open full page →
+          <Link href={`/title/${mediaType}/${tmdbId}`} className="btn w-full mt-6">
+            Open full page
+            <Icon name="chevron-right" size={17} strokeWidth={2.4} />
           </Link>
         </div>
       </div>

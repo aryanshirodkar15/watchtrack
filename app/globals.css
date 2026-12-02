@@ -1,68 +1,124 @@
 @import "tailwindcss";
 
+/* ================================================================== */
+/* Watchtrack design system                                            */
+/*                                                                     */
+/* A dark, quiet canvas: near-black surfaces, the device's system UI   */
+/* font where it has one and Inter elsewhere,                          */
+/* white-opacity text levels, capsule buttons, G2 continuous corners,  */
+/* and tuned easing curves. The old variable names are kept so        */
+/* every component picks the new look up without a rewrite.            */
+/* ================================================================== */
+
 :root {
-  --ink: #0b0d12;
-  --ink-raised: #12151d;
-  --ink-line: #232a37;
-  --bulb: #f0a02c;
-  --bulb-dim: #7a5316;
-  --paper: #e8e4dc;
-  --muted: #8b93a3;
-  --good: #4ba97f;
-  --bad: #d05a4e;
+  /* Surfaces */
+  --ink: #0a0a0b; /* page */
+  --ink-raised: #161618; /* cards, rows */
+  --ink-elevated: #212124; /* controls on cards, popovers */
+  --ink-line: rgba(255, 255, 255, 0.09); /* hairlines */
+  --ink-line-strong: rgba(255, 255, 255, 0.16);
+  --fill: rgba(120, 120, 128, 0.24); /* translucent fill: chips, fields */
+  --fill-hover: rgba(120, 120, 128, 0.34);
+  --glass: rgba(22, 22, 24, 0.72); /* frosted bars and sheets */
+
+  /* Text: four label levels on dark */
+  --paper: #f5f5f7;
+  --muted: rgba(235, 235, 245, 0.62);
+  --faint: rgba(235, 235, 245, 0.34);
+
+  /* Accent follows the user's top genre (data-mood below) */
+  --bulb: #ff9f0a;
+  --bulb-dim: #6b4205;
+  --amb-1: #ff9f0a;
+  --amb-2: #ff453a;
+  --good: #30d158;
+  --bad: #ff453a;
+
+  /* G2 continuous corners. Radii are written as the nominal corner radius;
+     where corner-shape exists they render as a superellipse at 1.528x,
+     a curvature-continuous profile that blends into the straight edge.
+     Elsewhere they fall back to ordinary round corners. */
+  --g2: 1;
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-2xl: 36px;
+
+  /* Motion: standard and reveal curves, plus physically based springs */
+  --ease: cubic-bezier(0.4, 0, 0.6, 1);
+  --ease-out: cubic-bezier(0.28, 0.11, 0.32, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --dur-press: 160ms;
+  --dur: 320ms;
+  --dur-spring: 560ms;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    var(--font-inter, "Inter"), "Inter", "Segoe UI", system-ui, sans-serif;
+
+  --gutter: 20px;
+  --shelf-gap: 14px;
+}
+@media (min-width: 640px) {
+  :root {
+    --gutter: 32px;
+    --shelf-gap: 18px;
+  }
 }
 
-/* Dynamic accent moods: the app shell sets data-mood from the user's
-   most-watched genre, recoloring every --bulb accent. Default is amber. */
-[data-mood="ember"] {
-  --bulb: #fd8a4b;
-  --bulb-dim: #8a4520;
-}
-[data-mood="blood"] {
-  --bulb: #e35d5d;
-  --bulb-dim: #7c2f2f;
-}
-[data-mood="neon"] {
-  --bulb: #52d0dd;
-  --bulb-dim: #23606a;
-}
-[data-mood="verdant"] {
-  --bulb: #7ed07f;
-  --bulb-dim: #3a6b3c;
-}
-[data-mood="rose"] {
-  --bulb: #ef7fa7;
-  --bulb-dim: #7c3a52;
-}
-[data-mood="velvet"] {
-  --bulb: #a98ff0;
-  --bulb-dim: #55418a;
-}
-[data-mood="archive"] {
-  --bulb: #d2b178;
-  --bulb-dim: #6b5837;
-}
-[data-mood="groove"] {
-  --bulb: #e0509b;
-  --bulb-dim: #772a54;
+/* Physically based springs where linear() easing exists (response 0.5s;
+   damping 0.9 settles without visible overshoot, 0.68 pops slightly). */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(0, 0.0567, 0.1817, 0.3286, 0.4715, 0.598, 0.7031, 0.7867, 0.8509, 0.8987, 0.9332, 0.9576, 0.9742, 0.9853, 0.9925, 0.9968, 0.9994, 1.0007, 1.0013, 1.0015, 1.0015, 1.0013, 1.001, 1.0008, 1.0006, 1.0005, 1.0003, 1.0002, 1.0002, 1.0001, 1);
+    --ease-bounce: linear(0, 0.0617, 0.2047, 0.3798, 0.554, 0.708, 0.8324, 0.9253, 0.9888, 1.0278, 1.0477, 1.0542, 1.0518, 1.0446, 1.0352, 1.0257, 1.0171, 1.0101, 1.0047, 1.0011, 0.9988, 0.9975, 0.9971, 0.9971, 0.9975, 0.998, 0.9985, 0.999, 0.9994, 0.9997, 0.9999, 1.0001, 1.0001, 1.0002, 1.0002, 1.0001, 1);
+  }
 }
 
-/* overflow-x: clip (not hidden) — hidden on both html and body turns body
+@supports (corner-shape: superellipse(2)) {
+  :root {
+    --g2: 1.528;
+  }
+}
+
+/* Moods: accent plus the two ambient light colors behind the page. Every
+   genre gets its own palette (see lib/mood.ts); no lines, no patterns. */
+[data-mood="ember"] { --bulb: #ff7a3d; --bulb-dim: #6e2f12; --amb-1: #ff6b3d; --amb-2: #ffb340; }
+[data-mood="blood"] { --bulb: #ff453a; --bulb-dim: #6b1a16; --amb-1: #ff453a; --amb-2: #8e0f2a; }
+[data-mood="neon"] { --bulb: #64d2ff; --bulb-dim: #1d4f66; --amb-1: #64d2ff; --amb-2: #5e5ce6; }
+[data-mood="verdant"] { --bulb: #30d158; --bulb-dim: #145c26; --amb-1: #30d158; --amb-2: #ffd60a; }
+[data-mood="rose"] { --bulb: #ff375f; --bulb-dim: #6e1629; --amb-1: #ff375f; --amb-2: #ff9f7a; }
+[data-mood="velvet"] { --bulb: #bf5af2; --bulb-dim: #52266a; --amb-1: #bf5af2; --amb-2: #ff375f; }
+[data-mood="archive"] { --bulb: #c9a37a; --bulb-dim: #5c4630; --amb-1: #ac8e68; --amb-2: #ff9f0a; }
+[data-mood="groove"] { --bulb: #ffd60a; --bulb-dim: #6b5a04; --amb-1: #ffd60a; --amb-2: #5e5ce6; }
+
+/* overflow-x: clip (not hidden): hidden on both html and body turns body
    into its own scroll container and draws a second scrollbar. */
 html {
   overflow-x: clip;
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   background: var(--ink);
   color: var(--paper);
-  font-family: "Inter", system-ui, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.47;
+  letter-spacing: -0.011em;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern", "cv11";
   overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* iOS zooms the page when focusing any input under 16px — keep form text
-   at 16px on phones so the screen stays rigid. */
+/* Phone browsers zoom the page when focusing any input under 16px: keep
+   form text at 16px on phones so the screen stays still. */
 @media (max-width: 640px) {
   input,
   select,
@@ -71,425 +127,647 @@ body {
   }
 }
 
-.display {
-  font-family: "Bebas Neue", Impact, sans-serif;
-  letter-spacing: -0.02em;
+/* Type helpers live in the components layer so Tailwind utilities can
+   still override them (unlayered CSS would beat every utility). */
+@layer components {
+  /* Headings: the display cut of the UI font, tight tracking. */
+  .display {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    line-height: 1.08;
+  }
+
+  /* Numbers and small labels. Same family as the text, with tabular
+     figures so counters do not jitter while they count. */
+  .mono,
+  .tnum {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Section eyebrow: the small accent label above a heading. */
+  .eyebrow {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--bulb);
+  }
+
+  .title-xl {
+    font-size: clamp(2.25rem, 5vw, 3.5rem);
+    font-weight: 700;
+    letter-spacing: -0.032em;
+    line-height: 1.04;
+  }
+  .title-lg {
+    font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    line-height: 1.08;
+  }
+  .title-md {
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: -0.022em;
+    line-height: 1.2;
+  }
+  .title-sm {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.016em;
+    line-height: 1.3;
+  }
+  .text-secondary {
+    color: var(--muted);
+  }
+  .text-tertiary {
+    color: var(--faint);
+  }
 }
 
-.mono {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+/* Old caps-and-wide-tracking labels settle into a quieter small-caption
+   style wherever a component still asks for them. Deliberately unlayered
+   so it beats the wide tracking utilities those labels carry. */
+.mono.uppercase {
+  letter-spacing: 0.04em;
+  font-weight: 600;
 }
 
 ::selection {
-  background: var(--bulb);
-  color: var(--ink);
+  background: color-mix(in srgb, var(--bulb) 45%, transparent);
+  color: var(--paper);
 }
 
-/* Thin, quiet scrollbars to match the hairline aesthetic. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--ink-line) transparent;
-}
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--ink-line);
-}
-::-webkit-scrollbar-track {
-  background: transparent;
+/* Global scrollbars in the base layer, so a component that hides its own
+   (shelves, rotors) wins without needing !important. */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
 }
 
 /* ---------------------------------------------------------------- */
-/* Fixed background layers: film grain, blueprint grid, amber glow. */
+/* G2 shapes                                                        */
 /* ---------------------------------------------------------------- */
 
-.grain::before {
+/* The r-* radius helpers are declared at the very end of this file, so
+   they win over component radii but still lose to Tailwind utilities. */
+/* Rectangles and wide capsules get continuous corners. Round things
+   (icon buttons, avatars, badges, dots: .icon-btn, .header-chip, .r-pill)
+   stay true circles: a superellipse at full radius on a square is the
+   app-icon squircle, not a circle. */
+.g2,
+.r-xs, .r-sm, .r-md, .r-lg, .r-xl, .r-2xl,
+.btn, .btn-ghost, .btn-accent, .chip, .field, .panel, .card, .poster, .frame,
+.skeleton, .nav-link, .segmented, .segmented > *,
+.tab-pill, .sheet, .popover, .toast {
+  corner-shape: superellipse(1.7);
+}
+
+/* ---------------------------------------------------------------- */
+/* Ambient light: soft genre-colored glow behind everything.         */
+/* ---------------------------------------------------------------- */
+
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ambient::before,
+.ambient::after {
   content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.035;
-  z-index: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-.bg-grid {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.13;
-  background-image: linear-gradient(var(--ink-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--ink-line) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: radial-gradient(ellipse 100% 80% at 50% 0%, black, transparent 80%);
-  -webkit-mask-image: radial-gradient(ellipse 100% 80% at 50% 0%, black, transparent 80%);
-}
-
-.bg-glow {
-  position: fixed;
-  top: -25vmax;
-  left: 50%;
-  z-index: 0;
-  width: 65vmax;
-  height: 65vmax;
-  pointer-events: none;
+  position: absolute;
+  width: 80vmax;
+  height: 80vmax;
   border-radius: 50%;
-  /* color-mix so the glow follows the mood accent automatically */
-  background: radial-gradient(circle, color-mix(in srgb, var(--bulb) 9%, transparent), transparent 62%);
-  animation: drift 28s ease-in-out infinite alternate;
+  will-change: transform;
 }
-
-/* ---- mood backdrops: each taste gets its own generated pattern ---- */
-
-/* Action: drafting hazard cross-hatch. */
-body[data-mood="ember"] .bg-grid {
-  background-image: repeating-linear-gradient(45deg, var(--ink-line) 0 1px, transparent 1px 56px),
-    repeating-linear-gradient(-45deg, var(--ink-line) 0 1px, transparent 1px 56px);
-  opacity: 0.14;
+.ambient::before {
+  top: -48vmax;
+  left: -22vmax;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--amb-1) 30%, transparent), transparent);
+  animation: ambient-a 46s var(--ease) infinite alternate;
 }
-
-/* Crime & horror: tight scanlines with a heavier fade, like a case file. */
-body[data-mood="blood"] .bg-grid {
-  background-image: repeating-linear-gradient(0deg, var(--ink-line) 0 1px, transparent 1px 7px);
-  opacity: 0.08;
-  mask-image: radial-gradient(ellipse 95% 80% at 50% 25%, black, transparent 85%);
-  -webkit-mask-image: radial-gradient(ellipse 95% 80% at 50% 25%, black, transparent 85%);
+.ambient::after {
+  top: -52vmax;
+  right: -26vmax;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--amb-2) 22%, transparent), transparent);
+  animation: ambient-b 58s var(--ease) infinite alternate;
 }
-
-/* Sci-fi: a starfield instead of a grid. */
-body[data-mood="neon"] .bg-grid {
-  background-image: radial-gradient(1px 1px at 22% 31%, var(--paper) 50%, transparent 51%),
-    radial-gradient(1px 1px at 61% 73%, var(--paper) 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 79% 18%, var(--bulb) 50%, transparent 51%),
-    radial-gradient(1px 1px at 41% 92%, var(--paper) 50%, transparent 51%),
-    radial-gradient(1px 1px at 89% 54%, var(--paper) 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 8% 66%, var(--paper) 50%, transparent 51%);
-  background-size: 260px 260px;
-  opacity: 0.4;
-  mask-image: none;
-  -webkit-mask-image: none;
-}
-
-/* Comedy: halftone polka dots. */
-body[data-mood="verdant"] .bg-grid {
-  background-image: radial-gradient(var(--ink-line) 1.5px, transparent 1.5px);
-  background-size: 32px 32px;
-  opacity: 0.4;
-}
-
-/* Romance: soft diagonal pinstripes. */
-body[data-mood="rose"] .bg-grid {
-  background-image: repeating-linear-gradient(-45deg, var(--ink-line) 0 1px, transparent 1px 30px);
-  opacity: 0.16;
-}
-
-/* Drama: out-of-focus stage lights — soft bokeh orbs, no lines. */
-body[data-mood="velvet"] .bg-grid {
-  background-image: radial-gradient(circle 340px at 12% 18%, var(--bulb), transparent 70%),
-    radial-gradient(circle 240px at 86% 10%, var(--paper), transparent 70%),
-    radial-gradient(circle 300px at 78% 72%, var(--bulb), transparent 70%),
-    radial-gradient(circle 190px at 28% 88%, var(--paper), transparent 70%),
-    radial-gradient(circle 150px at 55% 42%, var(--bulb), transparent 70%);
-  background-repeat: no-repeat;
-  background-size: auto;
-  opacity: 0.12;
-  mask-image: none;
-  -webkit-mask-image: none;
-}
-
-/* Documentary & history: ruled ledger paper with a margin line. */
-body[data-mood="archive"] .bg-grid {
-  background-image: repeating-linear-gradient(0deg, var(--ink-line) 0 1px, transparent 1px 26px),
-    linear-gradient(90deg, transparent calc(12% - 1px), var(--bulb-dim) calc(12% - 1px), var(--bulb-dim) 12%, transparent 12%);
-  opacity: 0.16;
-}
-
-/* Music: vinyl grooves sweeping up from the bottom edge. */
-body[data-mood="groove"] .bg-grid {
-  background-image: repeating-radial-gradient(circle at 50% 130%, var(--ink-line) 0 1px, transparent 1px 30px);
-  opacity: 0.22;
-  mask-image: none;
-  -webkit-mask-image: none;
-}
-
-@keyframes drift {
-  from {
-    transform: translate(-85%, 0) scale(1);
-  }
+@keyframes ambient-a {
   to {
-    transform: translate(-15%, 10vmax) scale(1.18);
+    transform: translate(18vmax, 6vmax) scale(1.12);
+  }
+}
+@keyframes ambient-b {
+  to {
+    transform: translate(-16vmax, 10vmax) scale(0.92);
   }
 }
 
-/* ------------------------------------------------- */
-/* iOS-style rotor wheel (TimeRotor.tsx).            */
-/* ------------------------------------------------- */
+/* ---------------------------------------------------------------- */
+/* Scroll reveal: fade-up. RevealObserver adds .is-visible.          */
+/* ---------------------------------------------------------------- */
 
-/* No scrollbar, and the rows dissolve toward the top and bottom edges so
-   only the ones near the centre band read as solid. */
-.rotor-scroll {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    #000 30%,
-    #000 70%,
-    transparent
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    #000 30%,
-    #000 70%,
-    transparent
-  );
-}
-.rotor-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-/* ------------------------------------------------- */
-/* Scroll reveal: elements fade-rise once in view.   */
-/* RevealObserver.tsx adds .is-visible via IO.       */
-/* ------------------------------------------------- */
-
-/* A section settles into place: rises a little, sharpens, and fades up.
-   The touch of blur is what stops it reading as a plain slide.
-   No will-change here on purpose: these sections hold fixed-position
+/* No will-change here on purpose: these sections hold fixed-position
    modals, and a compositor hint would make them a containing block. */
 [data-reveal] {
   opacity: 0;
-  transform: translateY(16px);
-  filter: blur(4px);
-  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-    filter 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(22px);
+  transition: opacity 0.7s var(--ease-out), transform 0.9s var(--ease-out);
 }
 [data-reveal].is-visible {
   opacity: 1;
   transform: none;
-  filter: none;
 }
 
-/* Children of a revealed section arriving one after another. Depth is
-   capped: past the eighth the delay stops growing, so a long row never
-   feels like it is waiting. */
 [data-reveal] [data-stagger] > * {
   opacity: 0;
-  transform: translateY(10px);
-  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(14px);
+  transition: opacity 0.6s var(--ease-out), transform 0.75s var(--ease-out);
 }
 [data-reveal].is-visible [data-stagger] > * {
   opacity: 1;
   transform: none;
 }
-[data-reveal].is-visible [data-stagger] > *:nth-child(1) { transition-delay: 0.06s; }
-[data-reveal].is-visible [data-stagger] > *:nth-child(2) { transition-delay: 0.12s; }
-[data-reveal].is-visible [data-stagger] > *:nth-child(3) { transition-delay: 0.18s; }
-[data-reveal].is-visible [data-stagger] > *:nth-child(4) { transition-delay: 0.24s; }
-[data-reveal].is-visible [data-stagger] > *:nth-child(5) { transition-delay: 0.3s; }
-[data-reveal].is-visible [data-stagger] > *:nth-child(6) { transition-delay: 0.36s; }
-[data-reveal].is-visible [data-stagger] > *:nth-child(7) { transition-delay: 0.42s; }
-[data-reveal].is-visible [data-stagger] > *:nth-child(n + 8) { transition-delay: 0.48s; }
+[data-reveal].is-visible [data-stagger] > *:nth-child(1) { transition-delay: 0.04s; }
+[data-reveal].is-visible [data-stagger] > *:nth-child(2) { transition-delay: 0.09s; }
+[data-reveal].is-visible [data-stagger] > *:nth-child(3) { transition-delay: 0.14s; }
+[data-reveal].is-visible [data-stagger] > *:nth-child(4) { transition-delay: 0.19s; }
+[data-reveal].is-visible [data-stagger] > *:nth-child(5) { transition-delay: 0.24s; }
+[data-reveal].is-visible [data-stagger] > *:nth-child(6) { transition-delay: 0.29s; }
+[data-reveal].is-visible [data-stagger] > *:nth-child(7) { transition-delay: 0.34s; }
+[data-reveal].is-visible [data-stagger] > *:nth-child(n + 8) { transition-delay: 0.38s; }
 
-/* Bars inside a revealed section grow from the left, cascading down. */
 [data-reveal] .growbar {
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+  transition: transform 1.1s var(--ease-out) 0.2s;
 }
 [data-reveal].is-visible .growbar {
   transform: scaleX(1);
 }
 
-/* ------------------------------------------------- */
-/* Components: boxy, hairline-bordered, no radius.   */
-/* ------------------------------------------------- */
+/* Each page settles in on navigation (app/(app)/template.tsx). */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+/* backwards fill, so once it has run no transform lingers on the wrapper
+   (a transformed ancestor would trap fixed-position modals inside it). */
+.page-enter {
+  animation: page-enter 0.5s var(--ease-out) backwards;
+}
+
+/* ---------------------------------------------------------------- */
+/* Components                                                       */
+/* ---------------------------------------------------------------- */
 
 @layer components {
+  /* Primary: white capsule. */
   .btn {
-    display: inline-block;
-    padding: 0.75rem 1.5rem;
-    background: var(--bulb);
-    border: 1px solid var(--bulb);
-    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.7rem 1.35rem;
+    border-radius: 999px;
+    background: var(--paper);
+    color: #0b0b0c;
     font-weight: 600;
-    font-size: 0.875rem;
-    transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    font-size: 0.9375rem;
+    line-height: 1.1;
+    letter-spacing: -0.012em;
+    white-space: nowrap;
+    transition: transform var(--dur-spring) var(--ease-spring), background-color var(--dur) var(--ease),
+      opacity var(--dur) var(--ease);
   }
   .btn:hover:not(:disabled) {
-    transform: translate(-2px, -2px);
-    box-shadow: 4px 4px 0 var(--bulb-dim);
+    background: #ffffff;
   }
-  .btn:active {
-    transform: none;
-    box-shadow: none;
+  .btn:active:not(:disabled) {
+    transform: scale(0.96);
+    transition-duration: var(--dur-press);
   }
   .btn:disabled {
-    opacity: 0.5;
+    opacity: 0.4;
   }
 
+  /* Secondary: translucent capsule. */
   .btn-ghost {
-    display: inline-block;
-    padding: 0.75rem 1.5rem;
-    background: transparent;
-    border: 1px solid var(--ink-line);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.7rem 1.35rem;
+    border-radius: 999px;
+    background: var(--fill);
     color: var(--paper);
     font-weight: 600;
-    font-size: 0.875rem;
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    font-size: 0.9375rem;
+    line-height: 1.1;
+    letter-spacing: -0.012em;
+    white-space: nowrap;
+    transition: transform var(--dur-spring) var(--ease-spring), background-color var(--dur) var(--ease),
+      opacity var(--dur) var(--ease);
   }
   .btn-ghost:hover:not(:disabled) {
-    border-color: var(--bulb);
-    transform: translate(-2px, -2px);
-    box-shadow: 4px 4px 0 rgba(240, 160, 44, 0.25);
+    background: var(--fill-hover);
   }
-  .btn-ghost:active {
-    transform: none;
-    box-shadow: none;
+  .btn-ghost:active:not(:disabled) {
+    transform: scale(0.96);
+    transition-duration: var(--dur-press);
   }
   .btn-ghost:disabled {
-    opacity: 0.5;
+    opacity: 0.4;
   }
 
-  /* Small square chip button / status pill. */
-  .chip {
-    border: 1px solid var(--ink-line);
-    color: var(--muted);
-    background: transparent;
-    transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+  /* Tinted with the mood accent, for the one action that matters most. */
+  .btn-accent {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.7rem 1.35rem;
+    border-radius: 999px;
+    background: var(--bulb);
+    color: #0b0b0c;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    line-height: 1.1;
+    white-space: nowrap;
+    transition: transform var(--dur-spring) var(--ease-spring), filter var(--dur) var(--ease);
   }
-  .chip:hover {
-    border-color: var(--bulb);
+  .btn-accent:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  .btn-accent:active:not(:disabled) {
+    transform: scale(0.96);
+    transition-duration: var(--dur-press);
+  }
+  .btn-accent:disabled {
+    opacity: 0.4;
+  }
+
+  /* Small capsule: filters, toggles, status pills. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    border-radius: 999px;
+    background: var(--fill);
     color: var(--paper);
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease),
+      transform var(--dur-spring) var(--ease-spring);
+  }
+  .chip:hover:not(:disabled) {
+    background: var(--fill-hover);
+  }
+  .chip:active:not(:disabled) {
+    transform: scale(0.95);
+    transition-duration: var(--dur-press);
   }
   .chip[data-active="true"] {
-    background: var(--bulb);
-    border-color: var(--bulb);
-    color: var(--ink);
+    background: var(--paper);
+    color: #0b0b0c;
     font-weight: 600;
   }
+  .chip:disabled {
+    opacity: 0.4;
+  }
 
+  /* Round icon button: header actions, paddles, deck controls. */
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--paper);
+    transition: background-color var(--dur) var(--ease), transform var(--dur-spring) var(--ease-spring),
+      opacity var(--dur) var(--ease);
+  }
+  .icon-btn:hover:not(:disabled) {
+    background: var(--fill-hover);
+  }
+  .icon-btn:active:not(:disabled) {
+    transform: scale(0.92);
+    transition-duration: var(--dur-press);
+  }
+  .icon-btn:disabled {
+    opacity: 0.35;
+  }
+
+  /* Text field: soft fill, no box border. */
   .field {
     width: 100%;
-    padding: 0.625rem 0.75rem;
-    background: var(--ink-raised);
-    border: 1px solid var(--ink-line);
-    font-size: 0.875rem;
-    transition: border-color 0.18s ease;
+    min-height: 44px;
+    padding: 0.65rem 0.95rem;
+    border-radius: calc(var(--r-sm) * var(--g2));
+    background: var(--fill);
+    color: var(--paper);
+    border: 0;
+    font-size: 0.9375rem;
+    transition: background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .field::placeholder {
+    color: var(--faint);
+  }
+  .field:hover {
+    background: var(--fill-hover);
   }
   .field:focus {
     outline: none;
-    border-color: var(--bulb);
+    background: var(--fill-hover);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--bulb) 45%, transparent);
+  }
+  select.field {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ebebf5' stroke-opacity='.6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.85rem center;
   }
 
-  /* Boxy card: raised panel with a hairline border. */
-  .panel {
+  /* Card: raised surface with a hairline, G2 corners. */
+  .panel,
+  .card {
     background: var(--ink-raised);
     border: 1px solid var(--ink-line);
-    transition: border-color 0.25s ease;
-  }
-  .panel:hover {
-    border-color: color-mix(in srgb, var(--ink-line) 40%, var(--muted));
+    border-radius: calc(var(--r-lg) * var(--g2));
   }
 
-  /* Poster thumbnail: lifts and glows amber on hover. */
-  .poster {
-    display: block;
-    background: var(--ink-raised);
-    border: 1px solid var(--ink-line);
-    overflow: hidden;
-    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease,
-      box-shadow 0.3s ease;
-  }
-  .poster:hover {
-    transform: translateY(-4px);
-    border-color: var(--bulb);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-  }
-  .poster img {
-    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .poster:hover img {
-    transform: scale(1.06);
-  }
-
-  /* Corner ticks that frame a block, drafting-table style. */
+  /* Former drafting "frame": now a large rounded card container. */
   .frame {
     position: relative;
-  }
-  .frame::before,
-  .frame::after {
-    content: "";
-    position: absolute;
-    width: 14px;
-    height: 14px;
-    pointer-events: none;
-  }
-  .frame::before {
-    top: -1px;
-    left: -1px;
-    border-top: 2px solid var(--bulb);
-    border-left: 2px solid var(--bulb);
-  }
-  .frame::after {
-    bottom: -1px;
-    right: -1px;
-    border-bottom: 2px solid var(--bulb);
-    border-right: 2px solid var(--bulb);
+    border-radius: calc(var(--r-xl) * var(--g2));
   }
 
-  /* Segmented-control nav: a tinted chip marks the current page. */
+  /* Poster lockup: lifts toward you on hover, presses in on tap. */
+  .poster {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    background: var(--ink-raised);
+    border-radius: calc(var(--r-md) * var(--g2));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+    transform: translateZ(0);
+    transition: transform var(--dur-spring) var(--ease-spring), box-shadow var(--dur-spring) var(--ease-spring);
+  }
+  .poster img {
+    transition: transform 0.9s var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .poster:hover {
+      transform: translateY(-2px) scale(1.035);
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
+  }
+  .poster:active {
+    transform: scale(0.97);
+    transition-duration: var(--dur-press);
+  }
+
+  /* Desktop nav link: quiet text, a soft capsule marks the current page. */
   .nav-link {
-    padding: 0.3rem 0.4rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.85rem;
+    border-radius: 999px;
     color: var(--muted);
-    border: 1px solid transparent;
+    font-size: 0.875rem;
+    font-weight: 500;
     white-space: nowrap;
-    transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease);
   }
   .nav-link:hover {
     color: var(--paper);
-    border-color: var(--ink-line);
-  }
-  @media (min-width: 640px) {
-    .nav-link {
-      padding: 0.3rem 0.7rem;
-    }
   }
   .nav-link[data-active="true"] {
-    color: var(--bulb);
-    background: color-mix(in srgb, var(--bulb) 13%, transparent);
-    border-color: color-mix(in srgb, var(--bulb) 38%, transparent);
+    color: var(--paper);
+    background: var(--fill);
   }
 
-  /* Square avatar / icon button in the header. */
   .header-chip {
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--ink-line);
-    color: var(--muted);
-    background: var(--ink-raised);
-    transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--paper);
+    transition: background-color var(--dur) var(--ease), transform var(--dur-spring) var(--ease-spring);
   }
   .header-chip:hover {
-    border-color: var(--bulb);
+    background: var(--fill-hover);
+  }
+  .header-chip:active {
+    transform: scale(0.92);
+  }
+
+  /* Segmented control. */
+  .segmented {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    border-radius: calc(var(--r-sm) * var(--g2));
+    background: var(--fill);
+  }
+  .segmented > button,
+  .segmented > a {
+    padding: 0.4rem 0.9rem;
+    border-radius: calc(8px * var(--g2));
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--muted);
+    white-space: nowrap;
+    transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .segmented > [data-active="true"] {
+    background: #636366;
     color: var(--paper);
+    font-weight: 600;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18), 0 3px 1px rgba(0, 0, 0, 0.04);
+  }
+
+  /* Inset grouped list: rows in one rounded card, hairline dividers. */
+  .group-list {
+    background: var(--ink-raised);
+    border-radius: calc(var(--r-lg) * var(--g2));
+    corner-shape: superellipse(1.7);
+    overflow: hidden;
+  }
+  .group-list > * + * {
+    box-shadow: inset 0 1px 0 var(--ink-line);
   }
 }
 
-/* Notification badge: a soft pulse ring so a new request is noticed. */
+/* ---------------------------------------------------------------- */
+/* Shelves: full-bleed horizontal galleries.                        */
+/* The scroller runs edge to edge but snaps its first item to the    */
+/* page's content column.                                           */
+/* ---------------------------------------------------------------- */
+
+@layer components {
+  .bleed-host {
+    container-type: inline-size;
+  }
+  .shelf {
+    display: flex;
+    gap: var(--shelf-gap);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    /* Bleed to the viewport edges while snapping items to the content
+       column. Container units, not percentages: a percentage in
+       scroll-padding resolves against the scroller itself, which made the
+       snap padding zero and pulled the first item flush to the edge. The
+       parent is a .bleed-host container, so 50cqw is half the column and
+       (50vw - 50cqw) is exactly the gap out to the screen edge. */
+    margin-inline: calc(50cqw - 50vw);
+    padding-inline: calc(50vw - 50cqw);
+    scroll-padding-inline: calc(50vw - 50cqw);
+    padding-block: 10px 18px;
+  }
+  .shelf::-webkit-scrollbar {
+    display: none;
+  }
+  .shelf > * {
+    flex: none;
+    scroll-snap-align: start;
+  }
+
+  .shelf-paddle {
+    position: absolute;
+    top: 50%;
+    z-index: 5;
+    width: 40px;
+    height: 40px;
+    margin-top: -20px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: rgba(42, 42, 46, 0.78);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    color: var(--paper);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease), transform var(--dur-spring) var(--ease-spring);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .shelf-paddle {
+      display: flex;
+    }
+    .shelf-wrap:hover .shelf-paddle:not(:disabled) {
+      opacity: 1;
+    }
+  }
+  .shelf-paddle:active {
+    transform: scale(0.9);
+  }
+  .shelf-paddle:disabled {
+    opacity: 0 !important;
+    pointer-events: none;
+  }
+}
+
+/* ---------------------------------------------------------------- */
+/* Bars: frosted header and the phone tab bar.                       */
+/* ---------------------------------------------------------------- */
+
+@layer components {
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    backdrop-filter: saturate(180%) blur(24px);
+  }
+}
+
+.tabbar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 40;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 0.5px solid rgba(255, 255, 255, 0.14);
+}
+.tabbar a {
+  transition: color var(--dur) var(--ease), transform var(--dur-spring) var(--ease-spring);
+}
+.tabbar a:active {
+  transform: scale(0.9);
+}
+
+/* Room under the content for the tab bar on phones. */
+.with-tabbar {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .with-tabbar {
+    padding-bottom: 0;
+  }
+}
+
+/* Popover and sheet surfaces. */
+@layer components {
+  .popover {
+    background: rgba(36, 36, 40, 0.86);
+    -webkit-backdrop-filter: saturate(180%) blur(30px);
+    backdrop-filter: saturate(180%) blur(30px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: calc(var(--r-md) * var(--g2));
+    box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.7);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(-6px);
+  }
+}
+.pop-in {
+  transform-origin: top right;
+  animation: pop-in 0.42s var(--ease-spring);
+}
+
+/* Notification badge: soft pulse so a new request gets noticed. */
 @keyframes badge-pulse {
   0% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--bulb) 55%, transparent);
   }
   70% {
-    box-shadow: 0 0 0 5px transparent;
+    box-shadow: 0 0 0 6px transparent;
   }
   100% {
     box-shadow: 0 0 0 0 transparent;
@@ -499,21 +777,91 @@ body[data-mood="groove"] .bg-grid {
   animation: badge-pulse 2.2s ease-out infinite;
 }
 
-/* The hairline under the header doubles as a reading position indicator.
-   Scroll-driven, so it costs no JavaScript and never jitters. Browsers
-   without scroll timelines simply keep the full accent line. */
-@supports (animation-timeline: scroll()) {
-  .scroll-progress {
-    transform: scaleX(0);
-    transform-origin: left;
-    animation: scroll-fill linear both;
-    animation-timeline: scroll(root block);
+/* Grid tiles rising in, staggered by an inline animation-delay. */
+@keyframes tile-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
   }
-  @keyframes scroll-fill {
-    to {
-      transform: scaleX(1);
-    }
+}
+.tile-in {
+  animation: tile-in 0.6s var(--ease-out) backwards;
+}
+
+/* Selection pop (onboarding picker, toggles). */
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
   }
+}
+.pop {
+  animation: pop 0.5s var(--ease-bounce) both;
+}
+
+/* ---------------------------------------------------------------- */
+/* Slider (RatingSlider.tsx): slim track filled to the value, white  */
+/* knob with a soft shadow.                                          */
+/* ---------------------------------------------------------------- */
+
+.range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.range-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--bulb) var(--pct, 50%), var(--fill) var(--pct, 50%));
+}
+.range-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--fill);
+}
+.range-slider::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bulb);
+}
+.range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -11px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3), 0 0.5px 1px rgba(0, 0, 0, 0.2);
+  transition: transform var(--dur-spring) var(--ease-spring);
+}
+.range-slider:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+.range-slider::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3), 0 0.5px 1px rgba(0, 0, 0, 0.2);
+}
+
+/* ---------------------------------------------------------------- */
+/* Rotor wheel (TimeRotor.tsx).                                      */
+/* ---------------------------------------------------------------- */
+
+.rotor-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
+}
+.rotor-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 /* ---------------------------------------------------------------- */
@@ -524,7 +872,6 @@ html.landing-3d {
   scroll-snap-type: y mandatory;
 }
 html.landing-3d body {
-  /* The panels are the page; nothing should scroll sideways past them. */
   overflow-x: clip;
 }
 
@@ -535,8 +882,8 @@ html.landing-3d body {
   scroll-snap-stop: normal;
 }
 
-/* The particle field draws each title. When it is running these headings
-   are for screen readers only; without WebGL they render as normal type. */
+/* The particle field draws each title. While it runs, these headings are
+   for screen readers only; without WebGL they render as normal type. */
 .webgl-titles .particle-title-fallback {
   position: absolute;
   width: 1px;
@@ -550,111 +897,106 @@ html.landing-3d body {
 }
 .particle-title-fallback {
   font-size: clamp(2.75rem, 12vw, 7rem);
-  line-height: 0.9;
+  line-height: 0.95;
   margin-bottom: 1.5rem;
 }
 
 .panel-dot {
-  width: 5px;
-  height: 5px;
-  background: var(--ink-line);
-  transition: background 0.3s ease, transform 0.3s ease;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  transition: background-color var(--dur) var(--ease), height var(--dur-spring) var(--ease-spring);
 }
 .panel-dot.is-on {
-  background: var(--bulb);
-  transform: scale(1.5);
+  background: var(--paper);
+  height: 18px;
 }
 
 @keyframes scroll-cue {
   0%,
   100% {
-    opacity: 0.25;
-    transform: translate(-50%, 0);
+    opacity: 0.3;
+    transform: translateY(0);
   }
   50% {
-    opacity: 0.8;
-    transform: translate(-50%, 6px);
+    opacity: 0.9;
+    transform: translateY(6px);
   }
 }
 .scroll-cue {
-  animation: scroll-cue 2.4s ease-in-out infinite;
+  animation: scroll-cue 2.4s var(--ease) infinite;
 }
 
-/* Share sheet: slides up from the bottom like a native sheet. */
+/* Sheets slide up like a native sheet. */
 @keyframes sheet-up {
   from {
-    transform: translateY(24px);
+    transform: translateY(32px);
     opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
   }
 }
 .sheet-up {
-  animation: sheet-up 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: sheet-up 0.5s var(--ease-spring);
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.fade-in {
+  animation: fade-in 0.3s var(--ease) both;
 }
 
 /* Swipe deck: a freshly promoted card rises from where the peeking card
    sat behind the one that just flew off. */
 @keyframes card-in {
   from {
-    transform: scale(0.94) translateY(14px);
-    opacity: 0.75;
-  }
-  to {
-    transform: none;
-    opacity: 1;
+    transform: scale(0.94) translateY(16px);
+    opacity: 0.7;
   }
 }
 .card-in {
-  animation: card-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: card-in 0.5s var(--ease-spring);
 }
 
 /* Rewind: the recovered card flies back in from the left, where it left. */
 @keyframes card-in-left {
   from {
-    transform: translateX(-165%) rotate(-22deg);
+    transform: translateX(-140%) rotate(-18deg);
     opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
   }
 }
 .card-in-left {
-  animation: card-in-left 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: card-in-left 0.6s var(--ease-spring);
 }
 
 /* Undo an add: the card flies back in from the right, where it left. */
 @keyframes card-in-right {
   from {
-    transform: translateX(165%) rotate(22deg);
+    transform: translateX(140%) rotate(18deg);
     opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
   }
 }
 .card-in-right {
-  animation: card-in-right 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: card-in-right 0.6s var(--ease-spring);
 }
 
-/* Loading placeholder: raised block with a slow sheen passing over. */
-.skeleton {
-  position: relative;
-  overflow: hidden;
-  background: var(--ink-raised);
-  border: 1px solid var(--ink-line);
-}
-.skeleton::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(232, 228, 220, 0.06), transparent);
-  animation: shimmer 1.6s infinite;
+/* Loading placeholder: a slow sheen passing over a raised block. */
+@layer components {
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: var(--ink-raised);
+    border-radius: calc(var(--r-md) * var(--g2));
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+    animation: shimmer 1.6s infinite;
+  }
 }
 @keyframes shimmer {
   to {
@@ -662,8 +1004,7 @@ html.landing-3d body {
   }
 }
 
-/* Landing-page marquee: outline type drifting past, doubled for a
-   seamless loop. */
+/* Classic landing marquee: outline type drifting past, doubled for a loop. */
 .marquee {
   overflow: hidden;
   user-select: none;
@@ -680,30 +1021,42 @@ html.landing-3d body {
 }
 .outline-text {
   color: transparent;
-  -webkit-text-stroke: 1px var(--ink-line);
-}
-
-/* Boxy: form controls never round, regardless of UA styles. */
-button,
-input,
-select {
-  border-radius: 0;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.16);
 }
 
 input:focus-visible,
 button:focus-visible,
 a:focus-visible,
-select:focus-visible {
-  outline: 2px solid var(--bulb);
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--bulb) 80%, white);
   outline-offset: 2px;
 }
-input.field:focus-visible {
+input.field:focus-visible,
+textarea.field:focus-visible,
+select.field:focus-visible {
   outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
+}
+
+/* Radius helpers last within components: they beat component radii (a
+   .chip.r-sm is a rounded rect, not a capsule) and lose to utilities. */
+@layer components {
+  .r-xs { border-radius: calc(var(--r-xs) * var(--g2)); }
+  .r-sm { border-radius: calc(var(--r-sm) * var(--g2)); }
+  .r-md { border-radius: calc(var(--r-md) * var(--g2)); }
+  .r-lg { border-radius: calc(var(--r-lg) * var(--g2)); }
+  .r-xl { border-radius: calc(var(--r-xl) * var(--g2)); }
+  .r-2xl { border-radius: calc(var(--r-2xl) * var(--g2)); }
+  .r-pill { border-radius: 999px; }
 }

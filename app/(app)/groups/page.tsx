@@ -67,7 +67,7 @@ export default function GroupsPage() {
   return (
     <div className="space-y-12">
       <div>
-        <h1 className="display text-4xl mb-2">GROUPS</h1>
+        <h1 className="title-lg mb-2">Groups</h1>
         <p className="text-sm" style={{ color: "var(--muted)" }}>
           A shared list for your movie nights. Make one, share the code, and everyone adds
           and prunes together.
@@ -76,7 +76,7 @@ export default function GroupsPage() {
 
       <div className="grid sm:grid-cols-2 gap-4 max-w-2xl">
         <section data-reveal className="frame panel p-5">
-          <p className="mono text-xs uppercase tracking-[0.25em] mb-3" style={{ color: "var(--bulb)" }}>
+          <p className="eyebrow mb-3" style={{ color: "var(--bulb)" }}>
             Create a group
           </p>
           <div className="flex gap-2">
@@ -95,7 +95,7 @@ export default function GroupsPage() {
         </section>
 
         <section data-reveal className="panel p-5">
-          <p className="mono text-xs uppercase tracking-[0.25em] mb-3" style={{ color: "var(--muted)" }}>
+          <p className="eyebrow mb-3" style={{ color: "var(--muted)" }}>
             Join with a code
           </p>
           <div className="flex gap-2">
@@ -122,8 +122,8 @@ export default function GroupsPage() {
       )}
 
       <section data-reveal>
-        <h2 className="display text-2xl mb-4">
-          YOUR GROUPS{" "}
+        <h2 className="title-md mb-4">
+          Your groups{" "}
           <span className="mono text-sm align-middle" style={{ color: "var(--muted)" }}>
             {groupList.length}
           </span>
@@ -138,12 +138,12 @@ export default function GroupsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {groupList.map((g) => (
               <Link key={g.id} href={`/groups/${g.id}`} className="panel frame p-4 block hover:opacity-90">
-                <p className="display text-xl truncate">{g.name.toUpperCase()}</p>
+                <p className="title-sm truncate">{g.name}</p>
                 <p className="mono text-xs mt-1" style={{ color: "var(--muted)" }}>
                   {g.memberCount} {g.memberCount === 1 ? "member" : "members"} · code{" "}
                   <span style={{ color: "var(--bulb)" }}>{g.code}</span>
                 </p>
-                <p className="mono text-[10px] uppercase tracking-wider mt-3" style={{ color: "var(--bulb)" }}>
+                <p className="eyebrow mt-3" style={{ color: "var(--bulb)" }}>
                   Open the list →
                 </p>
               </Link>

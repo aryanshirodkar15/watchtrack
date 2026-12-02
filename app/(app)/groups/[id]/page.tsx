@@ -145,22 +145,22 @@ export default function GroupPage({ params }: { params: Promise<{ id: string }> 
   return (
     <div className="space-y-10">
       <section data-reveal>
-        <Link href="/groups" className="mono text-xs uppercase tracking-wider hover:opacity-70" style={{ color: "var(--muted)" }}>
+        <Link href="/groups" className="eyebrow hover:opacity-70" style={{ color: "var(--muted)" }}>
           ← Groups
         </Link>
         <div className="flex items-baseline gap-4 flex-wrap mt-2">
-          <h1 className="display text-5xl">{group.name.toUpperCase()}</h1>
+          <h1 className="title-lg">{group.name}</h1>
           <button onClick={copyCode} className="chip mono text-xs px-3 py-1.5 tracking-[0.25em]" title="Copy the join code">
             {copied ? "COPIED ✓" : `CODE ${group.code}`}
           </button>
         </div>
         <div className="flex items-center gap-2 mt-3 flex-wrap">
           {members.map((m) => (
-            <span key={m.id} className="mono text-[10px] uppercase tracking-wider px-2 py-1 border" style={{ borderColor: "var(--ink-line)", color: "var(--muted)" }}>
+            <span key={m.id} className="eyebrow px-2 py-1 border" style={{ borderColor: "var(--ink-line)", color: "var(--muted)" }}>
               {m.username ? `@${m.username}` : m.name}
             </span>
           ))}
-          <button onClick={leave} className="mono text-[10px] uppercase tracking-wider ml-2 hover:opacity-70" style={{ color: "var(--bad)" }}>
+          <button onClick={leave} className="eyebrow ml-2 hover:opacity-70" style={{ color: "var(--bad)" }}>
             Leave group
           </button>
         </div>
@@ -168,7 +168,7 @@ export default function GroupPage({ params }: { params: Promise<{ id: string }> 
 
       {/* Add to the list */}
       <section data-reveal className="max-w-xl relative">
-        <p className="mono text-xs uppercase tracking-[0.25em] mb-2" style={{ color: "var(--bulb)" }}>
+        <p className="eyebrow mb-2" style={{ color: "var(--bulb)" }}>
           Add to the list
         </p>
         <input
@@ -207,8 +207,8 @@ export default function GroupPage({ params }: { params: Promise<{ id: string }> 
 
       {/* The shared list */}
       <section data-reveal>
-        <h2 className="display text-2xl mb-4">
-          THE LIST{" "}
+        <h2 className="title-md mb-4">
+          The list{" "}
           <span className="mono text-sm align-middle" style={{ color: "var(--muted)" }}>
             {items.length}
           </span>
@@ -236,7 +236,7 @@ export default function GroupPage({ params }: { params: Promise<{ id: string }> 
                 </Link>
                 <p className="text-sm font-semibold leading-tight line-clamp-1 mt-2">{item.title}</p>
                 <div className="flex items-center justify-between mt-1">
-                  <p className="mono text-[9px] uppercase tracking-wider line-clamp-1" style={{ color: "var(--bulb)" }}>
+                  <p className="eyebrow line-clamp-1" style={{ color: "var(--bulb)" }}>
                     Added by {item.addedBy}
                   </p>
                   <button

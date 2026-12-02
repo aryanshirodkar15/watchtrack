@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import { SessionProvider } from "next-auth/react";
 import RevealObserver from "@/components/RevealObserver";
 import { auth } from "@/lib/auth";
@@ -10,6 +11,17 @@ import { summarize } from "@/lib/stats";
 import { moodForGenre } from "@/lib/mood";
 import "./globals.css";
 
+// Inter is the fallback for devices without a native UI font; the ones
+// that have one pick it up through the system-font keywords first
+// (see --font-sans).
+// Self-hosted by next/font, so no layout shift and no third-party request.
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+  axes: ["opsz"],
+});
+
 export const metadata: Metadata = {
   title: "Watchtrack",
   description: "Track every film and series you finish. See the hours add up.",
@@ -17,19 +29,23 @@ export const metadata: Metadata = {
 
 // Rigid app-like screen on phones: no pinch-zoom drift, no accidental
 // input-focus zoom (paired with 16px input text on mobile in globals.css).
+// viewport-fit=cover lets the tab bar sit in the home-indicator area.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  viewportFit: "cover",
+  themeColor: "#0a0a0b",
 };
 
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  // Theme follows taste: accent AND backdrop are derived from the genre
-  // this user has watched the most. Set on <body> so the fixed background
-  // layers restyle too. Signed-out pages keep the default amber.
+  // Theme follows taste: the accent and the ambient light behind the page
+  // come from the genre this user has watched the most. Set on <body> so
+  // the fixed background layer recolors too. Signed-out pages keep the
+  // default amber.
   let mood: string | null = null;
   try {
     const session = await auth();
@@ -48,18 +64,9 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="grain" data-mood={mood ?? undefined}>
-        <div aria-hidden className="bg-grid" />
-        <div aria-hidden className="bg-glow" />
+    <html lang="en" className={inter.variable}>
+      <body data-mood={mood ?? undefined}>
+        <div aria-hidden className="ambient" />
         <RevealObserver />
         <SessionProvider>{children}</SessionProvider>
       </body>

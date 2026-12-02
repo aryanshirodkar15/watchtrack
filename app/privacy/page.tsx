@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section data-reveal className="space-y-3">
-      <h2 className="display text-2xl">{title}</h2>
+      <h2 className="title-md">{title}</h2>
       <div className="text-sm leading-relaxed space-y-3" style={{ color: "var(--muted)" }}>
         {children}
       </div>
@@ -22,7 +22,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Row({ label, detail }: { label: string; detail: string }) {
   return (
     <div className="flex flex-col sm:flex-row gap-1 sm:gap-4 py-2.5" style={{ borderBottom: "1px solid var(--ink-line)" }}>
-      <span className="mono text-[11px] uppercase tracking-wider sm:w-40 shrink-0 pt-0.5" style={{ color: "var(--bulb)" }}>
+      <span className="eyebrow sm:w-40 shrink-0 pt-0.5" style={{ color: "var(--bulb)" }}>
         {label}
       </span>
       <span className="text-sm" style={{ color: "var(--paper)" }}>{detail}</span>
@@ -35,17 +35,17 @@ export default function PrivacyPage() {
     <main className="relative z-10 min-h-screen">
       <div className="max-w-2xl mx-auto px-5 py-14 space-y-12">
         <div data-reveal>
-          <Link href="/" className="mono text-xs uppercase tracking-wider hover:opacity-70" style={{ color: "var(--muted)" }}>
+          <Link href="/" className="eyebrow hover:opacity-70" style={{ color: "var(--muted)" }}>
             ← Watchtrack
           </Link>
-          <h1 className="display text-4xl sm:text-5xl mt-3 mb-2">HOW YOUR DATA IS STORED</h1>
+          <h1 className="title-lg mt-3 mb-2">How your data is stored</h1>
           <p className="text-sm" style={{ color: "var(--muted)" }}>
             Written plainly, and kept accurate. If something here is not true, it is a bug worth
             reporting.
           </p>
         </div>
 
-        <Section title="WHAT IS STORED">
+        <Section title="What is stored">
           <p>Everything Watchtrack keeps about you lives in one database:</p>
           <div className="mt-1">
             <Row label="Account" detail="Your name, username, email address, and a one-way hash of your password." />
@@ -60,7 +60,7 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
-        <Section title="HOW IT IS PROTECTED">
+        <Section title="How it is protected">
           <div className="mt-1">
             <Row
               label="Passwords"
@@ -89,7 +89,7 @@ export default function PrivacyPage() {
           </div>
         </Section>
 
-        <Section title="WHAT IS NOT ENCRYPTED">
+        <Section title="What is not encrypted">
           <p>
             Being straight with you: your name, username, email, and watch history are stored as
             ordinary readable rows. They are protected by the encryption of the connection and of
@@ -105,7 +105,7 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
-        <Section title="WHAT YOU CONTROL">
+        <Section title="What you control">
           <p>
             You can remove any title from your library, change or clear a rating, unfriend anyone,
             leave any group, and dismiss anything sent to you. Removing a title deletes its episode
@@ -114,7 +114,7 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
-        <Section title="OUTSIDE SERVICES">
+        <Section title="Outside services">
           <p>
             Film and series information, posters, cast, and streaming availability come from TMDB.
             When you search or open a title, a request goes to TMDB for that information. Your

@@ -190,10 +190,10 @@ export default async function AdminPage() {
   return (
     <div className="space-y-12">
       <div data-reveal>
-        <p className="mono text-xs uppercase tracking-[0.3em] mb-3" style={{ color: "var(--bulb)" }}>
+        <p className="eyebrow mb-3" style={{ color: "var(--bulb)" }}>
           Owner only
         </p>
-        <h1 className="display text-4xl sm:text-5xl mb-2">CONTROL ROOM</h1>
+        <h1 className="title-lg mb-2">Control room</h1>
         <p className="text-sm" style={{ color: "var(--muted)" }}>
           Live aggregates straight from the database. Reload the page for fresh numbers.
         </p>
@@ -203,7 +203,7 @@ export default async function AdminPage() {
       <section data-reveal className="grid grid-cols-2 md:grid-cols-4 gap-px" style={{ background: "var(--ink-line)" }}>
         {tiles.map((t) => (
           <div key={t.label} className="p-5" style={{ background: "var(--ink-raised)" }}>
-            <p className="mono text-[10px] uppercase tracking-[0.2em] mb-2" style={{ color: "var(--muted)" }}>
+            <p className="eyebrow mb-2" style={{ color: "var(--muted)" }}>
               {t.label}
             </p>
             <p className="mono text-3xl font-semibold tabular-nums leading-none">{t.value}</p>
@@ -218,7 +218,7 @@ export default async function AdminPage() {
 
       {/* Signups, one bar per day for the last two weeks. */}
       <section data-reveal>
-        <h2 className="display text-2xl mb-1">SIGNUPS, LAST 14 DAYS</h2>
+        <h2 className="title-md mb-1">Signups, last 14 days</h2>
         <p className="text-xs mb-5" style={{ color: "var(--muted)" }}>
           {num.format(Number(userStats?.week ?? 0))} this week, {num.format(Number(userStats?.month ?? 0))} in the
           last 30 days.
@@ -259,11 +259,11 @@ export default async function AdminPage() {
       <div className="grid md:grid-cols-2 gap-10">
         {/* How libraries break down by status. */}
         <section data-reveal>
-          <h2 className="display text-2xl mb-5">LIBRARY STATUS</h2>
+          <h2 className="title-md mb-5">Library status</h2>
           <div className="space-y-3">
             {statuses.map((s) => (
               <div key={s.status} className="flex items-center gap-3">
-                <span className="mono text-[10px] uppercase tracking-[0.15em] w-24 shrink-0" style={{ color: "var(--muted)" }}>
+                <span className="eyebrow w-24 shrink-0" style={{ color: "var(--muted)" }}>
                   {s.status}
                 </span>
                 <div className="flex-1 h-4 relative" style={{ background: "var(--ink-raised)" }}>
@@ -285,7 +285,7 @@ export default async function AdminPage() {
 
         {/* The titles the most people keep. */}
         <section data-reveal>
-          <h2 className="display text-2xl mb-5">MOST ADDED</h2>
+          <h2 className="title-md mb-5">Most added</h2>
           {topTitles.length === 0 ? (
             <p className="text-sm" style={{ color: "var(--muted)" }}>
               Nothing in any library yet.
@@ -318,7 +318,7 @@ export default async function AdminPage() {
 
       {/* Latest arrivals. */}
       <section data-reveal>
-        <h2 className="display text-2xl mb-5">NEWEST ACCOUNTS</h2>
+        <h2 className="title-md mb-5">Newest accounts</h2>
         <div className="divide-y" style={{ borderColor: "var(--ink-line)" }}>
           {recentUsers.map((u) => (
             <div
@@ -333,7 +333,7 @@ export default async function AdminPage() {
                 </span>
               )}
               <span
-                className="mono text-[10px] uppercase tracking-[0.15em] shrink-0"
+                className="eyebrow shrink-0"
                 style={{ color: u.verified ? "var(--bulb)" : "var(--muted)" }}
               >
                 {u.verified ? "verified" : "unverified"}

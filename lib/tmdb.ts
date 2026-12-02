@@ -212,6 +212,18 @@ export async function getTrending(): Promise<TmdbSearchResult[]> {
   return results.filter((r) => r.media_type === "movie" || r.media_type === "tv");
 }
 
+// One page of a typed TMDB list ("/movie/top_rated", "/tv/popular",
+// "/trending/movie/week"...), stamped with its media type since typed
+// endpoints leave it out.
+export async function getList(
+  path: string,
+  mediaType: "movie" | "tv",
+  page = 1
+): Promise<TmdbSearchResult[]> {
+  const results = await fetchResults(`${BASE_URL}${path}?${apiKeyParam()}&page=${page}`);
+  return results.map((r) => ({ ...r, media_type: mediaType }));
+}
+
 export type TmdbEpisode = {
   episode_number: number;
   name: string;

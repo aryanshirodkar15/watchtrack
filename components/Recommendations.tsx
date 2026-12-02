@@ -5,6 +5,7 @@ import Link from "next/link";
 import RatingSlider from "@/components/RatingSlider";
 import TitleDetailModal from "@/components/TitleDetailModal";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
+import Icon from "@/components/Icon";
 
 type Rec = {
   id: number;
@@ -208,33 +209,52 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
     refreshStats();
   }
 
+  // The whole card is a swipe pad, title and "More" included. The pointer is
+  // only captured once it has actually moved, so a plain click on the title
+  // or "More" still reaches them (capturing on press would send that click
+  // to the card instead), while a drag never turns into a click.
+  const DRAG_SLOP = 6;
+  const captured = useRef(false);
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (phase.name !== "browse" || leaving) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
     startX.current = e.clientX;
+    lastDx.current = 0;
+    captured.current = false;
     setDragging(true);
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // capture is a nicety; dragging works without it
-    }
   }
   function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
     if (!dragging) return;
     const next = e.clientX - startX.current;
+    if (!captured.current && Math.abs(next) > DRAG_SLOP) {
+      captured.current = true;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // capture is a nicety; dragging works without it
+      }
+    }
     lastDx.current = next;
     setDx(next);
   }
   function onPointerUp() {
     if (!dragging) return;
     setDragging(false);
-    if (dx < -SWIPE_THRESHOLD) pass();
-    else if (dx > SWIPE_THRESHOLD) swipeRightAdd();
+    captured.current = false;
+    // Read the live distance, not the dx state: a fast flick can end before
+    // React has rendered the last move, and the state would still be stale.
+    const travelled = lastDx.current;
+    if (travelled < -SWIPE_THRESHOLD) pass();
+    else if (travelled > SWIPE_THRESHOLD) swipeRightAdd();
     else setDx(0);
     // let the click that follows this pointerup see whether it was a drag
     setTimeout(() => {
       lastDx.current = 0;
     }, 60);
   }
+  // Swallow the click that ends a drag, so swiping over the title never
+  // navigates and swiping over "More" never opens the sheet.
+  const wasDrag = () => Math.abs(lastDx.current) > DRAG_SLOP;
 
   // "Seen it": log as completed (all seasons for series) and ask for a rating.
   async function markSeen() {
@@ -289,20 +309,43 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
     refreshStats();
   }
 
+  // Arrow keys work the deck on desktop: left passes, right saves. Ignored
+  // while typing anywhere, while a detail sheet is open, or mid-flow.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.closest("input, textarea, select, [contenteditable='true']") || t.isContentEditable)) return;
+      if (detailOpen || phase.name !== "browse" || leaving || !deck[0]) return;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        pass();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        swipeRightAdd();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   const header = (
-    <div className="flex items-baseline gap-3 mb-1">
-      <h2 className="display text-2xl">WATCH NEXT</h2>
-      <span className="mono text-[10px] uppercase tracking-[0.25em]" style={{ color: "var(--bulb)" }}>
-        Picked for you
-      </span>
-      <div className="ml-auto flex items-center gap-2">
+    <div className="flex items-end gap-3">
+      <div className="min-w-0">
+        <h2 className="title-md">For you</h2>
+        <p className="text-[15px] leading-snug" style={{ color: "var(--muted)" }}>
+          Save it, pass on it, or tell us you&apos;ve seen it. The deck learns from every swipe.
+        </p>
+      </div>
+      <div className="ml-auto flex items-center gap-2 shrink-0">
         {passHistory.length > 0 && (
           <button
             onClick={rewind}
-            className="chip mono text-[10px] uppercase tracking-wider px-3 py-1.5"
+            className="chip h-9 px-3.5 text-[13px]"
             title="Bring back your last pass"
           >
-            ↩ Rewind {passHistory.length}
+            <Icon name="rewind" size={16} strokeWidth={2} />
+            <span className="hidden sm:inline">Rewind</span>
+            <span className="tnum" style={{ color: "var(--muted)" }}>{passHistory.length}</span>
           </button>
         )}
         {total > limit && (
@@ -312,10 +355,11 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
               fetchBatch(nextOffset % Math.max(total, 1), true);
             }}
             disabled={loading}
-            className="chip mono text-[10px] uppercase tracking-wider px-3 py-1.5 disabled:opacity-50"
+            className="icon-btn w-9 h-9"
             title="Deal a fresh batch"
+            aria-label="Deal a fresh batch"
           >
-            ↻ Refresh
+            <Icon name="refresh" size={17} strokeWidth={2} />
           </button>
         )}
       </div>
@@ -326,11 +370,8 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
     return (
       <section>
         {header}
-        <p className="text-sm mb-5" style={{ color: "var(--muted)" }}>
-          Shuffling the deck...
-        </p>
-        <div className="flex justify-center">
-          <div className="skeleton w-64 aspect-[2/3]" />
+        <div className="flex justify-center mt-7">
+          <div className="skeleton r-xl w-[272px] sm:w-[300px] aspect-[2/3]" />
         </div>
       </section>
     );
@@ -340,9 +381,9 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
     return (
       <section>
         {header}
-        <p className="text-sm" style={{ color: "var(--muted)" }}>
+        <p className="text-[15px] mt-4" style={{ color: "var(--muted)" }}>
           {note ||
-            "That's the whole deck for now. Log a few more titles (or hit refresh) for new picks."}
+            "That's the whole deck for now. Log a few more titles, or deal a fresh batch, for new picks."}
         </p>
       </section>
     );
@@ -352,208 +393,243 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
   const rating = top.vote_average ? top.vote_average.toFixed(1) : null;
   const stampOpacity = Math.min(Math.abs(dx) / SWIPE_THRESHOLD, 1);
   const cardTransform = leaving
-    ? `translateX(${leaving === "left" ? "-165%" : "165%"}) rotate(${leaving === "left" ? -24 : 24}deg)`
-    : `translateX(${dx}px) rotate(${dx * 0.06}deg)`;
+    ? `translateX(${leaving === "left" ? "-150%" : "150%"}) rotate(${leaving === "left" ? -20 : 20}deg)`
+    : `translateX(${dx}px) rotate(${dx * 0.05}deg)`;
+  const browsing = phase.name === "browse" && !leaving;
 
   return (
     <section data-reveal>
       {header}
-      <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
-        Swipe right to watchlist it, left to pass. Already seen it? There&apos;s a button.
-      </p>
 
-      <div className="relative mx-auto w-64 sm:w-72" style={{ height: "30rem" }}>
-        {/* Next card peeking from behind */}
-        {deck[1] && (
-          <div
-            className="absolute inset-x-0 top-0 aspect-[2/3] border"
-            style={{
-              background: "var(--ink-raised)",
-              borderColor: "var(--ink-line)",
-              transform: "scale(0.94) translateY(14px)",
-              opacity: 0.55,
-            }}
-          >
-            {deck[1].poster_path && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={`https://image.tmdb.org/t/p/w342${deck[1].poster_path}`}
-                alt=""
-                className="w-full h-full object-cover"
-                draggable={false}
-              />
-            )}
-          </div>
-        )}
-
-        {/* Top card. Keyed by title so a swiped-away card unmounts instead
-            of the same DOM node animating back into place with the next
-            card's content; card-in makes the replacement rise from where
-            the peeking card sat. */}
-        <div
-          key={`${top.media_type}-${top.id}`}
-          className={`absolute inset-x-0 top-0 select-none ${
-            returning?.key === `${top.media_type}-${top.id}`
-              ? returning.from === "left"
-                ? "card-in-left"
-                : "card-in-right"
-              : "card-in"
-          }`}
-          style={{
-            transform: cardTransform,
-            opacity: leaving ? 0 : 1,
-            transition: dragging
-              ? "none"
-              : "transform 0.32s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.24s ease-out",
-            touchAction: "pan-y",
-            cursor: phase.name === "browse" ? "grab" : "default",
-          }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-        >
-          <div
-            className="relative aspect-[2/3] overflow-hidden border"
-            style={{ background: "var(--ink-raised)", borderColor: "var(--ink-line)" }}
-          >
-            {top.poster_path ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={`https://image.tmdb.org/t/p/w500${top.poster_path}`}
-                alt={top.title ?? top.name}
-                className="w-full h-full object-cover"
-                draggable={false}
-              />
-            ) : (
-              <span className="block p-4 text-sm font-semibold">{top.title ?? top.name}</span>
-            )}
-
-            {/* Swipe stamps */}
-            {dx > 8 && phase.name === "browse" && (
-              <span
-                className="display absolute top-4 left-4 text-3xl px-3 py-1 border-4 rotate-[-14deg]"
-                style={{ color: "var(--good)", borderColor: "var(--good)", opacity: stampOpacity }}
-              >
-                ADD
-              </span>
-            )}
-            {dx < -8 && phase.name === "browse" && (
-              <span
-                className="display absolute top-4 right-4 text-3xl px-3 py-1 border-4 rotate-[14deg]"
-                style={{ color: "var(--bad)", borderColor: "var(--bad)", opacity: stampOpacity }}
-              >
-                PASS
-              </span>
-            )}
-
-            {/* Rank badge */}
-            <span
-              aria-hidden
-              className="display absolute -bottom-1 left-2 text-6xl leading-none pointer-events-none"
+      <div className="relative mx-auto mt-7 w-[272px] sm:w-[300px]">
+        <div className="relative aspect-[2/3]">
+          {/* Next card waiting underneath */}
+          {deck[1] && (
+            <div
+              className="absolute inset-0 r-xl overflow-hidden"
               style={{
-                color: "transparent",
-                WebkitTextStroke: "2px var(--paper)",
-                textShadow: "3px 3px 0 rgba(0,0,0,0.6)",
+                background: "var(--ink-raised)",
+                transform: `scale(${0.93 + Math.min(Math.abs(dx) / 1400, 0.05)}) translateY(14px)`,
+                opacity: 0.5 + Math.min(Math.abs(dx) / 500, 0.3),
+                transition: dragging ? "none" : "transform 0.5s var(--ease-spring), opacity 0.5s var(--ease)",
               }}
             >
-              {top.rank}
-            </span>
-
-            {/* Info gradient */}
-            <div
-              className="absolute inset-x-0 bottom-0 pt-20 pb-3 px-4 pl-16 pointer-events-none"
-              style={{ background: "linear-gradient(to top, rgba(0,0,0,0.94), transparent)" }}
-            >
-              <Link
-                href={`/title/${top.media_type}/${top.id}`}
-                className="pointer-events-auto text-base font-semibold leading-tight line-clamp-2 hover:underline"
-                onPointerDown={(e) => e.stopPropagation()}
-                title="Full details"
-              >
-                {top.title ?? top.name}
-              </Link>
-              {top.overview && (
-                <p className="text-[11px] mt-1 leading-snug line-clamp-3" style={{ opacity: 0.85 }}>
-                  {top.overview}
-                </p>
+              {deck[1].poster_path && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`https://image.tmdb.org/t/p/w342${deck[1].poster_path}`}
+                  alt=""
+                  className="w-full h-full object-cover"
+                  draggable={false}
+                />
               )}
-              <button
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => setDetailOpen(true)}
-                className="pointer-events-auto mono text-[10px] uppercase tracking-wider mt-1 hover:opacity-70"
-                style={{ color: "var(--bulb)" }}
-              >
-                Read more
-              </button>
-              <p className="mono text-[10px] mt-1 uppercase tracking-wider" style={{ color: "var(--muted)" }}>
-                {[year, rating && `★ ${rating}`, top.media_type === "tv" ? "Series" : "Film"]
-                  .filter(Boolean)
-                  .join("  ·  ")}
-              </p>
-              <p className="mono text-[9px] mt-1 uppercase tracking-wider line-clamp-1" style={{ color: "var(--bulb)" }}>
-                {top.because ? `Because: ${top.because}` : "Trending this week"}
-              </p>
             </div>
-          </div>
+          )}
 
-          {/* Action area under the card. Stop pointer events here so the
-              card's drag handler never captures the pointer and swallows a
-              button's click (which breaks mouse clicks but not touch). */}
-          <div className="mt-3 min-h-16" onPointerDown={(e) => e.stopPropagation()}>
-            {phase.name === "browse" && (
-              <button onClick={markSeen} className="chip w-full text-xs py-2.5">
-                ✓ Seen it, log &amp; rate
-              </button>
-            )}
+          {/* Top card. Keyed by title so a swiped-away card unmounts instead
+              of the same DOM node animating back into place with the next
+              card's content; card-in makes the replacement rise from where
+              the waiting card sat. */}
+          <div
+            key={`${top.media_type}-${top.id}`}
+            className={`absolute inset-0 select-none ${
+              returning?.key === `${top.media_type}-${top.id}`
+                ? returning.from === "left"
+                  ? "card-in-left"
+                  : "card-in-right"
+                : "card-in"
+            }`}
+            style={{
+              transform: cardTransform,
+              opacity: leaving ? 0 : 1,
+              transition: dragging
+                ? "none"
+                : "transform 0.56s var(--ease-spring), opacity 0.36s var(--ease)",
+              touchAction: "pan-y",
+              cursor: phase.name === "browse" ? (dragging ? "grabbing" : "grab") : "default",
+              // A swipe pad, not a document: no text selection, no native
+              // link or image dragging, no long-press link preview on phones.
+              userSelect: "none",
+              WebkitUserSelect: "none",
+              WebkitTouchCallout: "none",
+            }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            onDragStart={(e) => e.preventDefault()}
+          >
+            <div
+              className="relative h-full r-xl overflow-hidden"
+              style={{
+                background: "var(--ink-raised)",
+                boxShadow: "0 30px 60px -20px rgba(0,0,0,0.85), inset 0 0 0 1px rgba(255,255,255,0.08)",
+              }}
+            >
+              {top.poster_path ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`https://image.tmdb.org/t/p/w500${top.poster_path}`}
+                  alt={top.title ?? top.name}
+                  className="w-full h-full object-cover"
+                  draggable={false}
+                />
+              ) : (
+                <span className="block p-5 text-lg font-semibold">{top.title ?? top.name}</span>
+              )}
 
-            {phase.name === "saving" && (
-              <p className="text-xs text-center py-2.5" style={{ color: "var(--muted)" }}>
-                Saving...
-              </p>
-            )}
-
-            {phase.name === "rate" && <RatingSlider onSave={saveRating} onSkip={skipRating} />}
-
-            {phase.name === "added" && (
-              <div className="flex items-stretch gap-1.5">
-                <p
-                  className="flex-1 text-xs text-center py-2 border capitalize"
-                  style={{ color: "var(--good)", borderColor: "var(--ink-line)", background: "var(--ink-raised)" }}
+              {/* Drag feedback: capsules that fade in with distance */}
+              {dx > 8 && phase.name === "browse" && (
+                <span
+                  className="absolute top-4 left-4 r-pill px-3.5 py-1.5 flex items-center gap-1.5 text-[14px] font-semibold"
+                  style={{ background: "var(--good)", color: "#03210c", opacity: stampOpacity, transform: `scale(${0.85 + stampOpacity * 0.15})` }}
                 >
-                  ✓ {phase.status}
-                  {phase.detail && (
-                    <span className="block mono text-[9px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
-                      {phase.detail}
-                    </span>
-                  )}
+                  <Icon name="heart" size={16} filled /> Watchlist
+                </span>
+              )}
+              {dx < -8 && phase.name === "browse" && (
+                <span
+                  className="absolute top-4 right-4 r-pill px-3.5 py-1.5 flex items-center gap-1.5 text-[14px] font-semibold"
+                  style={{ background: "var(--bad)", color: "#fff", opacity: stampOpacity, transform: `scale(${0.85 + stampOpacity * 0.15})` }}
+                >
+                  <Icon name="x" size={15} strokeWidth={2.6} /> Pass
+                </span>
+              )}
+
+              {/* Info, on a scrim at the bottom of the artwork */}
+              <div
+                className="absolute inset-x-0 bottom-0 pt-24 pb-4 px-4 pointer-events-none"
+                style={{ background: "linear-gradient(to top, rgba(0,0,0,0.92) 20%, rgba(0,0,0,0.55) 60%, transparent)" }}
+              >
+                <p className="eyebrow line-clamp-1" style={{ color: "color-mix(in srgb, var(--bulb) 85%, white)" }}>
+                  {top.because ? `Because you liked ${top.because}` : "Trending this week"}
                 </p>
-                <button onClick={undo} className="chip text-xs px-3">
-                  Undo
-                </button>
-                <button onClick={advance} className="btn text-xs px-3 py-0">
-                  Next →
+                <Link
+                  href={`/title/${top.media_type}/${top.id}`}
+                  className="pointer-events-auto block text-[19px] font-bold leading-tight tracking-[-0.02em] mt-1 line-clamp-2 hover:underline"
+                  draggable={false}
+                  onClick={(e) => {
+                    if (wasDrag()) e.preventDefault();
+                  }}
+                  title="Full details"
+                >
+                  {top.title ?? top.name}
+                </Link>
+                <p className="text-[13px] mt-1 tnum" style={{ color: "rgba(235,235,245,0.7)" }}>
+                  {[year, rating && `★ ${rating}`, top.media_type === "tv" ? "Series" : "Film"]
+                    .filter(Boolean)
+                    .join("  ·  ")}
+                </p>
+                {top.overview && (
+                  <p className="text-[13px] mt-1.5 leading-snug line-clamp-2" style={{ color: "rgba(235,235,245,0.78)" }}>
+                    {top.overview}
+                  </p>
+                )}
+                <button
+                  onClick={() => {
+                    if (!wasDrag()) setDetailOpen(true);
+                  }}
+                  className="pointer-events-auto text-[13px] font-semibold mt-1.5 hover:opacity-75"
+                  style={{ color: "var(--paper)" }}
+                >
+                  More
                 </button>
               </div>
-            )}
+            </div>
           </div>
+        </div>
+
+        {/* Controls under the deck. Pointer events stop here so the card's
+            drag handler never captures the pointer and swallows a button's
+            click (which breaks mouse clicks but not touch). */}
+        <div className="mt-6 min-h-[64px]" onPointerDown={(e) => e.stopPropagation()}>
+          {phase.name === "browse" && (
+            <div className="flex items-center justify-center gap-5">
+              <button
+                onClick={pass}
+                disabled={!browsing}
+                className="icon-btn w-[60px] h-[60px]"
+                style={{ background: "var(--ink-elevated)", color: "var(--bad)", boxShadow: "inset 0 0 0 1px var(--ink-line)" }}
+                aria-label="Pass"
+                title="Pass (Left arrow)"
+              >
+                <Icon name="x" size={26} strokeWidth={2.6} />
+              </button>
+              <button
+                onClick={markSeen}
+                disabled={!browsing}
+                className="icon-btn w-12 h-12"
+                style={{ background: "var(--ink-elevated)", color: "var(--paper)", boxShadow: "inset 0 0 0 1px var(--ink-line)" }}
+                aria-label="Seen it: log and rate"
+                title="Seen it: log and rate"
+              >
+                <Icon name="eye" size={21} strokeWidth={2} />
+              </button>
+              <button
+                onClick={swipeRightAdd}
+                disabled={!browsing}
+                className="icon-btn w-[60px] h-[60px]"
+                style={{ background: "var(--ink-elevated)", color: "var(--good)", boxShadow: "inset 0 0 0 1px var(--ink-line)" }}
+                aria-label="Add to watchlist"
+                title="Add to watchlist (Right arrow)"
+              >
+                <Icon name="heart" size={26} filled />
+              </button>
+            </div>
+          )}
+
+          {phase.name === "saving" && (
+            <p className="text-[15px] text-center py-4" style={{ color: "var(--muted)" }}>
+              Saving...
+            </p>
+          )}
+
+          {phase.name === "rate" && <RatingSlider onSave={saveRating} onSkip={skipRating} />}
+
+          {phase.name === "added" && (
+            <div className="flex items-center gap-2">
+              <p className="flex-1 min-w-0 text-[14px]">
+                <span className="flex items-center gap-1.5 font-semibold capitalize" style={{ color: "var(--good)" }}>
+                  <Icon name="check" size={16} strokeWidth={2.6} /> {phase.status}
+                </span>
+                {phase.detail && (
+                  <span className="block text-[12px] mt-0.5 truncate" style={{ color: "var(--muted)" }}>
+                    {phase.detail}
+                  </span>
+                )}
+              </p>
+              <button onClick={undo} className="chip h-9 px-3.5 text-[13px]">
+                Undo
+              </button>
+              <button onClick={advance} className="btn min-h-0 h-9 px-4 text-[13px]">
+                Next
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Right-swipe receipt: what just went onto the watchlist, with undo. */}
+      {/* Right-swipe receipt: what just went on the watchlist, with undo. */}
       {lastAdded && (
         <div
-          className="mx-auto mt-2 w-64 sm:w-72 flex items-center gap-2 text-xs px-3 py-2 border"
-          style={{ borderColor: "var(--ink-line)", background: "var(--ink-raised)" }}
+          className="sheet-up mx-auto mt-4 w-full max-w-[340px] r-pill flex items-center gap-3 pl-4 pr-1.5 py-1.5 text-[14px]"
+          style={{ background: "var(--ink-elevated)", boxShadow: "inset 0 0 0 1px var(--ink-line)" }}
         >
-          <span className="flex-1 truncate" style={{ color: "var(--good)" }}>
-            ✓ {lastAdded.rec.title ?? lastAdded.rec.name} → watchlist
+          <Icon name="check" size={16} strokeWidth={2.6} style={{ color: "var(--good)" }} />
+          <span className="flex-1 truncate">
+            <span className="font-semibold">{lastAdded.rec.title ?? lastAdded.rec.name}</span>
+            <span style={{ color: "var(--muted)" }}> added to your watchlist</span>
           </span>
-          <button onClick={undoLastAdded} className="mono text-[10px] uppercase tracking-wider hover:opacity-70" style={{ color: "var(--muted)" }}>
+          <button onClick={undoLastAdded} className="chip h-8 px-3.5 text-[13px]">
             Undo
           </button>
-          <button onClick={() => setLastAdded(null)} className="mono text-[10px] px-1 hover:opacity-70" style={{ color: "var(--muted)" }}>
-            ✕
+          <button
+            onClick={() => setLastAdded(null)}
+            className="icon-btn w-8 h-8"
+            aria-label="Dismiss"
+            style={{ background: "transparent" }}
+          >
+            <Icon name="x" size={14} strokeWidth={2.4} style={{ color: "var(--muted)" }} />
           </button>
         </div>
       )}

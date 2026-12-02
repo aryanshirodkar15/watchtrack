@@ -28,10 +28,13 @@ function sampleText(text: string, width: number): [number, number, number][] {
   // Size the type so every word fills the canvas the same amount. Short
   // words grow and long ones shrink; otherwise HOURS would render at half
   // the size of WATCHTRACK.
-  ctx.font = `700 100px "Bebas Neue", Impact, sans-serif`;
+  // The page's own type: the system UI font where there is one, else Inter,
+  // at a heavy weight so the letterforms hold enough particles.
+  const family = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
+  ctx.font = `800 100px ${family}`;
   const at100 = ctx.measureText(text).width || 1;
   const size = Math.min((canvas.width * 0.88 * 100) / at100, canvas.height * 0.86);
-  ctx.font = `700 ${size}px "Bebas Neue", Impact, sans-serif`;
+  ctx.font = `800 ${size}px ${family}`;
 
   ctx.fillText(text, canvas.width / 2, canvas.height / 2);
 

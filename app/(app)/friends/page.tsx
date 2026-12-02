@@ -86,14 +86,14 @@ export default function FriendsPage() {
   return (
     <div className="space-y-12">
       <div>
-        <h1 className="display text-4xl mb-2">FRIENDS</h1>
+        <h1 className="title-lg mb-2">Friends</h1>
         <p className="text-sm" style={{ color: "var(--muted)" }}>
           Add friends by username, browse their libraries, and see how your tastes blend.
         </p>
       </div>
 
       <section data-reveal className="frame panel p-5 max-w-lg">
-        <p className="mono text-xs uppercase tracking-[0.25em] mb-3" style={{ color: "var(--bulb)" }}>
+        <p className="eyebrow mb-3" style={{ color: "var(--bulb)" }}>
           Add a friend
         </p>
         <div className="flex gap-2">
@@ -125,8 +125,8 @@ export default function FriendsPage() {
         <>
           {incoming.length > 0 && (
             <section data-reveal>
-              <h2 className="display text-2xl mb-4">
-                REQUESTS{" "}
+              <h2 className="title-md mb-4">
+                Requests{" "}
                 <span className="mono text-sm align-middle" style={{ color: "var(--bulb)" }}>
                   {incoming.length}
                 </span>
@@ -153,8 +153,8 @@ export default function FriendsPage() {
           )}
 
           <section data-reveal>
-            <h2 className="display text-2xl mb-4">
-              YOUR FRIENDS{" "}
+            <h2 className="title-md mb-4">
+              Your friends{" "}
               <span className="mono text-sm align-middle" style={{ color: "var(--muted)" }}>
                 {friends.length}
               </span>
@@ -198,11 +198,11 @@ export default function FriendsPage() {
                   ) : (
                     <div key={p.id} className="panel frame p-4 relative">
                       <Link href={`/friends/${p.id}`} className="block hover:opacity-90">
-                        <p className="display text-xl truncate pr-7">{p.name.toUpperCase()}</p>
+                        <p className="title-sm truncate pr-7">{p.name}</p>
                         <p className="mono text-xs truncate mt-1" style={{ color: "var(--muted)" }}>
                           {p.username ? `@${p.username}` : "no username yet"}
                         </p>
-                        <p className="mono text-[10px] uppercase tracking-wider mt-3" style={{ color: "var(--bulb)" }}>
+                        <p className="eyebrow mt-3" style={{ color: "var(--bulb)" }}>
                           View profile & blend →
                         </p>
                       </Link>
@@ -224,7 +224,7 @@ export default function FriendsPage() {
 
           {outgoing.length > 0 && (
             <section data-reveal>
-              <h2 className="display text-2xl mb-4">SENT</h2>
+              <h2 className="title-md mb-4">Sent</h2>
               <div className="space-y-2 max-w-lg">
                 {outgoing.map((p) => (
                   <div key={p.id} className="panel flex items-center gap-3 p-3">
@@ -234,7 +234,7 @@ export default function FriendsPage() {
                         {p.username ? `@${p.username}` : "no username yet"}
                       </p>
                     </div>
-                    <span className="mono text-[10px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+                    <span className="eyebrow" style={{ color: "var(--muted)" }}>
                       Pending
                     </span>
                     <button onClick={() => remove(p.id)} className="chip text-xs py-1.5 px-3">

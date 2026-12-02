@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Icon from "@/components/Icon";
 
 type SeasonSummary = {
   seasonNumber: number;
@@ -121,102 +122,85 @@ export default function SeasonTracker({
 
   if (seasons.length === 0) {
     return (
-      <p className="text-xs mt-3" style={{ color: "var(--muted)" }}>
+      <p className="text-[13px] mt-3" style={{ color: "var(--muted)" }}>
         No season data for this series.
       </p>
     );
   }
 
   return (
-    <div className="mt-3 space-y-1.5">
+    <div className="mt-3 group-list" style={{ background: "var(--ink-elevated)" }}>
       {seasons.map((season) => {
-        const done =
-          season.episodeCount > 0 && season.watchedCount >= season.episodeCount;
+        const done = season.episodeCount > 0 && season.watchedCount >= season.episodeCount;
         const open = openSeason === season.seasonNumber;
         return (
-          <div
-            key={season.seasonNumber}
-            className="rounded"
-            style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
-          >
-            <div className="flex items-center gap-2 px-2.5 py-1.5">
+          <div key={season.seasonNumber}>
+            <div className="flex items-center gap-2 px-3 py-2.5">
               <button
                 onClick={() => toggleSeasonOpen(season.seasonNumber)}
-                className="flex items-center gap-2 flex-1 min-w-0 text-left text-xs"
+                className="flex items-center gap-2 flex-1 min-w-0 text-left text-[14px]"
                 aria-expanded={open}
               >
-                <span
-                  className="mono text-[10px]"
-                  style={{ color: "var(--muted)" }}
-                >
-                  {open ? "▾" : "▸"}
-                </span>
-                <span className="truncate">{season.name}</span>
-                <span
-                  className="mono text-[10px] tabular-nums shrink-0"
-                  style={{ color: done ? "var(--good)" : "var(--muted)" }}
-                >
-                  {season.watchedCount}/{season.episodeCount}
+                <Icon
+                  name="chevron-right"
+                  size={14}
+                  strokeWidth={2.4}
+                  style={{ color: "var(--muted)", transform: open ? "rotate(90deg)" : "none", transition: "transform 0.4s var(--ease-spring)" }}
+                />
+                <span className="truncate font-medium">{season.name}</span>
+                <span className="tnum text-[12px] shrink-0" style={{ color: done ? "var(--good)" : "var(--muted)" }}>
+                  {season.watchedCount} of {season.episodeCount}
                 </span>
               </button>
               <button
                 onClick={() => toggleWholeSeason(season.seasonNumber, !done)}
                 disabled={busySeason === season.seasonNumber}
-                className="text-[10px] px-2 py-0.5 rounded shrink-0"
-                style={{
-                  border: "1px solid var(--ink-line)",
-                  color: done ? "var(--muted)" : "var(--bulb)",
-                }}
+                className="chip h-7 px-3 text-[12px] shrink-0"
+                style={done ? undefined : { color: "var(--bulb)" }}
               >
-                {busySeason === season.seasonNumber
-                  ? "..."
-                  : done
-                  ? "Clear season"
-                  : "Mark season watched"}
+                {busySeason === season.seasonNumber ? "..." : done ? "Clear" : "Mark watched"}
               </button>
             </div>
 
             {open && (
-              <div
-                className="px-2.5 py-2 space-y-1"
-                style={{ borderTop: "1px solid var(--ink-line)" }}
-              >
+              <div className="px-3 pb-2 space-y-0.5 fade-in">
                 {!episodes[season.seasonNumber] ? (
-                  <p className="text-xs" style={{ color: "var(--muted)" }}>
+                  <p className="text-[13px] py-1.5" style={{ color: "var(--muted)" }}>
                     Loading episodes...
                   </p>
                 ) : episodes[season.seasonNumber].length === 0 ? (
-                  <p className="text-xs" style={{ color: "var(--muted)" }}>
+                  <p className="text-[13px] py-1.5" style={{ color: "var(--muted)" }}>
                     No episodes listed yet.
                   </p>
                 ) : (
                   episodes[season.seasonNumber].map((ep) => (
-                    <label
-                      key={ep.episodeNumber}
-                      className="flex items-center gap-2 text-xs cursor-pointer py-0.5"
-                    >
+                    <label key={ep.episodeNumber} className="flex items-center gap-2.5 text-[13px] cursor-pointer py-1.5">
                       <input
                         type="checkbox"
                         checked={ep.watched}
                         onChange={() => toggleEpisode(season.seasonNumber, ep)}
-                        className="accent-[var(--bulb)]"
+                        className="sr-only peer"
                       />
                       <span
-                        className="mono text-[10px] tabular-nums w-7 shrink-0"
-                        style={{ color: "var(--muted)" }}
+                        aria-hidden
+                        className="w-[22px] h-[22px] r-pill shrink-0 flex items-center justify-center peer-focus-visible:outline peer-focus-visible:outline-2"
+                        style={{
+                          background: ep.watched ? "var(--bulb)" : "transparent",
+                          boxShadow: ep.watched ? "none" : "inset 0 0 0 1.5px rgba(235,235,245,0.35)",
+                          color: "#0b0b0c",
+                          transition: "background-color 0.25s var(--ease), transform 0.5s var(--ease-bounce)",
+                          transform: ep.watched ? "scale(1)" : "scale(0.94)",
+                        }}
                       >
-                        E{String(ep.episodeNumber).padStart(2, "0")}
+                        {ep.watched && <Icon name="check" size={13} strokeWidth={3} />}
                       </span>
-                      <span
-                        className="truncate flex-1"
-                        style={{ color: ep.watched ? "var(--muted)" : "var(--paper)" }}
-                      >
+                      <span className="tnum text-[12px] w-7 shrink-0" style={{ color: "var(--faint)" }}>
+                        {ep.episodeNumber}
+                      </span>
+                      <span className="truncate flex-1" style={{ color: ep.watched ? "var(--muted)" : "var(--paper)" }}>
                         {ep.name}
                       </span>
-                      <span
-                        className="mono text-[10px] tabular-nums shrink-0"
-                        style={{ color: "var(--muted)" }}
-                      >
+                      <span className="tnum text-[12px] shrink-0" style={{ color: "var(--faint)" }}>
                         {ep.runtime}m
                       </span>
                     </label>

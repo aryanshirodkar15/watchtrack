@@ -5,6 +5,7 @@ import Link from "next/link";
 import ProviderBadges, { type Provider } from "@/components/ProviderBadges";
 import RatingSlider from "@/components/RatingSlider";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
+import Icon from "@/components/Icon";
 
 type Result = {
   id: number;
@@ -54,7 +55,7 @@ const STATUS_OPTIONS = ["completed", "watching", "watchlist"] as const;
 
 // The full add-titles search, embedded on the dashboard: live title search
 // with filters, plot-description search, and the add flow on every result.
-export default function TitleSearch() {
+export default function TitleSearch({ autoFocus = false }: { autoFocus?: boolean } = {}) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Result[]>([]);
   const [loading, setLoading] = useState(false);
@@ -302,121 +303,141 @@ export default function TitleSearch() {
 
   return (
     <div>
-      <div className="flex items-baseline gap-3 mb-3 flex-wrap">
-        <h2 className="display text-2xl">ADD TITLES</h2>
-        <button className="chip text-xs px-3 py-1" data-active={mode === "title"} onClick={() => setMode("title")}>
-          Title search
+      <div className="segmented mb-4" role="tablist" aria-label="Search mode">
+        <button role="tab" aria-selected={mode === "title"} data-active={mode === "title"} onClick={() => setMode("title")}>
+          Titles &amp; people
         </button>
-        <button className="chip text-xs px-3 py-1" data-active={mode === "plot"} onClick={() => setMode("plot")}>
-          ✨ Plot search
+        <button role="tab" aria-selected={mode === "plot"} data-active={mode === "plot"} onClick={() => setMode("plot")}>
+          <span className="inline-flex items-center gap-1.5">
+            <Icon name="sparkles" size={14} strokeWidth={2} /> Describe a plot
+          </span>
         </button>
       </div>
 
       {mode === "title" ? (
         <div className="mb-4 relative">
+          <Icon
+            name="search"
+            size={19}
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            style={{ color: "var(--faint)" }}
+          />
           <input
             ref={titleInputRef}
             value={query}
+            autoFocus={autoFocus}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && clearTitleSearch()}
-            placeholder="Search a film, series, or actor. Or describe a plot with ✨"
-            className="field px-4 pr-11"
+            placeholder="Films, series, actors, directors"
+            className="field h-12 pl-11 pr-11 text-[16px]"
+            enterKeyHint="search"
           />
           {query && (
             <button
               onClick={clearTitleSearch}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-sm hover:opacity-100"
-              style={{ color: "var(--muted)", opacity: 0.65 }}
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-[22px] h-[22px] r-pill flex items-center justify-center"
+              style={{ background: "rgba(235,235,245,0.3)", color: "var(--ink)" }}
               title="Clear search"
               aria-label="Clear search"
             >
-              ✕
+              <Icon name="x" size={12} strokeWidth={3} />
             </button>
           )}
         </div>
       ) : (
-        <div className="mb-4 space-y-2">
+        <div className="mb-4 space-y-3">
           <div className="relative">
             <textarea
               ref={plotInputRef}
               value={plotText}
               onChange={(e) => setPlotText(e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && clearPlotSearch()}
-              placeholder="e.g. Tom Cruise hangs off the side of a plane, or: a man who can't form new memories tattoos clues on himself"
+              placeholder="Tom Cruise hangs off the side of a plane. Or: a man who can't form new memories tattoos clues on himself."
               rows={3}
-              className="field px-4 pr-11 resize-y"
+              className="field pr-11 resize-y leading-relaxed text-[16px]"
             />
             {plotText && (
               <button
                 onClick={clearPlotSearch}
-                className="absolute right-1.5 top-1.5 w-8 h-8 flex items-center justify-center text-sm hover:opacity-100"
-                style={{ color: "var(--muted)", opacity: 0.65 }}
+                className="absolute right-3 top-3 w-[22px] h-[22px] r-pill flex items-center justify-center"
+                style={{ background: "rgba(235,235,245,0.3)", color: "var(--ink)" }}
                 title="Clear"
                 aria-label="Clear plot description"
               >
-                ✕
+                <Icon name="x" size={12} strokeWidth={3} />
               </button>
             )}
           </div>
-          <button onClick={runPlotSearch} disabled={plotLoading || plotText.trim().length < 10} className="btn text-sm disabled:opacity-50">
-            {plotLoading ? "Matching..." : "Find it"}
+          <button
+            onClick={runPlotSearch}
+            disabled={plotLoading || plotText.trim().length < 10}
+            className="btn"
+          >
+            <Icon name="sparkles" size={17} /> {plotLoading ? "Matching..." : "Find it"}
           </button>
         </div>
       )}
 
-      {/* Filters for title results */}
+      {/* Filters for title results: one scrolling row of chips. */}
       {mode === "title" && searched && results.length > 0 && (
-        <div className="flex gap-x-4 gap-y-2 mb-6 flex-wrap items-center">
-          <div className="flex gap-1.5">
-            {TYPE_FILTERS.map((t) => (
-              <button key={t.value} className="chip text-[11px] px-2.5 py-1" data-active={fType === t.value} onClick={() => setFType(t.value)}>
-                {t.label}
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-1.5">
-            {RATING_FILTERS.map((f, i) => (
-              <button key={f.label} className="chip text-[11px] px-2.5 py-1" data-active={fRating === i} onClick={() => setFRating(i)}>
-                {i === 0 ? f.label : `★ ${f.label}`}
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-1.5 flex-wrap">
-            {ERA_FILTERS.map((f, i) => (
-              <button key={f.label} className="chip text-[11px] px-2.5 py-1" data-active={fEra === i} onClick={() => setFEra(i)}>
-                {f.label}
-              </button>
-            ))}
-          </div>
+        <div className="bleed-host mb-5">
+        <div className="shelf py-1" style={{ ["--shelf-gap" as string]: "8px" }}>
+          {TYPE_FILTERS.map((t) => (
+            <button key={t.value} className="chip h-8 px-3.5 text-[13px]" data-active={fType === t.value} onClick={() => setFType(t.value)}>
+              {t.label}
+            </button>
+          ))}
+          <span aria-hidden className="w-px h-5 self-center mx-1" style={{ background: "var(--ink-line-strong)" }} />
+          {RATING_FILTERS.map((f, i) => (
+            <button key={f.label} className="chip h-8 px-3.5 text-[13px]" data-active={fRating === i} onClick={() => setFRating(i)}>
+              {i === 0 ? f.label : `★ ${f.label}`}
+            </button>
+          ))}
+          <span aria-hidden className="w-px h-5 self-center mx-1" style={{ background: "var(--ink-line-strong)" }} />
+          {ERA_FILTERS.map((f, i) => (
+            <button key={f.label} className="chip h-8 px-3.5 text-[13px]" data-active={fEra === i} onClick={() => setFEra(i)}>
+              {f.label}
+            </button>
+          ))}
+        </div>
         </div>
       )}
 
       {(mode === "title" ? error : plotError) && (
-        <p className="text-sm mb-6" style={{ color: "var(--bad)" }}>
+        <p className="text-[15px] mb-6" style={{ color: "var(--bad)" }}>
           {mode === "title" ? error : plotError}
         </p>
       )}
 
       {(mode === "title" ? loading : plotLoading) && (
-        <p className="text-sm" style={{ color: "var(--muted)" }}>
-          {mode === "title" ? "Searching..." : "Reading your description and matching plots..."}
-        </p>
+        <div className="space-y-3" aria-label="Loading">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="card p-3 flex gap-4">
+              <div className="skeleton w-16 aspect-[2/3] r-sm" />
+              <div className="flex-1 space-y-2 py-1">
+                <div className="skeleton h-4 w-1/3 r-xs" />
+                <div className="skeleton h-3 w-2/3 r-xs" />
+                <div className="skeleton h-3 w-1/2 r-xs" />
+              </div>
+            </div>
+          ))}
+        </div>
       )}
 
       {mode === "title" && !loading && searched && results.length > 0 && filtered.length === 0 && (
-        <p className="text-sm" style={{ color: "var(--muted)" }}>
+        <p className="text-[15px]" style={{ color: "var(--muted)" }}>
           No results pass those filters. Loosen one of them.
         </p>
       )}
 
       {mode === "title" && !loading && searched && results.length === 0 && !error && (
-        <p className="text-sm" style={{ color: "var(--muted)" }}>
+        <p className="text-[15px]" style={{ color: "var(--muted)" }}>
           No matches. Try a different spelling or the original-language title.
         </p>
       )}
 
       {mode === "plot" && !plotLoading && plotSearched && plotResults.length === 0 && !plotError && (
-        <p className="text-sm" style={{ color: "var(--muted)" }}>
+        <p className="text-[15px]" style={{ color: "var(--muted)" }}>
           Nothing scored high enough. Add more specific plot details: objects, places, twists.
         </p>
       )}
@@ -429,12 +450,8 @@ export default function TitleSearch() {
           const libStatus = inLibrary[key];
 
           return (
-            <div key={key} data-reveal className="panel flex flex-wrap gap-4 p-3">
-              <Link
-                href={`/title/${r.media_type}/${r.id}`}
-                className="w-16 shrink-0 aspect-[2/3] overflow-hidden block"
-                style={{ background: "var(--ink)", border: "1px solid var(--ink-line)" }}
-              >
+            <div key={key} data-reveal className="card flex flex-wrap gap-4 p-3 sm:p-3.5">
+              <Link href={`/title/${r.media_type}/${r.id}`} className="poster w-16 sm:w-[72px] shrink-0 aspect-[2/3] r-sm">
                 {r.poster_path && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -446,80 +463,61 @@ export default function TitleSearch() {
               </Link>
 
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-semibold">
-                    <Link href={`/title/${r.media_type}/${r.id}`} className="hover:underline">
-                      {r.title ?? r.name}
-                    </Link>
-                  </h3>
-                  {year && (
-                    <span className="mono text-xs" style={{ color: "var(--muted)" }}>
-                      {year}
-                    </span>
-                  )}
-                  {r.vote_average ? (
-                    <span className="mono text-xs" style={{ color: "var(--muted)" }}>
-                      ★ {r.vote_average.toFixed(1)}
-                    </span>
-                  ) : null}
-                  <span
-                    className="mono text-[10px] uppercase tracking-wider px-1.5 py-0.5"
-                    style={{ background: "var(--bulb-dim)", color: "var(--paper)" }}
-                  >
-                    {r.media_type === "tv" ? "Series" : "Film"}
-                  </span>
+                <h3 className="text-[16px] font-semibold leading-snug">
+                  <Link href={`/title/${r.media_type}/${r.id}`} className="hover:underline">
+                    {r.title ?? r.name}
+                  </Link>
+                </h3>
+                <p className="text-[13px] mt-0.5 flex items-center gap-1.5 flex-wrap tnum" style={{ color: "var(--muted)" }}>
+                  {[year, r.vote_average ? `★ ${r.vote_average.toFixed(1)}` : null, r.media_type === "tv" ? "Series" : "Film"]
+                    .filter(Boolean)
+                    .join("  ·  ")}
                   {r.matchScore !== undefined && (
-                    <span
-                      className="mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 font-semibold"
-                      style={{ background: "var(--bulb)", color: "var(--ink)" }}
-                    >
+                    <span className="r-pill px-2 py-[2px] text-[11px] font-semibold" style={{ background: "var(--bulb)", color: "#0b0b0c" }}>
                       {r.matchScore}% match
                     </span>
                   )}
                   {r.viaPerson && (
-                    <span
-                      className="mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 border"
-                      style={{ borderColor: "var(--ink-line)", color: "var(--bulb)" }}
-                    >
-                      ★ {r.viaPerson}
+                    <span className="r-pill px-2 py-[2px] text-[11px] font-semibold" style={{ background: "var(--fill)", color: "var(--paper)" }}>
+                      with {r.viaPerson}
                     </span>
                   )}
-                </div>
+                </p>
 
-                <p className="text-xs mt-1 line-clamp-2" style={{ color: "var(--muted)" }}>
+                <p className="text-[13px] mt-1.5 leading-snug line-clamp-2" style={{ color: "var(--muted)" }}>
                   {r.overview || "No description available."}
                 </p>
                 <ProviderBadges providers={providers[key]} />
               </div>
 
-              {/* Actions: compact chips in a row on phones, a column pinned
-                  right on wider screens; same controls either way. */}
-              <div className="w-full sm:w-40 shrink-0 flex flex-row sm:flex-col justify-center gap-1.5">
+              {/* Actions: a row on phones, a column pinned right on wider
+                  screens; same controls either way. */}
+              <div className="w-full sm:w-44 shrink-0 flex flex-row sm:flex-col justify-center gap-2">
                 {st?.phase === "added" ? (
                   <>
-                    <p className="flex-1 sm:flex-none text-xs text-center py-1.5 border capitalize"
-                      style={{ color: "var(--good)", borderColor: "var(--ink-line)", background: "var(--ink)" }}>
-                      ✓ {st.status}
+                    <p className="flex-1 sm:flex-none text-[13px] font-semibold capitalize flex flex-col sm:items-center justify-center" style={{ color: "var(--good)" }}>
+                      <span className="flex items-center gap-1.5">
+                        <Icon name="check" size={16} strokeWidth={2.6} /> {st.status === "watchlist" ? "On your watchlist" : st.status}
+                      </span>
                       {st.detail && (
-                        <span className="block mt-0.5 mono text-[9px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+                        <span className="text-[12px] font-normal mt-0.5" style={{ color: "var(--muted)" }}>
                           {st.detail}
                         </span>
                       )}
                     </p>
-                    <button onClick={() => undoAdd(r)} className="chip text-xs py-1 px-3 sm:px-0">
+                    <button onClick={() => undoAdd(r)} className="chip h-9 px-4 text-[13px]">
                       Undo
                     </button>
                   </>
                 ) : st?.phase === "seasons" ? (
                   <div className="w-full flex flex-col gap-1.5">
-                    <p className="mono text-[10px] uppercase tracking-wider text-center" style={{ color: "var(--bulb)" }}>
+                    <p className="text-[13px] font-medium sm:text-center" style={{ color: "var(--muted)" }}>
                       How far in are you?
                     </p>
                     <select
                       defaultValue=""
                       onChange={(e) => pickSeasons(r, Number(e.target.value))}
-                      className="field text-xs py-1.5"
-                      style={{ background: "var(--ink)" }}
+                      className="field min-h-0 h-10 text-[14px]"
                     >
                       <option value="" disabled>
                         Seasons finished
@@ -534,7 +532,7 @@ export default function TitleSearch() {
                 ) : st?.phase === "rate" ? (
                   <RatingSlider onSave={(v) => rate(r, v)} onSkip={() => skipRate(r)} />
                 ) : st?.phase === "saving" ? (
-                  <p className="flex-1 sm:flex-none text-xs text-center py-1.5" style={{ color: "var(--muted)" }}>
+                  <p className="flex-1 sm:flex-none text-[13px] text-center py-2" style={{ color: "var(--muted)" }}>
                     Saving...
                   </p>
                 ) : st?.phase === "choosing" ? (
@@ -542,21 +540,24 @@ export default function TitleSearch() {
                     <button
                       key={s}
                       onClick={() => choose(r, s)}
-                      className="chip flex-1 sm:flex-none text-xs py-1.5 capitalize whitespace-nowrap"
+                      className="chip flex-1 sm:flex-none h-9 px-3 text-[13px]"
                     >
-                      {s === "watchlist" ? "+ Watchlist" : s === "completed" ? "✓ Completed" : "▶ Watching"}
+                      <Icon
+                        name={s === "watchlist" ? "plus" : s === "completed" ? "check" : "play"}
+                        size={14}
+                        strokeWidth={2.4}
+                        filled={s === "watching"}
+                      />
+                      {s === "watchlist" ? "Watchlist" : s === "completed" ? "Completed" : "Watching"}
                     </button>
                   ))
                 ) : libStatus ? (
-                  <p
-                    className="flex-1 sm:flex-none text-xs text-center py-1.5 border capitalize"
-                    style={{ color: "var(--good)", borderColor: "var(--ink-line)", background: "var(--ink)" }}
-                  >
-                    ✓ In library · {libStatus}
+                  <p className="flex-1 sm:flex-none text-[13px] font-medium flex items-center sm:justify-center gap-1.5 py-2 capitalize" style={{ color: "var(--good)" }}>
+                    <Icon name="check" size={15} strokeWidth={2.6} /> In library: {libStatus}
                   </p>
                 ) : (
-                  <button onClick={() => setState(key, { phase: "choosing" })} className="btn flex-1 sm:flex-none text-sm py-2">
-                    + Add
+                  <button onClick={() => setState(key, { phase: "choosing" })} className="btn flex-1 sm:flex-none min-h-0 h-9 text-[14px]">
+                    <Icon name="plus" size={16} strokeWidth={2.4} /> Add
                   </button>
                 )}
               </div>
@@ -564,7 +565,6 @@ export default function TitleSearch() {
           );
         })}
       </div>
-
     </div>
   );
 }

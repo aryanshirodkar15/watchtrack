@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import BrandMark from "@/components/BrandMark";
 
 export default function ForgotPage() {
   const [email, setEmail] = useState("");
@@ -25,20 +26,18 @@ export default function ForgotPage() {
   }
 
   return (
-    <main className="relative z-10 min-h-screen flex items-center justify-center px-6">
+    <main className="relative z-10 min-h-screen flex items-center justify-center px-5 py-10">
       <div
         data-reveal
-        className="frame w-full max-w-sm p-8"
-        style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
+        className="w-full max-w-sm px-7 py-9 sm:px-9 r-2xl"
+        style={{ background: "rgba(22,22,24,0.7)", WebkitBackdropFilter: "saturate(180%) blur(30px)", backdropFilter: "saturate(180%) blur(30px)", border: "1px solid var(--ink-line)" }}
       >
-        <Link href="/" className="display text-3xl tracking-wide block mb-1">
-          WATCH<span style={{ color: "var(--bulb)" }}>TRACK</span>
-        </Link>
+        <BrandMark className="mb-7" />
 
         {sent ? (
           <>
-            <h1 className="display text-2xl mt-5 mb-2" style={{ color: "var(--good)" }}>
-              CHECK YOUR EMAIL
+            <h1 className="title-lg mt-5 mb-2" style={{ color: "var(--good)" }}>
+              Check your email
             </h1>
             <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
               If an account uses that address, a reset link is on its way. It works once and
@@ -53,7 +52,7 @@ export default function ForgotPage() {
             <p className="text-sm mb-8" style={{ color: "var(--muted)" }}>
               Enter your email and we will send you a link to set a new password.
             </p>
-            <label className="block text-xs uppercase tracking-widest mb-2 mono" style={{ color: "var(--muted)" }}>
+            <label className="block text-[13px] font-medium mb-1.5 ml-0.5" style={{ color: "var(--muted)" }}>
               Email
             </label>
             <input
@@ -63,7 +62,6 @@ export default function ForgotPage() {
               onKeyDown={(e) => e.key === "Enter" && submit()}
               autoFocus
               className="field"
-              style={{ background: "var(--ink)" }}
             />
             {error && (
               <p className="text-sm mt-3" style={{ color: "var(--bad)" }}>

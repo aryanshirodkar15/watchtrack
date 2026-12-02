@@ -52,7 +52,7 @@ export default function GoogleButton({ label = "Continue with Google" }: { label
 
       <div className="flex items-center gap-3">
         <span className="h-px flex-1" style={{ background: "var(--ink-line)" }} />
-        <span className="mono text-[10px] uppercase tracking-widest" style={{ color: "var(--muted)" }}>
+        <span className="eyebrow" style={{ color: "var(--muted)" }}>
           or
         </span>
         <span className="h-px flex-1" style={{ background: "var(--ink-line)" }} />

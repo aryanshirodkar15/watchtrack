@@ -31,7 +31,8 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   seen_update TEXT,
-  terms_accepted_at INTEGER
+  terms_accepted_at INTEGER,
+  onboarded_at INTEGER
 );
 CREATE TABLE IF NOT EXISTS library_items (
   id TEXT PRIMARY KEY,
@@ -170,6 +171,20 @@ CREATE TABLE IF NOT EXISTS provider_cache (
   try {
     await client.execute("ALTER TABLE users ADD COLUMN terms_accepted_at INTEGER");
   } catch {}
+  let addedOnboardedColumn = false;
+  try {
+    await client.execute("ALTER TABLE users ADD COLUMN onboarded_at INTEGER");
+    addedOnboardedColumn = true;
+  } catch {}
+  // Accounts from before the first-run picker: anyone who already has titles
+  // counts as onboarded. An empty library gets the picker once, since that
+  // home is just as empty as a brand-new one.
+  if (addedOnboardedColumn) {
+    await client.execute({
+      sql: "UPDATE users SET onboarded_at = ? WHERE onboarded_at IS NULL AND id IN (SELECT DISTINCT user_id FROM library_items)",
+      args: [Date.now()],
+    });
+  }
   try {
     await client.execute("ALTER TABLE library_items ADD COLUMN watched_on TEXT");
   } catch {}

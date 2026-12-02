@@ -77,7 +77,7 @@ export default function ProfilePage() {
   return (
     <div className="space-y-10 max-w-lg">
       <div>
-        <h1 className="display text-4xl mb-2">PROFILE</h1>
+        <h1 className="title-lg mb-2">Profile</h1>
         <p className="text-sm" style={{ color: "var(--muted)" }}>
           Your username is the unique handle friends use to find you.
         </p>
@@ -95,13 +95,13 @@ export default function ProfilePage() {
 
       <section data-reveal className="frame panel p-6 space-y-5">
         <div>
-          <p className="mono text-xs uppercase tracking-widest mb-1" style={{ color: "var(--muted)" }}>
+          <p className="eyebrow mb-1" style={{ color: "var(--muted)" }}>
             Name
           </p>
           <p className="text-sm">{name}</p>
         </div>
         <div>
-          <p className="mono text-xs uppercase tracking-widest mb-1" style={{ color: "var(--muted)" }}>
+          <p className="eyebrow mb-1" style={{ color: "var(--muted)" }}>
             Email
           </p>
           <p className="text-sm">{email}</p>
@@ -136,9 +136,9 @@ export default function ProfilePage() {
         </div>
       </section>
 
-      <section data-reveal className="p-6 space-y-3" style={{ border: "1px solid var(--bad)" }}>
-        <h2 className="display text-2xl" style={{ color: "var(--bad)" }}>
-          DELETE MY ACCOUNT
+      <section data-reveal className="p-6 space-y-3 r-xl" style={{ border: "1px solid color-mix(in srgb, var(--bad) 55%, transparent)", background: "color-mix(in srgb, var(--bad) 6%, transparent)" }}>
+        <h2 className="title-md" style={{ color: "var(--bad)" }}>
+          Delete my account
         </h2>
 
         {!armed ? (

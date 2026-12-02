@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
+import BrandMark from "@/components/BrandMark";
 import { useSearchParams } from "next/navigation";
 
 function Reset() {
@@ -36,20 +37,18 @@ function Reset() {
   }
 
   return (
-    <main className="relative z-10 min-h-screen flex items-center justify-center px-6">
+    <main className="relative z-10 min-h-screen flex items-center justify-center px-5 py-10">
       <div
         data-reveal
-        className="frame w-full max-w-sm p-8"
-        style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
+        className="w-full max-w-sm px-7 py-9 sm:px-9 r-2xl"
+        style={{ background: "rgba(22,22,24,0.7)", WebkitBackdropFilter: "saturate(180%) blur(30px)", backdropFilter: "saturate(180%) blur(30px)", border: "1px solid var(--ink-line)" }}
       >
-        <Link href="/" className="display text-3xl tracking-wide block mb-1">
-          WATCH<span style={{ color: "var(--bulb)" }}>TRACK</span>
-        </Link>
+        <BrandMark className="mb-7" />
 
         {done ? (
           <>
-            <h1 className="display text-2xl mt-5 mb-2" style={{ color: "var(--good)" }}>
-              PASSWORD CHANGED
+            <h1 className="title-lg mt-5 mb-2" style={{ color: "var(--good)" }}>
+              Password changed
             </h1>
             <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
               Your new password is set. Sign in with it now.
@@ -60,8 +59,8 @@ function Reset() {
           </>
         ) : !token ? (
           <>
-            <h1 className="display text-2xl mt-5 mb-2" style={{ color: "var(--bad)" }}>
-              LINK INCOMPLETE
+            <h1 className="title-lg mt-5 mb-2" style={{ color: "var(--bad)" }}>
+              Link incomplete
             </h1>
             <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
               This reset link is missing its token. Request a fresh one.
@@ -75,7 +74,7 @@ function Reset() {
             <p className="text-sm mb-8" style={{ color: "var(--muted)" }}>
               Choose a new password for your account.
             </p>
-            <label className="block text-xs uppercase tracking-widest mb-2 mono" style={{ color: "var(--muted)" }}>
+            <label className="block text-[13px] font-medium mb-1.5 ml-0.5" style={{ color: "var(--muted)" }}>
               New password
             </label>
             <input
@@ -84,9 +83,8 @@ function Reset() {
               onChange={(e) => setPassword(e.target.value)}
               autoFocus
               className="field mb-4"
-              style={{ background: "var(--ink)" }}
             />
-            <label className="block text-xs uppercase tracking-widest mb-2 mono" style={{ color: "var(--muted)" }}>
+            <label className="block text-[13px] font-medium mb-1.5 ml-0.5" style={{ color: "var(--muted)" }}>
               Confirm it
             </label>
             <input
@@ -95,7 +93,6 @@ function Reset() {
               onChange={(e) => setConfirm(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && submit()}
               className="field"
-              style={{ background: "var(--ink)" }}
             />
             <p className="text-xs mt-2" style={{ color: "var(--muted)" }}>
               At least 8 characters.

@@ -9,7 +9,7 @@ type Episode = { number: number; name: string };
 // Builds a timestamp for a title attached to a chat message, and hands the
 // finished string up. For a series that means season and episode dropdowns
 // pulled from that exact show, then the time within the episode; for a film,
-// just the time. The time itself is set on an iOS-style rotor.
+// just the time. The time itself is set on a rotor wheel.
 export default function StampPicker({
   mediaType,
   tmdbId,
@@ -93,7 +93,7 @@ export default function StampPicker({
       {mediaType === "tv" && (
         <div className="flex gap-2">
           <label className="flex-1 min-w-0">
-            <span className="mono text-[9px] uppercase tracking-[0.2em] block mb-1" style={{ color: "var(--muted)" }}>
+            <span className="eyebrow block mb-1" style={{ color: "var(--muted)" }}>
               Season
             </span>
             <select
@@ -113,7 +113,7 @@ export default function StampPicker({
             </select>
           </label>
           <label className="flex-1 min-w-0">
-            <span className="mono text-[9px] uppercase tracking-[0.2em] block mb-1" style={{ color: "var(--muted)" }}>
+            <span className="eyebrow block mb-1" style={{ color: "var(--muted)" }}>
               Episode
             </span>
             <select
@@ -137,7 +137,7 @@ export default function StampPicker({
       )}
 
       <div>
-        <span className="mono text-[9px] uppercase tracking-[0.2em] block mb-1" style={{ color: "var(--muted)" }}>
+        <span className="eyebrow block mb-1" style={{ color: "var(--muted)" }}>
           {mediaType === "tv" ? "Time in the episode" : "Time in the film"}
         </span>
         <div

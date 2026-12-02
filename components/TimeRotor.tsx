@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-// An iOS-alarm-style wheel. One scrollable column of values that snaps to
+// A rotor wheel. One scrollable column of values that snaps to
 // whatever sits under the centre band, with the drum curve and edge fade
 // that make the picker feel physical. Touch momentum and snapping come free
 // from the browser, so it feels the same on a phone as the real thing.
@@ -176,7 +176,7 @@ function Column({ label, children }: { label: string; children: React.ReactNode 
   return (
     <div className="flex flex-col items-center">
       {children}
-      <span className="mono text-[9px] uppercase tracking-[0.2em] mt-1" style={{ color: "var(--muted)" }}>
+      <span className="eyebrow mt-1" style={{ color: "var(--muted)" }}>
         {label}
       </span>
     </div>

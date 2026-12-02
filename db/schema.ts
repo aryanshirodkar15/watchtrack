@@ -20,6 +20,9 @@ export const users = sqliteTable("users", {
   // When the user accepted the terms. Null means they never have, which gates
   // them out of chat until they do. New accounts accept at sign-up.
   termsAcceptedAt: integer("terms_accepted_at"),
+  // When the user finished (or skipped) the first-run title picker. Null
+  // sends them to /welcome once, so a new home never starts empty.
+  onboardedAt: integer("onboarded_at"),
 });
 
 // Single-use links emailed out: confirming an address, and resetting a

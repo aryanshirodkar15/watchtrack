@@ -45,10 +45,10 @@ export default function AboutPage() {
     <main className="relative z-10 min-h-screen">
       <div className="max-w-2xl mx-auto px-5 py-14 space-y-12">
         <div data-reveal>
-          <Link href="/" className="mono text-xs uppercase tracking-wider hover:opacity-70" style={{ color: "var(--muted)" }}>
+          <Link href="/" className="eyebrow hover:opacity-70" style={{ color: "var(--muted)" }}>
             ← Watchtrack
           </Link>
-          <h1 className="display text-4xl sm:text-5xl mt-3 mb-3">ABOUT</h1>
+          <h1 className="title-lg mt-3 mb-3">About</h1>
           <p className="text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
             Watchtrack is a place to log every film and series you finish and watch the hours add
             up. It is a personal hobby project, built and run by one person for the fun of
@@ -60,7 +60,7 @@ export default function AboutPage() {
           data-reveal
           className="frame panel p-5 space-y-3"
         >
-          <h2 className="display text-2xl">A HOBBY PROJECT, NOT A BUSINESS</h2>
+          <h2 className="title-md">A hobby project, not a business</h2>
           <p className="text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
             Watchtrack is not a company, a startup, or a service being sold. It is one person&apos;s
             personal project, shared with friends for free.
@@ -94,11 +94,11 @@ export default function AboutPage() {
         </section>
 
         <section data-reveal className="space-y-4">
-          <h2 className="display text-2xl">WHAT IT DOES</h2>
+          <h2 className="title-md">What it does</h2>
           <div className="space-y-4">
             {FEATURES.map((f) => (
               <div key={f.name} className="flex flex-col sm:flex-row gap-1 sm:gap-4">
-                <span className="mono text-[11px] uppercase tracking-wider sm:w-36 shrink-0 pt-1" style={{ color: "var(--bulb)" }}>
+                <span className="eyebrow sm:w-36 shrink-0 pt-1" style={{ color: "var(--bulb)" }}>
                   {f.name}
                 </span>
                 <span className="text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
@@ -110,7 +110,7 @@ export default function AboutPage() {
         </section>
 
         <section data-reveal className="space-y-3">
-          <h2 className="display text-2xl">YOUR DATA</h2>
+          <h2 className="title-md">Your data</h2>
           <p className="text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
             Your watch history is yours. Nothing is sold, nothing is shared with advertisers, and
             your library is private until you choose to add a friend. There is a plain-English page
@@ -122,7 +122,7 @@ export default function AboutPage() {
         </section>
 
         <section data-reveal className="space-y-3">
-          <h2 className="display text-2xl">CREDITS AND RIGHTS</h2>
+          <h2 className="title-md">Credits and rights</h2>
           <p className="text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
             Film and television data, posters, and cast information come from TMDB. This product
             uses the TMDB API but is not endorsed or certified by TMDB.

@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import BrandMark from "@/components/BrandMark";
 import { useSearchParams } from "next/navigation";
 
 type State =
@@ -55,15 +56,13 @@ function Verify() {
   }
 
   return (
-    <main className="relative z-10 min-h-screen flex items-center justify-center px-6">
+    <main className="relative z-10 min-h-screen flex items-center justify-center px-5 py-10">
       <div
         data-reveal
-        className="frame w-full max-w-sm p-8"
-        style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
+        className="w-full max-w-sm px-7 py-9 sm:px-9 r-2xl"
+        style={{ background: "rgba(22,22,24,0.7)", WebkitBackdropFilter: "saturate(180%) blur(30px)", backdropFilter: "saturate(180%) blur(30px)", border: "1px solid var(--ink-line)" }}
       >
-        <Link href="/" className="display text-3xl tracking-wide block mb-6">
-          WATCH<span style={{ color: "var(--bulb)" }}>TRACK</span>
-        </Link>
+        <BrandMark className="mb-8" />
 
         {state.name === "working" && (
           <p className="text-sm" style={{ color: "var(--muted)" }}>
@@ -73,8 +72,8 @@ function Verify() {
 
         {state.name === "done" && (
           <>
-            <h1 className="display text-2xl mb-2" style={{ color: "var(--good)" }}>
-              EMAIL CONFIRMED
+            <h1 className="title-lg mb-2" style={{ color: "var(--good)" }}>
+              Email confirmed
             </h1>
             <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
               {state.email} is confirmed. You can sign in and start logging what you watch.
@@ -87,8 +86,8 @@ function Verify() {
 
         {state.name === "failed" && (
           <>
-            <h1 className="display text-2xl mb-2" style={{ color: "var(--bad)" }}>
-              LINK DIDN&apos;T WORK
+            <h1 className="title-lg mb-2" style={{ color: "var(--bad)" }}>
+              Link didn&apos;t work
             </h1>
             <p className="text-sm mb-5" style={{ color: "var(--muted)" }}>
               {state.error}
@@ -104,7 +103,6 @@ function Verify() {
                 onKeyDown={(e) => e.key === "Enter" && resend()}
                 placeholder="you@email.com"
                 className="field"
-                style={{ background: "var(--ink)" }}
               />
               <button onClick={resend} disabled={resending} className="btn text-sm py-2 shrink-0">
                 {resending ? "..." : "Send"}

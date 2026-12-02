@@ -53,11 +53,11 @@ export default async function WhatsNewPage() {
         className="frame w-full max-w-xl p-7 sm:p-9"
         style={{ background: "var(--ink-raised)", border: "1px solid var(--ink-line)" }}
       >
-        <p className="mono text-xs uppercase tracking-[0.3em] mb-2" style={{ color: "var(--bulb)" }}>
+        <p className="eyebrow mb-2" style={{ color: "var(--bulb)" }}>
           What&apos;s new
         </p>
-        <h1 className="display text-4xl sm:text-5xl leading-[0.95] mb-3">
-          {multiple ? "EVERYTHING YOU MISSED" : releases[0].headline.toUpperCase()}
+        <h1 className="title-lg mb-3">
+          {multiple ? "Everything you missed" : releases[0].headline}
         </h1>
         <p className="text-sm mb-8" style={{ color: "var(--muted)" }}>
           {multiple
@@ -72,10 +72,10 @@ export default async function WhatsNewPage() {
                   lone release is already named by the page title above. */}
               {multiple && (
                 <div className="mb-4 pb-2" style={{ borderBottom: "1px solid var(--ink-line)" }}>
-                  <p className="mono text-[10px] uppercase tracking-[0.3em]" style={{ color: "var(--muted)" }}>
+                  <p className="eyebrow" style={{ color: "var(--muted)" }}>
                     {release.date}
                   </p>
-                  <h2 className="display text-xl mt-0.5">{release.headline}</h2>
+                  <h2 className="title-sm mt-0.5">{release.headline}</h2>
                 </div>
               )}
 
@@ -96,7 +96,7 @@ export default async function WhatsNewPage() {
                     </span>
                     <div className="min-w-0">
                       <span
-                        className="mono text-[10px] uppercase tracking-[0.2em]"
+                        className="eyebrow"
                         style={{ color: "var(--bulb)" }}
                       >
                         {item.tag}

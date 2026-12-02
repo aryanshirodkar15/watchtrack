@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BrandMark from "@/components/BrandMark";
 
 // The landing page as it was before the 3D version. Kept whole so the flag
 // in app/page.tsx can switch back to it without touching git history.
@@ -13,9 +14,7 @@ export default function LandingClassic() {
         className="max-w-5xl w-full mx-auto px-4 sm:px-6 h-16 flex items-center justify-between"
         style={{ borderBottom: "1px solid var(--ink-line)" }}
       >
-        <span className="display text-xl tracking-wide">
-          WATCH<span style={{ color: "var(--bulb)" }}>TRACK</span>
-        </span>
+        <BrandMark />
         <Link href="/login" className="text-sm hover:opacity-70">
           Sign in
         </Link>
@@ -25,7 +24,7 @@ export default function LandingClassic() {
         <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-16">
           <p
             data-reveal
-            className="mono text-xs uppercase tracking-[0.3em] mb-6"
+            className="eyebrow mb-5 text-[13px]"
             style={{ color: "var(--bulb)" }}
           >
             Films / Series / Everything
@@ -33,14 +32,14 @@ export default function LandingClassic() {
 
           <h1
             data-reveal
-            className="display leading-[0.9] mb-6"
-            style={{ fontSize: "clamp(3rem, 10vw, 6.5rem)", transitionDelay: "0.1s" }}
+            className="display mb-6"
+            style={{ fontSize: "clamp(2.75rem, 8vw, 5.5rem)", lineHeight: 1.02, transitionDelay: "0.1s" }}
           >
-            EVERY HOUR YOU HAVE
+            Every hour you&apos;ve
             <br />
-            SPENT WATCHING,
+            spent watching,
             <br />
-            <span style={{ color: "var(--bulb)" }}>COUNTED.</span>
+            <span style={{ color: "var(--bulb)" }}>counted.</span>
           </h1>
 
           <p

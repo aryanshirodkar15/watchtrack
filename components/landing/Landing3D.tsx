@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import BrandMark from "@/components/BrandMark";
 import ParticleTitles from "@/components/landing/ParticleTitles";
 
 // The particle field draws these words. Keep them short: the point cloud
@@ -91,12 +92,10 @@ export default function Landing3D() {
         <header className="fixed top-0 inset-x-0 z-30">
           <div
             className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between backdrop-blur-sm"
-            style={{ background: "linear-gradient(to bottom, rgba(11,13,18,0.85), transparent)" }}
+            style={{ background: "linear-gradient(to bottom, rgba(10,10,11,0.85), transparent)" }}
           >
-            <span className="display text-xl tracking-wide">
-              WATCH<span style={{ color: "var(--bulb)" }}>TRACK</span>
-            </span>
-            <Link href="/login" className="text-sm hover:opacity-70">
+            <BrandMark />
+            <Link href="/login" className="btn-ghost min-h-0 h-9 px-4 text-[14px]">
               Sign in
             </Link>
           </div>
@@ -123,12 +122,12 @@ export default function Landing3D() {
               <div className="max-w-5xl w-full mx-auto px-5 sm:px-6">
                 <div className="max-w-md">
                   <p
-                    className="mono text-[10px] sm:text-xs uppercase tracking-[0.3em] mb-3"
+                    className="eyebrow mb-3 text-[13px]"
                     style={{ color: "var(--bulb)" }}
                   >
                     {section.kicker}
                   </p>
-                  <p className="text-sm sm:text-base leading-relaxed" style={{ color: "var(--paper)" }}>
+                  <p className="text-[16px] sm:text-[17px] leading-relaxed" style={{ color: "var(--paper)" }}>
                     {section.body}
                   </p>
 
