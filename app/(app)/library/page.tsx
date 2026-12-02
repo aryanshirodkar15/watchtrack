@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { type Provider } from "@/components/ProviderBadges";
 import LibrarySheet, { type LibraryItem } from "@/components/LibrarySheet";
+import { LIBRARY_CHANGED } from "@/components/LibrarySheetHost";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
 import Icon from "@/components/Icon";
 
@@ -71,22 +72,29 @@ function Tile({ item, showStatus, onOpen }: { item: Item; showStatus: boolean; o
 
 export default function LibraryPage() {
   const [items, setItems] = useState<Item[]>([]);
-  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [genreFilter, setGenreFilter] = useState("all");
   const [sortBy, setSortBy] = useState("genre");
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
   const [providers, setProviders] = useState<Record<string, Provider[]>>({});
-  // A person matching the search text, and the titles they are credited on,
-  // so "christopher nolan" finds his films on your shelf.
-  const [person, setPerson] = useState<{ name: string; keys: Set<string> } | null>(null);
   const refreshStats = useStatsRefresh();
 
   // Honor ?filter= links from the dashboard shelves.
   useEffect(() => {
     const f = new URLSearchParams(window.location.search).get("filter");
     if (f && FILTERS.includes(f)) setFilter(f);
+  }, []);
+
+  // Edits made in the shared sheet (opened from search) update the grid.
+  useEffect(() => {
+    const reload = () =>
+      fetch("/api/library")
+        .then((r) => r.json())
+        .then((d) => setItems(d.items ?? []))
+        .catch(() => {});
+    window.addEventListener(LIBRARY_CHANGED, reload);
+    return () => window.removeEventListener(LIBRARY_CHANGED, reload);
   }, []);
 
   useEffect(() => {
@@ -110,31 +118,6 @@ export default function LibraryPage() {
       });
   }, []);
 
-  // Look the search text up as an actor or director too. Debounced, and
-  // skipped for short queries, so typing does not spam TMDB.
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 3) {
-      setPerson(null);
-      return;
-    }
-    const ctrl = new AbortController();
-    const timer = setTimeout(async () => {
-      try {
-        const d = await fetch(`/api/tmdb/person-credits?q=${encodeURIComponent(q)}`, {
-          signal: ctrl.signal,
-        }).then((r) => r.json());
-        if (ctrl.signal.aborted) return;
-        setPerson(d.person ? { name: d.person.name, keys: new Set<string>(d.keys ?? []) } : null);
-      } catch {
-        // a failed lookup just means no person match
-      }
-    }, 400);
-    return () => {
-      clearTimeout(timer);
-      ctrl.abort();
-    };
-  }, [query]);
 
   async function patch(id: string, changes: Partial<Item>) {
     setItems((prev) =>
@@ -167,16 +150,10 @@ export default function LibraryPage() {
   );
 
   const shown = useMemo(() => {
-    const needle = query.trim().toLowerCase();
     const filtered = items.filter(
       (i) =>
         (filter === "all" || i.status === filter) &&
-        (genreFilter === "all" || i.genres.split(",").includes(genreFilter)) &&
-        (needle === "" ||
-          i.title.toLowerCase().includes(needle) ||
-          i.genres.toLowerCase().includes(needle) ||
-          // credited to the person you typed
-          person?.keys.has(`${i.mediaType}-${i.tmdbId}`) === true)
+        (genreFilter === "all" || i.genres.split(",").includes(genreFilter))
     );
     // API order is newest-first, so "recent" keeps it as-is.
     if (sortBy === "title") {
@@ -192,7 +169,7 @@ export default function LibraryPage() {
       );
     }
     return filtered;
-  }, [items, query, filter, genreFilter, sortBy, person]);
+  }, [items, filter, genreFilter, sortBy]);
 
   // "By genre" gets a heading per genre; every other sort is one grid.
   const groups = useMemo(() => {
@@ -233,27 +210,6 @@ export default function LibraryPage() {
       <p className="text-[15px] mb-6 tnum" style={{ color: "var(--muted)" }}>
         {items.length} {items.length === 1 ? "title" : "titles"} tracked.
       </p>
-
-      <div className="mb-4 max-w-xl relative">
-        <Icon
-          name="search"
-          size={19}
-          className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-          style={{ color: "var(--faint)" }}
-        />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Title, genre, actor, or director"
-          className="field h-11 pl-11 text-[16px]"
-          aria-label="Search your library"
-        />
-        {person && query.trim().length >= 3 && (
-          <p className="text-[13px] mt-2" style={{ color: "var(--bulb)" }}>
-            Also showing what {person.name} is credited on.
-          </p>
-        )}
-      </div>
 
       <div className="flex gap-3 mb-7 flex-wrap items-center">
         <div className="max-w-full overflow-x-auto" style={{ scrollbarWidth: "none" }}>
@@ -303,20 +259,12 @@ export default function LibraryPage() {
 
       {shown.length === 0 && (
         <div className="py-16 text-center">
-          {query.trim() ? (
-            <p className="text-[15px]" style={{ color: "var(--muted)" }}>
-              Nothing in your library matches &ldquo;{query.trim()}&rdquo;.
-            </p>
-          ) : (
-            <>
-              <p className="text-[15px] mb-5" style={{ color: "var(--muted)" }}>
-                Nothing filed under {filter === "all" ? "your library" : label(filter).toLowerCase()} yet.
-              </p>
-              <Link href="/search" className="btn">
-                <Icon name="search" size={17} /> Find something to add
-              </Link>
-            </>
-          )}
+          <p className="text-[15px] mb-5" style={{ color: "var(--muted)" }}>
+            Nothing filed under {filter === "all" ? "your library" : label(filter).toLowerCase()} yet.
+          </p>
+          <Link href="/search" className="btn">
+            <Icon name="search" size={17} /> Find something to add
+          </Link>
         </div>
       )}
 

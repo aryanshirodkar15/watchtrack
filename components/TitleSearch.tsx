@@ -55,7 +55,15 @@ const STATUS_OPTIONS = ["completed", "watching", "watchlist"] as const;
 
 // The full add-titles search, embedded on the dashboard: live title search
 // with filters, plot-description search, and the add flow on every result.
-export default function TitleSearch({ autoFocus = false }: { autoFocus?: boolean } = {}) {
+export default function TitleSearch({
+  autoFocus = false,
+  beforeResults,
+}: {
+  autoFocus?: boolean;
+  // Rendered between the search box and TMDB's results, given the current
+  // query: search opened from the Library tab puts your own matches here.
+  beforeResults?: (query: string) => React.ReactNode;
+} = {}) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Result[]>([]);
   const [loading, setLoading] = useState(false);
@@ -377,6 +385,8 @@ export default function TitleSearch({ autoFocus = false }: { autoFocus?: boolean
           </button>
         </div>
       )}
+
+      {mode === "title" && beforeResults?.(query)}
 
       {/* Filters for title results: one scrolling row of chips. */}
       {mode === "title" && searched && results.length > 0 && (

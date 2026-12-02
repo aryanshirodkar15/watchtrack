@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import TitleSearch from "@/components/TitleSearch";
+import LibraryMatches from "@/components/LibraryMatches";
 import Icon from "@/components/Icon";
 
 // Search, in place. The floating search button, Home's search pill, the
@@ -107,7 +108,11 @@ export default function SearchOverlayHost({ children }: { children: React.ReactN
                     <Icon name="x" size={16} strokeWidth={2.4} />
                   </button>
                 </div>
-                <TitleSearch autoFocus />
+                {/* From the Library tab, your own titles come first. */}
+                <TitleSearch
+                  autoFocus
+                  beforeResults={pathname.startsWith("/library") ? (q) => <LibraryMatches query={q} /> : undefined}
+                />
               </div>
             </div>
           </div>,

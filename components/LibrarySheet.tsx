@@ -95,7 +95,7 @@ export default function LibrarySheet({
   // not inside the page layer.
   return createPortal(
     <div
-      className="fade-in fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6"
+      className="fade-in fixed inset-0 z-[58] flex items-end sm:items-center justify-center sm:p-6"
       style={{ background: "rgba(0, 0, 0, 0.55)" }}
       onClick={onClose}
     >

@@ -17,6 +17,11 @@ type Opener = (target: Target, onChange?: (item: LibraryItem | null) => void) =>
 
 const Ctx = createContext<Opener | null>(null);
 
+// Pages that keep their own copy of the library (the Library grid) listen
+// for this to stay in step with edits made in the shared sheet.
+export const LIBRARY_CHANGED = "watchtrack:library-changed";
+const announce = () => window.dispatchEvent(new Event(LIBRARY_CHANGED));
+
 export function useLibrarySheet(): Opener {
   const open = useContext(Ctx);
   if (!open) throw new Error("useLibrarySheet must be used inside LibrarySheetHost");
@@ -69,6 +74,7 @@ export default function LibrarySheetHost({ children }: { children: React.ReactNo
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(changes),
     });
+    announce();
     refreshStats();
   }
 
@@ -78,6 +84,7 @@ export default function LibrarySheetHost({ children }: { children: React.ReactNo
     setItem(null);
     listener?.(null);
     await fetch(`/api/library/${id}`, { method: "DELETE" });
+    announce();
     refreshStats();
     router.refresh();
   }
@@ -97,6 +104,7 @@ export default function LibrarySheetHost({ children }: { children: React.ReactNo
             setItem(next);
             setChanged(true);
             listener?.(next);
+            announce();
             refreshStats();
           }}
         />
