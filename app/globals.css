@@ -775,9 +775,21 @@ body {
 }
 
 /* Status bar: in the home-screen app the page runs under the clock and
-   battery, so pages start below it and a glass strip sits on top. In a
-   browser tab the inset is zero and none of this shows. */
-html:not(.landing-3d) body {
+   battery. In a browser tab the inset is zero and none of this shows.
+
+   App pages: the top bar is one piece of glass that starts at the very
+   top edge, with the status bar inside its top padding, like a native
+   iOS bar. That matters beyond looks: iOS 26 draws its own soft blur over
+   content just under the status bar unless a real top bar sits there,
+   and that blur was smearing the logo row.
+
+   Pages without the top bar (sign-in, welcome) start below the status
+   bar, under a plain glass strip. */
+html:not(.landing-3d) body:not(:has(.topbar)) {
+  padding-top: env(safe-area-inset-top);
+}
+.topbar {
+  top: 0;
   padding-top: env(safe-area-inset-top);
 }
 .status-glass {
@@ -793,30 +805,28 @@ html:not(.landing-3d) body {
 .status-glass.glass::before {
   display: none;
 }
+/* With a top bar on the page, the strip only appears once the bar has
+   slid away, to keep the clock and battery on glass. */
 .status-glass {
-  transition: opacity 240ms var(--ease);
+  transition:
+    opacity 220ms var(--ease) 80ms,
+    visibility 0s linear 0s;
 }
-/* While the top bar shows, its glass runs up behind the status bar as one
-   piece, and the separate strip steps aside. */
-body:has(.autohide[data-hidden="false"]) .status-glass {
+body:has(.topbar:not([data-hidden="true"])) .status-glass {
   opacity: 0;
-  transition-delay: 0ms;
-}
-body:has(.autohide[data-hidden="true"]) .status-glass {
-  transition-delay: 120ms;
-}
-.autohide > .glass {
-  top: calc(-1 * env(safe-area-inset-top));
+  visibility: hidden;
+  transition:
+    opacity 120ms var(--ease),
+    visibility 0s linear 120ms;
 }
 
-/* Top bar that slides off as you scroll down and back on the way up.
-   It parks just below the status bar and tucks behind it when hidden. */
+/* Top bar that slides off as you scroll down and back on the way up;
+   the status bar strip above takes over behind the clock and battery. */
 .autohide {
-  top: env(safe-area-inset-top);
   transition: translate 420ms var(--ease-spring);
 }
 .autohide[data-hidden="true"] {
-  translate: 0 calc(-100% - env(safe-area-inset-top) - 16px);
+  translate: 0 calc(-100% - 16px);
   transition-duration: 300ms;
   transition-timing-function: var(--ease);
 }

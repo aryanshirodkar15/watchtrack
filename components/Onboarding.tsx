@@ -253,7 +253,7 @@ export default function Onboarding({ name, more }: { name: string; more: boolean
   return (
     <div className="relative z-10 min-h-screen pb-36">
       {/* Top bar: brand, progress dots, skip */}
-      <header className="sticky top-0 z-30 glass" data-lg-blur="8">
+      <header className="topbar sticky z-30 glass" data-lg-blur="8">
         <div className="max-w-6xl mx-auto px-[var(--gutter)] h-[52px] flex items-center gap-4">
           <span className="text-[17px] font-semibold tracking-[-0.02em]">Watchtrack</span>
           <div className="flex items-center gap-1.5 mx-auto" aria-label={`Step ${step + 1} of ${STEPS.length}`}>
