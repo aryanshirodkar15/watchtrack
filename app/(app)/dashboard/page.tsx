@@ -124,11 +124,13 @@ export default async function DashboardPage() {
 
       <FriendRecs />
 
-      <StatusShelf items={items} status="watchlist" title="Watchlist" />
-
-      <ComingSoon />
-
-      <StatusShelf items={items} status="completed" title="Recently watched" />
+      {/* Watchlist, Coming soon and Recently watched share one liquid glass
+          container, its rim tinted in the genre accent. */}
+      <div className="shelf-group">
+        <StatusShelf items={items} status="watchlist" title="Watchlist" />
+        <ComingSoon />
+        <StatusShelf items={items} status="completed" title="Recently watched" />
+      </div>
 
       {/* Your time: the numbers, once the content is out of the way. */}
       {s.topGenres.length > 0 && (

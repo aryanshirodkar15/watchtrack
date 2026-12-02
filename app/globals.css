@@ -1033,6 +1033,95 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
     padding: 32px 0 28px;
   }
 }
+/* Its glass edge: a bright hairline rim, catching the light top-left. */
+.season-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 1.25px;
+  pointer-events: none;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.7),
+    rgba(255, 255, 255, 0.16) 26%,
+    rgba(255, 255, 255, 0.04) 52%,
+    rgba(255, 255, 255, 0.12) 74%,
+    rgba(255, 255, 255, 0.45)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* A group of shelves in one liquid glass container, its rim and glow
+   tinted in the genre accent. Rows scroll out to the container's edges
+   and line up with the headings at an even inset on both sides. */
+.shelf-group {
+  --group-inset: 22px;
+  position: relative;
+  isolation: isolate;
+  padding: 26px 0 8px;
+  border-radius: calc(var(--r-2xl) * var(--g2));
+  background:
+    radial-gradient(110% 70% at 0% 0%, color-mix(in srgb, var(--bulb) 12%, transparent), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.012) 40%, rgba(255, 255, 255, 0.025)),
+    rgba(22, 22, 26, 0.36);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.35),
+    0 0 48px -24px color-mix(in srgb, var(--bulb) 55%, transparent),
+    0 24px 60px -30px rgba(0, 0, 0, 0.9);
+}
+.shelf-group:empty {
+  display: none;
+}
+@media (min-width: 640px) {
+  .shelf-group {
+    --group-inset: 32px;
+    padding: 34px 0 14px;
+  }
+}
+.shelf-group::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 1.25px;
+  pointer-events: none;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--bulb) 75%, #fff),
+    color-mix(in srgb, var(--bulb) 32%, transparent) 26%,
+    color-mix(in srgb, var(--bulb) 6%, transparent) 52%,
+    color-mix(in srgb, var(--bulb) 22%, transparent) 74%,
+    color-mix(in srgb, var(--bulb) 60%, #fff)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.shelf-group > * + * {
+  margin-top: 40px;
+}
+.shelf-group .shelf-wrap {
+  padding-inline: var(--group-inset);
+}
+.shelf-group .shelf {
+  margin-inline: calc(-1 * var(--group-inset));
+  padding-inline: var(--group-inset);
+  scroll-padding-inline: var(--group-inset);
+}
+.shelf-group .shelf-paddle.-left-5,
+.shelf-group .shelf-paddle[class*="-left-5"] {
+  left: -12px;
+}
+.shelf-group .shelf-paddle[class*="-right-5"] {
+  right: -12px;
+}
 .season-head {
   padding-inline: var(--season-inset);
 }
