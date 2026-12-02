@@ -4,6 +4,8 @@ import { SessionProvider } from "next-auth/react";
 import RevealObserver from "@/components/RevealObserver";
 import LiquidGlass from "@/components/LiquidGlass";
 import PullToRefresh from "@/components/PullToRefresh";
+import LaunchIntro, { LAUNCH_SCRIPT } from "@/components/LaunchIntro";
+import { SPLASH_SCREENS, splashMedia } from "@/lib/splash-screens.mjs";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { libraryItems } from "@/db/schema";
@@ -33,6 +35,9 @@ export const metadata: Metadata = {
     capable: true,
     title: "Watchtrack",
     statusBarStyle: "black-translucent",
+    // The launch image iOS shows while the home-screen app loads, one per
+    // screen size; it matches the first frame of the launch intro.
+    startupImage: SPLASH_SCREENS.map((s) => ({ url: `/splash/${s.file}`, media: splashMedia(s) })),
   },
 };
 
@@ -73,8 +78,14 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en" className={inter.variable}>
+    // suppressHydrationWarning: the launch script may add data-launch to
+    // <html> before React hydrates.
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LAUNCH_SCRIPT }} />
+      </head>
       <body data-mood={mood ?? undefined}>
+        <LaunchIntro />
         <div aria-hidden className="ambient" />
         {/* Glass behind the clock and battery. Zero height in a browser
             tab; in the home-screen app it blurs what scrolls under the

@@ -1743,6 +1743,96 @@ a.stat-cell:active {
   }
 }
 
+/* Launch intro (home-screen app). Must match public/splash/*.png, which
+   scripts/make-splash.mjs renders from these same rules. */
+.launch-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 38% at 50% 50%, rgba(255, 159, 10, 0.16), transparent 72%),
+    radial-gradient(90% 60% at 0% 0%, rgba(255, 122, 61, 0.08), transparent 60%),
+    radial-gradient(90% 60% at 100% 100%, rgba(255, 69, 58, 0.06), transparent 60%),
+    #0a0a0b;
+}
+html[data-launch] .launch-intro {
+  display: flex;
+  animation: launch-out 0.5s var(--ease-out) 0.62s both;
+}
+.launch-tile {
+  position: relative;
+  display: block;
+  width: 112px;
+  height: 112px;
+  border-radius: 28px; /* the icon's rx 8 of 32, at 112px */
+  overflow: hidden;
+  box-shadow:
+    0 24px 60px -18px rgba(255, 138, 10, 0.55),
+    0 10px 30px -12px rgba(0, 0, 0, 0.8);
+}
+.launch-tile svg {
+  display: block;
+}
+html[data-launch] .launch-tile {
+  animation:
+    launch-pop 0.42s var(--ease-bounce) 0.26s both,
+    launch-swell 0.5s var(--ease-out) 0.62s both;
+}
+/* A specular sweep across the tile. */
+.launch-shine {
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.55) 50%, transparent 62%);
+  transform: translateX(-120%);
+  mix-blend-mode: plus-lighter;
+}
+html[data-launch] .launch-shine {
+  animation: launch-shine 0.55s var(--ease) 0.05s both;
+}
+@keyframes launch-shine {
+  to {
+    transform: translateX(120%);
+  }
+}
+@keyframes launch-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes launch-swell {
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+@keyframes launch-out {
+  to {
+    opacity: 0;
+    -webkit-backdrop-filter: blur(0);
+    backdrop-filter: blur(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-launch] .launch-intro {
+    animation: launch-out 0.35s linear 0.2s both;
+  }
+  html[data-launch] .launch-tile,
+  html[data-launch] .launch-shine {
+    animation: none;
+  }
+}
+
 /* Pull to refresh (home-screen app): a glass bubble that drops in from
    under the status bar as you pull. */
 .ptr {
