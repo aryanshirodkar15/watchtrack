@@ -97,6 +97,7 @@ export default function Shelf({
           ref={row}
           data-stagger
           className="shelf"
+          data-fit
           data-at-start={atStart}
           data-at-end={atEnd}
           onScroll={measure}

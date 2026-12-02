@@ -702,7 +702,7 @@ body {
     .bleed-host {
       --per-row: var(--shelf-per-row, 6);
     }
-    .shelf {
+    .bleed-host > .shelf[data-fit] {
       margin-inline: 0;
       padding-inline: 0;
       scroll-padding-inline: 0;
@@ -710,32 +710,32 @@ body {
       -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
       mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
     }
-    .shelf[data-at-end="true"] {
+    .bleed-host > .shelf[data-fit][data-at-end="true"] {
       -webkit-mask-image: none;
       mask-image: none;
     }
-    .shelf[data-at-start="false"][data-at-end="false"] {
+    .bleed-host > .shelf[data-fit][data-at-start="false"][data-at-end="false"] {
       -webkit-mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent);
       mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent);
     }
-    .shelf[data-at-start="false"][data-at-end="true"] {
+    .bleed-host > .shelf[data-fit][data-at-start="false"][data-at-end="true"] {
       -webkit-mask-image: linear-gradient(90deg, transparent, #000 48px);
       mask-image: linear-gradient(90deg, transparent, #000 48px);
     }
-    .shelf[data-dragging="true"] {
+    .bleed-host > .shelf[data-fit][data-dragging="true"] {
       cursor: grabbing;
       scroll-snap-type: none;
       scroll-behavior: auto;
       user-select: none;
     }
-    .shelf > * {
+    .bleed-host > .shelf[data-fit] > * {
       width: calc((100cqw - (var(--per-row) - 1) * var(--shelf-gap)) / var(--per-row)) !important;
     }
-    .shelf-paddle:not(:disabled) {
+    .bleed-host > .shelf-paddle:not(:disabled) {
       opacity: 1;
     }
     /* Centered on the posters, not on posters plus captions. */
-    .shelf-paddle {
+    .bleed-host > .shelf-paddle {
       top: calc(10px + (100cqw - (var(--per-row) - 1) * var(--shelf-gap)) / var(--per-row) * 0.75);
     }
   }
@@ -988,6 +988,9 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
   scrollbar-width: none;
 }
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .season-paddle:not(:disabled) {
+    opacity: 1;
+  }
   .season-row {
     cursor: grab;
     scroll-behavior: smooth;
@@ -1145,10 +1148,10 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
   opacity: 0.3;
 }
 
-/* Home's search entry. Phones: a full-width field. Desktop: a slim glass
-   pill in proportion with the stat chips above it. */
+/* Home's search entry: desktop only (phones have the floating search
+   button), a slim glass pill in proportion with the stat chips above it. */
 .home-search {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 12px;
   height: 48px;
@@ -1165,6 +1168,9 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
 }
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
   .home-search {
+    display: flex;
+    width: 100%;
+    text-align: left;
     position: relative;
     isolation: isolate;
     height: 44px;
@@ -1200,6 +1206,34 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
     color: var(--muted);
     background: rgba(255, 255, 255, 0.08);
     box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.2);
+  }
+}
+
+/* Search in place: a full-screen glass layer over the current page. */
+.search-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+}
+.search-overlay-glass {
+  position: absolute;
+  inset: 0;
+  --lg-tint: rgba(12, 12, 15, 0.84);
+}
+.search-overlay-glass::before {
+  display: none;
+}
+.search-overlay-body {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: calc(env(safe-area-inset-top) + 18px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 32px);
+}
+@media (min-width: 768px) {
+  .search-overlay-body {
+    padding-top: 72px;
   }
 }
 

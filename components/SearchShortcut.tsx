@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useSearchOverlay } from "@/components/SearchOverlay";
 
-// Desktop shortcut: press "/" anywhere (outside a text field) to jump to
-// Search, as hinted on Home's search pill.
+// Desktop shortcut: press "/" anywhere (outside a text field) to open
+// search in place, as hinted on Home's search pill.
 export default function SearchShortcut() {
-  const router = useRouter();
+  const { open } = useSearchOverlay();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -14,10 +14,10 @@ export default function SearchShortcut() {
       if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
       if (document.querySelector('[role="dialog"]')) return;
       e.preventDefault();
-      router.push("/search");
+      open();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router]);
+  }, [open]);
   return null;
 }

@@ -13,6 +13,7 @@ import ComingSoon from "@/components/ComingSoon";
 import SeasonalShelf from "@/components/SeasonalShelf";
 import Greeting from "@/components/Greeting";
 import Icon from "@/components/Icon";
+import HomeSearchPill from "@/components/HomeSearchPill";
 
 // Home, content first: what you're in the middle of, what to watch next,
 // and only then the numbers, with Watchtrack's hours as the headline.
@@ -102,13 +103,7 @@ export default async function DashboardPage() {
           ) : null}
         </div>
 
-        {/* Phones: a full-width field. Desktop: a slim glass pill sized to sit
-            with the stat chips above it, with a keyboard hint. */}
-        <Link href="/search" className="home-search mt-7" aria-label="Search films, series, people, or describe a plot">
-          <Icon name="search" size={19} />
-          <span className="truncate">Films, series, people, or describe a plot</span>
-          <kbd className="home-search-kbd">/</kbd>
-        </Link>
+        <HomeSearchPill />
       </section>
 
       <StatusShelf

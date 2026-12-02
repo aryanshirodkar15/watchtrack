@@ -12,6 +12,7 @@ import AutoHideHeader from "@/components/AutoHideHeader";
 import LiveUpdatesProvider from "@/components/LiveUpdates";
 import LibrarySheetHost from "@/components/LibrarySheetHost";
 import SearchShortcut from "@/components/SearchShortcut";
+import SearchOverlayHost from "@/components/SearchOverlay";
 import Footer from "@/components/Footer";
 import { AppMark } from "@/components/BrandMark";
 
@@ -46,6 +47,7 @@ export default async function AppLayout({
   return (
     <LiveUpdatesProvider>
       <LibrarySheetHost>
+      <SearchOverlayHost>
       <SearchShortcut />
       <div className="relative z-10 min-h-screen flex flex-col with-tabbar">
         <AutoHideHeader>
@@ -77,6 +79,7 @@ export default async function AppLayout({
         <Footer />
       </div>
       <TabBar />
+      </SearchOverlayHost>
       </LibrarySheetHost>
     </LiveUpdatesProvider>
   );

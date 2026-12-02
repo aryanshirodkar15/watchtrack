@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useLiveUpdates } from "@/components/LiveUpdates";
 import Icon, { type IconName } from "@/components/Icon";
+import { useSearchOverlay } from "@/components/SearchOverlay";
 
 const LINKS: { href: string; label: string; icon: IconName }[] = [
   { href: "/dashboard", label: "Home", icon: "home" },
@@ -39,6 +40,7 @@ function Badge({ count, className = "" }: { count: number; className?: string })
 export function DesktopNav({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
   const badgeFor = useBadges();
+  const search = useSearchOverlay();
   const links = isAdmin
     ? [...LINKS, { href: "/admin", label: "Admin", icon: "shield" as IconName }]
     : LINKS;
@@ -51,8 +53,16 @@ export function DesktopNav({ isAdmin = false }: { isAdmin?: boolean }) {
             key={link.href}
             href={link.href}
             className="nav-link relative"
-            data-active={active}
+            data-active={active || (link.href === "/search" && search.isOpen)}
             aria-current={active ? "page" : undefined}
+            onClick={
+              link.href === "/search"
+                ? (e) => {
+                    e.preventDefault();
+                    search.open();
+                  }
+                : undefined
+            }
           >
             {link.label}
             <Badge count={badgeFor(link.href)} className="-top-1 -right-1" />
@@ -75,7 +85,8 @@ export function TabBar() {
   const pathname = usePathname();
   const badgeFor = useBadges();
   const index = PHONE_TABS.findIndex((l) => pathname.startsWith(l.href));
-  const searching = pathname.startsWith("/search");
+  const search = useSearchOverlay();
+  const searching = pathname.startsWith("/search") || search.isOpen;
   const [moving, setMoving] = useState(false);
   const [pressed, setPressed] = useState(false);
   const last = useRef(index);
@@ -135,6 +146,10 @@ export function TabBar() {
         data-active={searching}
         aria-label="Search"
         aria-current={searching ? "page" : undefined}
+        onClick={(e) => {
+          e.preventDefault();
+          search.open();
+        }}
       >
         <Icon name="search" size={24} strokeWidth={searching ? 2.4 : 1.9} />
       </Link>
