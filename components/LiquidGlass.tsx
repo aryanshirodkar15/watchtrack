@@ -102,8 +102,8 @@ function startRefraction() {
     document.getElementById(entry.id)?.remove();
     defs.appendChild(filter);
 
-    const blur = el.dataset.lgBlur ?? "7";
-    const value = `blur(${blur}px) saturate(190%) brightness(1.06) url(#${entry.id})`;
+    const blur = el.dataset.lgBlur ?? "3";
+    const value = `blur(${blur}px) saturate(200%) brightness(1.05) url(#${entry.id})`;
     el.style.setProperty("backdrop-filter", value);
     el.style.setProperty("-webkit-backdrop-filter", value);
   };

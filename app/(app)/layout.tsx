@@ -46,7 +46,7 @@ export default async function AppLayout({
         <header className="sticky top-0 z-30">
           {/* The glass is its own layer so the account menu, which opens
               inside the header, can still see and blur the page behind. */}
-          <div aria-hidden className="glass absolute inset-0 -z-10" data-lg-blur="10" />
+          <div aria-hidden className="glass absolute inset-0 -z-10" data-lg-blur="8" />
           <div className="max-w-6xl mx-auto px-[var(--gutter)] h-[52px] flex items-center gap-6">
             <Link href="/dashboard" className="flex items-center gap-2.5 shrink-0" aria-label="Watchtrack home">
               <AppMark />

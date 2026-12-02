@@ -85,8 +85,8 @@ export default function TitleDetailModal({
         role="dialog"
         aria-label={fallback.title}
         className="sheet liquid relative sheet-up w-full sm:max-w-lg max-h-[88vh] flex flex-col overflow-hidden r-2xl max-sm:rounded-b-none"
-        data-lg-blur="22"
-        style={{ ["--lg-tint" as string]: "rgba(26,26,30,0.72)" }}
+        data-lg-blur="14"
+        style={{ ["--lg-tint" as string]: "rgba(26,26,30,0.52)" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="overflow-y-auto min-h-0 px-5 sm:px-6 pt-2.5 pb-[calc(24px+env(safe-area-inset-bottom))]">
