@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/Icon";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
@@ -44,7 +44,28 @@ export default function SeasonalShelf() {
   const [added, setAdded] = useState<Set<string>>(new Set());
   const refreshStats = useStatsRefresh();
   const row = useRef<HTMLDivElement>(null);
-  useDesktopScroller(row, { ready: !!data?.season && data.results.length > 0 });
+  const ready = !!data?.season && data.results.length > 0;
+  useDesktopScroller(row, { ready });
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
+  const measure = useCallback(() => {
+    const el = row.current;
+    if (!el) return;
+    setAtStart(el.scrollLeft <= 4);
+    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4);
+  }, []);
+  useEffect(() => {
+    measure();
+    const el = row.current;
+    if (!el) return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measure, ready]);
+  const page = (dir: 1 | -1) => {
+    const el = row.current;
+    if (el) el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.85, 240), behavior: "smooth" });
+  };
 
   useEffect(() => {
     const d = new Date();
@@ -123,7 +144,26 @@ export default function SeasonalShelf() {
           {s.subtitle}
         </p>
 
-        <div ref={row} className="season-row">
+        <div className="relative">
+        <button
+          type="button"
+          aria-label={`Scroll ${s.title} back`}
+          className="shelf-paddle season-paddle left-0"
+          disabled={atStart}
+          onClick={() => page(-1)}
+        >
+          <Icon name="chevron-left" size={20} strokeWidth={2.4} />
+        </button>
+        <button
+          type="button"
+          aria-label={`Scroll ${s.title} forward`}
+          className="shelf-paddle season-paddle right-4 sm:right-6"
+          disabled={atEnd}
+          onClick={() => page(1)}
+        >
+          <Icon name="chevron-right" size={20} strokeWidth={2.4} />
+        </button>
+        <div ref={row} className="season-row" onScroll={measure}>
           {data.results.map((p) => {
             const title = p.title ?? p.name ?? "";
             const year = (p.release_date ?? p.first_air_date ?? "").slice(0, 4);
@@ -164,6 +204,7 @@ export default function SeasonalShelf() {
               </div>
             );
           })}
+        </div>
         </div>
       </div>
     </section>

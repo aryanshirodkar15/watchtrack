@@ -988,6 +988,15 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
     user-select: none;
   }
 }
+/* Paddles sit inside the panel, centered on the posters. */
+.season-paddle {
+  top: calc(18px + 4px + 93px);
+}
+@media (min-width: 640px) {
+  .season-paddle {
+    top: calc(18px + 4px + 111px);
+  }
+}
 .season-row::-webkit-scrollbar {
   display: none;
 }
