@@ -40,10 +40,11 @@ function Badge({ count, className = "" }: { count: number; className?: string })
 export function DesktopNav({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
   const badgeFor = useBadges();
-  const search = useSearchOverlay();
+  // Search lives in the top bar's own field (HeaderSearch), not as a link.
+  const base = LINKS.filter((l) => l.href !== "/search");
   const links = isAdmin
-    ? [...LINKS, { href: "/admin", label: "Admin", icon: "shield" as IconName }]
-    : LINKS;
+    ? [...base, { href: "/admin", label: "Admin", icon: "shield" as IconName }]
+    : base;
   return (
     <nav className="hidden md:flex items-center gap-1" aria-label="Main">
       {links.map((link) => {
@@ -53,16 +54,8 @@ export function DesktopNav({ isAdmin = false }: { isAdmin?: boolean }) {
             key={link.href}
             href={link.href}
             className="nav-link relative"
-            data-active={active || (link.href === "/search" && search.isOpen)}
+            data-active={active}
             aria-current={active ? "page" : undefined}
-            onClick={
-              link.href === "/search"
-                ? (e) => {
-                    e.preventDefault();
-                    search.open();
-                  }
-                : undefined
-            }
           >
             {link.label}
             <Badge count={badgeFor(link.href)} className="-top-1 -right-1" />
@@ -159,3 +152,22 @@ export function TabBar() {
 }
 
 export default DesktopNav;
+
+// Desktop: search as a compact glass field in the top bar, beside the
+// profile button, on every page. It opens search in place; "/" does too.
+export function HeaderSearch() {
+  const search = useSearchOverlay();
+  return (
+    <button
+      type="button"
+      onClick={search.open}
+      className="header-search glass-lite hidden md:flex"
+      data-active={search.isOpen}
+      aria-label="Search films, series and people"
+    >
+      <Icon name="search" size={16} strokeWidth={2} />
+      <span>Search</span>
+      <kbd>/</kbd>
+    </button>
+  );
+}

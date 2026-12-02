@@ -6,7 +6,7 @@ import { isAdmin } from "@/lib/admin";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { CURRENT_UPDATE } from "@/lib/whatsNew";
-import { DesktopNav, TabBar } from "@/components/NavLinks";
+import { DesktopNav, HeaderSearch, TabBar } from "@/components/NavLinks";
 import AccountMenu from "@/components/AccountMenu";
 import AutoHideHeader from "@/components/AutoHideHeader";
 import LiveUpdatesProvider from "@/components/LiveUpdates";
@@ -62,7 +62,8 @@ export default async function AppLayout({
 
             <DesktopNav isAdmin={admin} />
 
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-3">
+              <HeaderSearch />
               <AccountMenu
                 name={session.user.name ?? "You"}
                 email={session.user.email ?? ""}

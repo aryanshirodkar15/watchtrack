@@ -13,7 +13,6 @@ import ComingSoon from "@/components/ComingSoon";
 import SeasonalShelf from "@/components/SeasonalShelf";
 import Greeting from "@/components/Greeting";
 import Icon from "@/components/Icon";
-import HomeSearchPill from "@/components/HomeSearchPill";
 
 // Home, content first: what you're in the middle of, what to watch next,
 // and only then the numbers, with Watchtrack's hours as the headline.
@@ -106,7 +105,6 @@ export default async function DashboardPage() {
           ) : null}
         </div>
 
-        <HomeSearchPill />
       </section>
 
       <StatusShelf
