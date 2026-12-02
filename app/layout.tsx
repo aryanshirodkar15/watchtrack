@@ -39,6 +39,11 @@ export const metadata: Metadata = {
     // screen size; it matches the first frame of the launch intro.
     startupImage: SPLASH_SCREENS.map((s) => ({ url: `/splash/${s.file}`, media: splashMedia(s) })),
   },
+  // Next writes the newer "mobile-web-app-capable"; iOS still looks for
+  // the Apple-prefixed tag before it will use the launch images above.
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
 };
 
 // Rigid app-like screen on phones: no pinch-zoom drift, no accidental
