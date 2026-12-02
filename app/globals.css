@@ -521,6 +521,43 @@ body {
     background-repeat: no-repeat;
     background-position: right 0.85rem center;
   }
+  /* Dropdowns are glass too. A <select> cannot draw the ::before/::after
+     rim and sheen layers, so the rim is a box-shadow and the tint sits
+     under the chevron. */
+  select.field {
+    border-radius: 999px;
+    --select-glass:
+      no-repeat right 0.95rem center / auto
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ebebf5' stroke-opacity='.6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"),
+      no-repeat 0 0 / 100% 100%
+        linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015) 45%, rgba(255, 255, 255, 0.03));
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ebebf5' stroke-opacity='.6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015) 45%, rgba(255, 255, 255, 0.03));
+    background-repeat: no-repeat, no-repeat;
+    background-position: right 0.95rem center, 0 0;
+    background-size: auto, 100% 100%;
+    background-color: rgba(28, 28, 32, 0.5);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: blur(16px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.4),
+      inset 0 -1px 1px -1px rgba(255, 255, 255, 0.15),
+      0 8px 22px -12px rgba(0, 0, 0, 0.6);
+  }
+  /* .field:hover/:focus use the background shorthand, which would wipe
+     the chevron and glass; restate them here. */
+  select.field:hover {
+    background: var(--select-glass);
+    background-color: rgba(44, 44, 50, 0.55);
+  }
+  select.field:focus {
+    background: var(--select-glass);
+    background-color: rgba(44, 44, 50, 0.55);
+    box-shadow:
+      inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.4),
+      0 0 0 3px color-mix(in srgb, var(--bulb) 45%, transparent);
+  }
 
   /* Card: raised surface with a hairline, G2 corners. */
   .panel,
@@ -566,7 +603,11 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    padding: 0.4rem 0.85rem;
+    /* A fixed height and a line-height of 1 keep the label dead centre in
+       its bubble; the inherited 1.47 sat it a touch low. */
+    height: 32px;
+    padding: 0 0.85rem;
+    line-height: 1;
     border-radius: 999px;
     color: var(--muted);
     font-size: 0.875rem;
@@ -577,9 +618,16 @@ body {
   .nav-link:hover {
     color: var(--paper);
   }
+  /* The active tab: a near-transparent glass bubble on the frosted bar. */
   .nav-link[data-active="true"] {
     color: var(--paper);
-    background: var(--fill);
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.1), transparent 65%),
+      rgba(255, 255, 255, 0.04);
+    box-shadow:
+      inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.7),
+      inset 0 -1px 1px -1px rgba(255, 255, 255, 0.3),
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
   }
 
   .header-chip {
@@ -599,17 +647,28 @@ body {
   }
 
   /* Segmented control. */
+  /* Segmented control: a frosted glass track; the chosen option is a
+     near-transparent glass bubble floating on it. */
   .segmented {
     display: inline-flex;
-    padding: 2px;
+    padding: 3px;
     gap: 2px;
-    border-radius: calc(var(--r-sm) * var(--g2));
-    background: var(--fill);
+    border-radius: 999px;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015) 45%, rgba(255, 255, 255, 0.03)),
+      rgba(28, 28, 32, 0.5);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: blur(16px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.4),
+      inset 0 -1px 1px -1px rgba(255, 255, 255, 0.15),
+      0 8px 22px -12px rgba(0, 0, 0, 0.6);
   }
   .segmented > button,
   .segmented > a {
     padding: 0.4rem 0.9rem;
-    border-radius: calc(8px * var(--g2));
+    line-height: 1.25;
+    border-radius: 999px;
     font-size: 0.8125rem;
     font-weight: 500;
     color: var(--muted);
@@ -617,10 +676,16 @@ body {
     transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
   }
   .segmented > [data-active="true"] {
-    background: #636366;
     color: var(--paper);
     font-weight: 600;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18), 0 3px 1px rgba(0, 0, 0, 0.04);
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.14), transparent 65%),
+      rgba(255, 255, 255, 0.05);
+    box-shadow:
+      inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.75),
+      inset 0 -1px 1px -1px rgba(255, 255, 255, 0.3),
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.16),
+      0 3px 10px -4px rgba(0, 0, 0, 0.45);
   }
 
   /* Inset grouped list: rows in one rounded card, hairline dividers. */
