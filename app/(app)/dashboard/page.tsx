@@ -138,21 +138,22 @@ export default async function DashboardPage() {
           </p>
 
           <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-            <div className="card p-5 sm:p-6 space-y-4">
+            {/* Genres: liquid tubes in glass grooves. */}
+            <div className="time-panel glass-lite p-5 sm:p-6 space-y-4">
               {s.topGenres.map((g, idx) => (
                 <div key={g.name}>
-                  <div className="flex items-baseline justify-between text-[15px] mb-1.5">
+                  <div className="flex items-baseline justify-between text-[15px] mb-2">
                     <span className="font-medium truncate">{g.name}</span>
                     <span className="tnum text-[13px]" style={{ color: "var(--muted)" }}>
                       {formatHours(g.minutes)}
                     </span>
                   </div>
-                  <div className="h-2 r-pill overflow-hidden" style={{ background: "var(--fill)" }}>
+                  <div className="liquid-track">
                     <div
-                      className="h-full r-pill growbar"
+                      className="liquid-fill growbar"
+                      data-top={idx === 0}
                       style={{
-                        width: `${(g.minutes / maxGenre) * 100}%`,
-                        background: idx === 0 ? "var(--bulb)" : "color-mix(in srgb, var(--bulb) 55%, #6e6e73)",
+                        width: `${Math.max(4, (g.minutes / maxGenre) * 100)}%`,
                         transitionDelay: `${0.2 + idx * 0.08}s`,
                       }}
                     />
@@ -161,26 +162,38 @@ export default async function DashboardPage() {
               ))}
             </div>
 
+            {/* Biggest time sink: the poster's own colors wash the card. */}
             {s.longest && (
               <Link
                 href={`/title/${s.longest.mediaType}/${s.longest.tmdbId}`}
-                className="card p-5 sm:p-6 flex gap-4 items-center transition-transform duration-500 hover:scale-[1.01]"
-                style={{ transitionTimingFunction: "var(--ease-spring)" }}
+                className="time-panel time-sink glass-lite"
               >
                 {s.longest.posterPath && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={`https://image.tmdb.org/t/p/w200${s.longest.posterPath}`}
+                    src={`https://image.tmdb.org/t/p/w342${s.longest.posterPath}`}
                     alt=""
-                    className="w-20 aspect-[2/3] object-cover r-sm shrink-0"
+                    aria-hidden
+                    className="time-sink-wash"
                   />
                 )}
-                <div className="min-w-0">
-                  <p className="eyebrow">Biggest time sink</p>
-                  <p className="title-sm mt-1 line-clamp-2">{s.longest.title}</p>
-                  <p className="tnum text-[28px] font-bold tracking-tight mt-1">
-                    {formatHours(minutesWatched(s.longest, totals))}
-                  </p>
+                <div className="relative flex gap-5 items-center p-5 sm:p-6 h-full">
+                  {s.longest.posterPath && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={`https://image.tmdb.org/t/p/w342${s.longest.posterPath}`}
+                      srcSet={`https://image.tmdb.org/t/p/w342${s.longest.posterPath} 1x, https://image.tmdb.org/t/p/w500${s.longest.posterPath} 2x`}
+                      alt=""
+                      className="time-sink-poster"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <span className="time-sink-label glass-lite">Biggest time sink</span>
+                    <p className="title-sm mt-3 line-clamp-2">{s.longest.title}</p>
+                    <p className="tnum text-[34px] sm:text-[40px] font-bold tracking-tight leading-none mt-2">
+                      {formatHours(minutesWatched(s.longest, totals))}
+                    </p>
+                  </div>
                 </div>
               </Link>
             )}

@@ -1264,6 +1264,106 @@ a.stat-cell:active {
   }
 }
 
+/* "Your time" panels: liquid glass over the ambient light. */
+.time-panel {
+  border-radius: calc(var(--r-xl) * var(--g2));
+  --lg-tint: rgba(24, 24, 28, 0.34);
+  /* The ambient light behind is a soft gradient, so a backdrop blur would
+     add cost and no visible difference; the tint, rim and sheen carry the
+     glass. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* A glass groove with a glossy liquid fill in the accent color. */
+.liquid-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.55),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.08);
+}
+.liquid-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 999px;
+  --liquid: color-mix(in srgb, var(--bulb) 62%, #8e8e93);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--liquid) 55%, #fff) 0%,
+    var(--liquid) 48%,
+    color-mix(in srgb, var(--liquid) 78%, #000) 100%
+  );
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--liquid) 45%, transparent),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.25);
+}
+.liquid-fill[data-top="true"] {
+  --liquid: var(--bulb);
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--liquid) 60%, transparent),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.25);
+}
+/* The specular streak along the top of the liquid. */
+.liquid-fill::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 1.5px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.6) 30%, rgba(255, 255, 255, 0.25));
+}
+
+.time-sink {
+  display: block;
+  overflow: hidden;
+  min-height: 200px;
+  transition: transform var(--dur-spring) var(--ease-spring);
+}
+.time-sink:hover {
+  transform: translateY(-2px) scale(1.008);
+}
+.time-sink-wash {
+  position: absolute;
+  inset: -25%;
+  width: 150%;
+  height: 150%;
+  z-index: -1;
+  object-fit: cover;
+  filter: blur(42px) saturate(170%) brightness(0.62);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.time-sink-poster {
+  width: 112px;
+  flex: none;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: calc(var(--r-md) * var(--g2));
+  box-shadow:
+    0 18px 40px -12px rgba(0, 0, 0, 0.75),
+    0 0 0 0.5px rgba(255, 255, 255, 0.22);
+}
+@media (min-width: 640px) {
+  .time-sink-poster {
+    width: 132px;
+  }
+}
+.time-sink-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--paper);
+  --lg-tint: rgba(255, 255, 255, 0.1);
+}
+
 /* Desktop top bar search field. */
 .header-search {
   align-items: center;
