@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { type Provider } from "@/components/ProviderBadges";
 import LibrarySheet, { type LibraryItem } from "@/components/LibrarySheet";
+import FitSelect from "@/components/FitSelect";
 import { LIBRARY_CHANGED } from "@/components/LibrarySheetHost";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
 import Icon from "@/components/Icon";
@@ -205,7 +206,7 @@ export default function LibraryPage() {
 
   const label = (f: string) =>
     f === "all" ? "All" : f === "watchlist" ? "Watchlist" : f[0].toUpperCase() + f.slice(1);
-  const pill = "field min-h-0 h-9 w-auto py-0 pl-3 text-[14px]";
+  const pill = "field min-h-0 h-9 py-0 pl-3.5 text-[14px] flex-none";
 
   return (
     <div>
@@ -214,8 +215,11 @@ export default function LibraryPage() {
         {items.length} {items.length === 1 ? "title" : "titles"} tracked.
       </p>
 
-      <div className="flex gap-3 mb-7 flex-wrap items-center">
-        <div className="max-w-full overflow-x-auto" style={{ scrollbarWidth: "none" }}>
+      {/* Phones: the status control scrolls edge to edge like a shelf, and
+          the dropdowns size to their labels in a row that scrolls if it
+          must. Desktop: all on one line. */}
+      <div className="lib-filters mb-7">
+        <div className="lib-filter-row">
           <div className="segmented" role="tablist" aria-label="Filter by status">
             {FILTERS.map((f) => (
               <button
@@ -230,22 +234,22 @@ export default function LibraryPage() {
             ))}
           </div>
         </div>
-        <div className="flex gap-2 w-full sm:w-auto">
-          <select
+        <div className="lib-filter-row">
+          <FitSelect
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as "all" | "movie" | "tv")}
-            className={`${pill} flex-1 sm:flex-none min-w-0`}
+            className={pill}
             aria-label="Films or series"
           >
             <option value="all">Film &amp; TV</option>
             <option value="movie">Films</option>
             <option value="tv">Series</option>
-          </select>
+          </FitSelect>
           {allGenres.length > 0 && (
-            <select
+            <FitSelect
               value={genreFilter}
               onChange={(e) => setGenreFilter(e.target.value)}
-              className={`${pill} flex-1 sm:flex-none min-w-0`}
+              className={pill}
               aria-label="Filter by genre"
             >
               <option value="all">All genres</option>
@@ -254,19 +258,19 @@ export default function LibraryPage() {
                   {g}
                 </option>
               ))}
-            </select>
+            </FitSelect>
           )}
-          <select
+          <FitSelect
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className={`${pill} flex-1 sm:flex-none min-w-0`}
+            className={pill}
             aria-label="Sort"
           >
             <option value="recent">Recently added</option>
             <option value="rating">By my rating</option>
             <option value="genre">By genre</option>
             <option value="title">A to Z</option>
-          </select>
+          </FitSelect>
         </div>
       </div>
 

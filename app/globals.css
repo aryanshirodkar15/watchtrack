@@ -1254,6 +1254,57 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
   }
 }
 
+/* Library filters. Phones: two rows that scroll edge to edge, starting
+   at the page margin, so nothing is cut off and it reads as scrollable.
+   Desktop: one line. */
+.lib-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lib-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 2px var(--gutter);
+  scroll-padding-inline: var(--gutter);
+}
+.lib-filter-row::-webkit-scrollbar {
+  display: none;
+}
+.lib-filter-row > .segmented {
+  flex: none;
+}
+/* Compact on phones so each row fits across. 14px is safe here: the app
+   viewport disables zoom, so iOS will not zoom in on focus. */
+.lib-filter-row select.field {
+  font-size: 14px !important; /* beats the phone 16px guard above */
+  padding-left: 12px;
+  padding-right: 30px;
+  background-position: right 0.75rem center, 0 0;
+}
+@media (max-width: 639px) {
+  .lib-filter-row > .segmented > button {
+    padding: 0.4rem 0.5rem;
+    font-size: 13px;
+  }
+}
+@media (min-width: 900px) {
+  .lib-filters {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+  .lib-filter-row {
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+}
+
 /* Edit sheet pieces. */
 .sheet-label {
   font-size: 13px;
