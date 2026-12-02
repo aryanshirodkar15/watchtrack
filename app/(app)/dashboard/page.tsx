@@ -13,6 +13,7 @@ import ComingSoon from "@/components/ComingSoon";
 import SeasonalShelf from "@/components/SeasonalShelf";
 import Greeting from "@/components/Greeting";
 import Icon from "@/components/Icon";
+import { moodForGenre } from "@/lib/mood";
 
 // Home, content first: what you're in the middle of, what to watch next,
 // and only then the numbers, with Watchtrack's hours as the headline.
@@ -138,7 +139,7 @@ export default async function DashboardPage() {
           </p>
 
           <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-            {/* Genres: liquid tubes in glass grooves. */}
+            {/* Genres: clear glass tubes tinted in each genre's own color. */}
             <div className="time-panel glass-lite p-5 sm:p-6 space-y-4">
               {s.topGenres.map((g, idx) => (
                 <div key={g.name}>
@@ -151,7 +152,7 @@ export default async function DashboardPage() {
                   <div className="liquid-track">
                     <div
                       className="liquid-fill growbar"
-                      data-top={idx === 0}
+                      data-mood={moodForGenre(g.name) ?? undefined}
                       style={{
                         width: `${Math.max(4, (g.minutes / maxGenre) * 100)}%`,
                         transitionDelay: `${0.2 + idx * 0.08}s`,

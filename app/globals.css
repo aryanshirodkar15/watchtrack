@@ -1274,12 +1274,14 @@ a.stat-cell:active {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-/* A glass groove with a glossy liquid fill in the accent color. */
+/* Progress as glass: a recessed groove holding a clear glass tube tinted
+   in a color (a genre's own color on Home's genres, the accent on
+   posters). Set data-mood on the fill to tint it by genre. */
 .liquid-track {
   position: relative;
   height: 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.05);
   box-shadow:
     inset 0 1px 2px rgba(0, 0, 0, 0.55),
     inset 0 -0.5px 0 rgba(255, 255, 255, 0.08);
@@ -1287,34 +1289,52 @@ a.stat-cell:active {
 .liquid-fill {
   position: relative;
   height: 100%;
+  min-width: 10px;
   border-radius: 999px;
-  --liquid: color-mix(in srgb, var(--bulb) 62%, #8e8e93);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--liquid) 55%, #fff) 0%,
-    var(--liquid) 48%,
-    color-mix(in srgb, var(--liquid) 78%, #000) 100%
+    color-mix(in srgb, var(--bulb) 62%, transparent) 0%,
+    color-mix(in srgb, var(--bulb) 34%, transparent) 55%,
+    color-mix(in srgb, var(--bulb) 46%, transparent) 100%
   );
   box-shadow:
-    0 0 10px color-mix(in srgb, var(--liquid) 45%, transparent),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.25);
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.6),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.14),
+    inset 0 0 0 0.5px color-mix(in srgb, var(--bulb) 70%, transparent),
+    0 0 12px color-mix(in srgb, var(--bulb) 38%, transparent);
 }
-.liquid-fill[data-top="true"] {
-  --liquid: var(--bulb);
-  box-shadow:
-    0 0 14px color-mix(in srgb, var(--liquid) 60%, transparent),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.25);
-}
-/* The specular streak along the top of the liquid. */
+/* The specular streak along the top of the glass. */
 .liquid-fill::after {
   content: "";
   position: absolute;
-  left: 5px;
-  right: 5px;
+  left: 4px;
+  right: 4px;
   top: 1.5px;
-  height: 3px;
+  height: 2.5px;
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.6) 30%, rgba(255, 255, 255, 0.25));
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.55) 30%, rgba(255, 255, 255, 0.18));
+}
+/* Slim variant for progress on posters. */
+.liquid-track[data-size="sm"] {
+  height: 5px;
+  background: rgba(0, 0, 0, 0.42);
+  box-shadow:
+    inset 0 1px 1.5px rgba(0, 0, 0, 0.5),
+    0 0 0 0.5px rgba(255, 255, 255, 0.12);
+}
+.liquid-track[data-size="sm"] .liquid-fill {
+  min-width: 5px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bulb) 85%, #fff) 0%,
+    color-mix(in srgb, var(--bulb) 70%, transparent) 100%
+  );
+}
+.liquid-track[data-size="sm"] .liquid-fill::after {
+  left: 2px;
+  right: 2px;
+  top: 0.75px;
+  height: 1.25px;
 }
 
 .time-sink {
