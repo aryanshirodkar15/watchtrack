@@ -108,13 +108,9 @@ export default function ShareSheet({
           <div
             role="dialog"
             aria-label="Share"
-            className="sheet sheet-up w-full sm:max-w-md px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-2.5 r-2xl max-sm:rounded-b-none"
-            style={{
-              background: "rgba(30,30,33,0.92)",
-              WebkitBackdropFilter: "saturate(180%) blur(30px)",
-              backdropFilter: "saturate(180%) blur(30px)",
-              border: "1px solid rgba(255,255,255,0.08)",
-            }}
+            className="sheet liquid relative sheet-up w-full sm:max-w-md px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-2.5 r-2xl max-sm:rounded-b-none"
+            data-lg-blur="22"
+            style={{ ["--lg-tint" as string]: "rgba(26,26,30,0.7)" }}
             onClick={(e) => e.stopPropagation()}
           >
             <div aria-hidden className="mx-auto mb-3 h-[5px] w-9 r-pill" style={{ background: "rgba(255,255,255,0.22)" }} />

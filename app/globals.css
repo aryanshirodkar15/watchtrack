@@ -706,32 +706,165 @@ body {
 /* Bars: frosted header and the phone tab bar.                       */
 /* ---------------------------------------------------------------- */
 
+/* Liquid glass: a clear, lensing material rather than frosted plastic.
+   Layers, back to front:
+   - backdrop: light blur, boosted saturation and brightness, so what is
+     behind stays legible and vivid (Chromium adds edge refraction on top,
+     see components/LiquidGlass.tsx);
+   - body: a thin tint plus a soft top-down light gradient;
+   - ::before, the rim: a gradient hairline whose highlight swings around
+     the edge as the page scrolls (--lg-tilt);
+   - ::after, the sheen: a specular glow that glides across the panel with
+     the scroll (--lg-x) and brightens with scroll speed (--lg-energy).
+   Hosts must be positioned (sticky, fixed, absolute or relative). */
 @layer components {
-  .glass {
-    background: var(--glass);
-    -webkit-backdrop-filter: saturate(180%) blur(24px);
-    backdrop-filter: saturate(180%) blur(24px);
+  .glass,
+  .liquid {
+    --lg-tint: rgba(18, 18, 21, 0.46);
+    isolation: isolate;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015) 45%, rgba(255, 255, 255, 0.03)),
+      var(--lg-tint);
+    -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.06);
+    backdrop-filter: blur(18px) saturate(190%) brightness(1.06);
+    box-shadow:
+      inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.45),
+      inset 0 -1px 1px -1px rgba(255, 255, 255, 0.18),
+      inset 0 0 18px rgba(255, 255, 255, 0.035),
+      0 12px 32px -14px rgba(0, 0, 0, 0.65);
+  }
+  /* Chromium refracts at the edges, so the body can be even clearer. */
+  .lg-refract .glass,
+  .lg-refract .liquid {
+    --lg-tint: rgba(18, 18, 21, 0.36);
+  }
+  .glass::before,
+  .liquid::before,
+  .glass::after,
+  .liquid::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    corner-shape: inherit;
+  }
+  .glass::before,
+  .liquid::before {
+    padding: 1px;
+    background: linear-gradient(
+      calc(150deg + var(--lg-tilt, 0deg)),
+      rgba(255, 255, 255, 0.55),
+      rgba(255, 255, 255, 0.1) 28%,
+      rgba(255, 255, 255, 0.02) 50%,
+      rgba(255, 255, 255, 0.08) 72%,
+      rgba(255, 255, 255, 0.32)
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: calc(0.75 + 0.25 * var(--lg-energy, 0));
+  }
+  .glass::after,
+  .liquid::after {
+    background:
+      radial-gradient(70% 160% at var(--lg-x, 30%) -55%, rgba(255, 255, 255, calc(0.13 + 0.16 * var(--lg-energy, 0))), transparent 62%),
+      radial-gradient(45% 120% at calc(100% - var(--lg-x, 30%)) 155%, rgba(255, 255, 255, calc(0.04 + 0.08 * var(--lg-energy, 0))), transparent 60%);
+    mix-blend-mode: plus-lighter;
   }
 }
 
+/* Phone tab bar: a floating glass capsule with a liquid lens that flows
+   to the tab you pick. */
 .tabbar {
   position: fixed;
   inset-inline: 0;
-  bottom: 0;
+  bottom: calc(max(env(safe-area-inset-bottom) - 10px, 0px) + 10px);
   z-index: 40;
-  padding-bottom: env(safe-area-inset-bottom);
-  border-top: 0.5px solid rgba(255, 255, 255, 0.14);
+  padding-inline: 14px;
+  pointer-events: none;
+}
+.tabbar-pill {
+  position: relative;
+  pointer-events: auto;
+  max-width: 28rem;
+  margin-inline: auto;
+  border-radius: 999px;
+  padding: 4px;
+}
+.tabbar-pill.glass {
+  --lg-tint: rgba(22, 22, 26, 0.5);
+  box-shadow:
+    inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.5),
+    inset 0 -1px 1px -1px rgba(255, 255, 255, 0.2),
+    inset 0 0 18px rgba(255, 255, 255, 0.04),
+    0 16px 40px -12px rgba(0, 0, 0, 0.8),
+    0 2px 8px rgba(0, 0, 0, 0.35);
 }
 .tabbar a {
+  position: relative;
+  z-index: 1;
   transition: color var(--dur) var(--ease), transform var(--dur-spring) var(--ease-spring);
+  -webkit-tap-highlight-color: transparent;
 }
 .tabbar a:active {
   transform: scale(0.9);
 }
+/* The lens: a brighter bead of glass behind the active tab. It glides on a
+   spring and, mid-flight, stretches along its path and thins like a
+   droplet before settling round again. */
+.tab-lens {
+  position: absolute;
+  z-index: 0;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 5);
+  pointer-events: none;
+  transform: translateX(calc(var(--i, 0) * 100%));
+  transition:
+    transform 620ms var(--ease-spring),
+    opacity var(--dur) var(--ease);
+}
+.tab-lens > span {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.2), transparent 70%),
+    rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.6),
+    inset 0 -1px 1px -1px rgba(255, 255, 255, 0.25),
+    inset 0 0 10px rgba(255, 255, 255, 0.06),
+    0 4px 14px -4px rgba(0, 0, 0, 0.5);
+  transition: transform 420ms var(--ease-spring);
+}
+.tab-lens[data-moving="true"] > span {
+  animation: lens-stretch 620ms var(--ease-out);
+}
+.tab-lens[data-pressed="true"] > span {
+  transform: scale(1.12);
+  transition-timing-function: var(--ease-bounce);
+}
+@keyframes lens-stretch {
+  0% {
+    transform: scale(1, 1);
+  }
+  35% {
+    transform: scale(1.32, 0.84);
+  }
+  70% {
+    transform: scale(0.96, 1.04);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
 
 /* Room under the content for the tab bar on phones. */
 .with-tabbar {
-  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  padding-bottom: calc(100px + env(safe-area-inset-bottom));
 }
 @media (min-width: 768px) {
   .with-tabbar {
@@ -742,12 +875,7 @@ body {
 /* Popover and sheet surfaces. */
 @layer components {
   .popover {
-    background: rgba(36, 36, 40, 0.86);
-    -webkit-backdrop-filter: saturate(180%) blur(30px);
-    backdrop-filter: saturate(180%) blur(30px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: calc(var(--r-md) * var(--g2));
-    box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.7);
   }
 }
 @keyframes pop-in {

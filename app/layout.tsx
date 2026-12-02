@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { SessionProvider } from "next-auth/react";
 import RevealObserver from "@/components/RevealObserver";
+import LiquidGlass from "@/components/LiquidGlass";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { libraryItems } from "@/db/schema";
@@ -68,6 +69,7 @@ export default async function RootLayout({
       <body data-mood={mood ?? undefined}>
         <div aria-hidden className="ambient" />
         <RevealObserver />
+        <LiquidGlass />
         <SessionProvider>{children}</SessionProvider>
       </body>
     </html>

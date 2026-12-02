@@ -253,7 +253,7 @@ export default function Onboarding({ name, more }: { name: string; more: boolean
   return (
     <div className="relative z-10 min-h-screen pb-36">
       {/* Top bar: brand, progress dots, skip */}
-      <header className="sticky top-0 z-30 glass" style={{ borderBottom: "0.5px solid var(--ink-line)" }}>
+      <header className="sticky top-0 z-30 glass" data-lg-blur="10">
         <div className="max-w-6xl mx-auto px-[var(--gutter)] h-[52px] flex items-center gap-4">
           <span className="text-[17px] font-semibold tracking-[-0.02em]">Watchtrack</span>
           <div className="flex items-center gap-1.5 mx-auto" aria-label={`Step ${step + 1} of ${STEPS.length}`}>
@@ -402,7 +402,8 @@ export default function Onboarding({ name, more }: { name: string; more: boolean
       {/* Frosted bottom bar: what you've picked, and the way forward. */}
       <div
         className="fixed inset-x-0 bottom-0 z-40 glass"
-        style={{ borderTop: "0.5px solid var(--ink-line)", paddingBottom: "env(safe-area-inset-bottom)" }}
+        data-lg-blur="10"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="max-w-6xl mx-auto px-[var(--gutter)] py-3.5 flex items-center gap-4">
           <div className="flex items-center gap-3 min-w-0">

@@ -84,16 +84,12 @@ export default function TitleDetailModal({
       <div
         role="dialog"
         aria-label={fallback.title}
-        className="sheet sheet-up w-full sm:max-w-lg max-h-[88vh] overflow-y-auto r-2xl max-sm:rounded-b-none"
-        style={{
-          background: "rgba(30,30,33,0.94)",
-          WebkitBackdropFilter: "saturate(180%) blur(30px)",
-          backdropFilter: "saturate(180%) blur(30px)",
-          border: "1px solid rgba(255,255,255,0.08)",
-        }}
+        className="sheet liquid relative sheet-up w-full sm:max-w-lg max-h-[88vh] flex flex-col overflow-hidden r-2xl max-sm:rounded-b-none"
+        data-lg-blur="22"
+        style={{ ["--lg-tint" as string]: "rgba(26,26,30,0.72)" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 sm:px-6 pt-2.5 pb-[calc(24px+env(safe-area-inset-bottom))]">
+        <div className="overflow-y-auto min-h-0 px-5 sm:px-6 pt-2.5 pb-[calc(24px+env(safe-area-inset-bottom))]">
           <div aria-hidden className="sm:hidden mx-auto mb-3 h-[5px] w-9 r-pill" style={{ background: "rgba(255,255,255,0.22)" }} />
           <div className="flex items-start justify-between gap-3 mb-4 sm:pt-3">
             <div className="min-w-0">

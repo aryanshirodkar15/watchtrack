@@ -62,7 +62,7 @@ export default function AccountMenu({
       </button>
 
       {open && (
-        <div role="menu" className="popover pop-in absolute right-0 mt-2 w-64 overflow-hidden z-50">
+        <div role="menu" className="popover liquid pop-in absolute right-0 mt-2 w-64 overflow-hidden z-50" data-lg-blur="22" style={{ ["--lg-tint" as string]: "rgba(30,30,34,0.74)" }}>
           <div className="px-3.5 pt-3.5 pb-3" style={{ borderBottom: "1px solid var(--ink-line)" }}>
             <p className="text-[15px] font-semibold truncate">{name}</p>
             <p className="text-[13px] truncate" style={{ color: "var(--muted)" }}>

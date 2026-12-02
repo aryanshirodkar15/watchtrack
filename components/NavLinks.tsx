@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useLiveUpdates } from "@/components/LiveUpdates";
 import Icon, { type IconName } from "@/components/Icon";
 
@@ -62,33 +63,63 @@ export function DesktopNav({ isAdmin = false }: { isAdmin?: boolean }) {
   );
 }
 
-// Phones: a tab bar pinned to the bottom, where a thumb can reach it.
+// Phones: a floating glass capsule near the bottom, where a thumb can
+// reach it, with a liquid lens that flows to the active tab.
 export function TabBar() {
   const pathname = usePathname();
   const badgeFor = useBadges();
+  const index = LINKS.findIndex((l) => pathname.startsWith(l.href));
+  const [moving, setMoving] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  const last = useRef(index);
+  useEffect(() => {
+    if (last.current === index) return;
+    const wasVisible = last.current >= 0;
+    last.current = index;
+    if (!wasVisible || index < 0) return;
+    setMoving(true);
+    const t = setTimeout(() => setMoving(false), 640);
+    return () => clearTimeout(t);
+  }, [index]);
+
   return (
-    <nav className="tabbar glass md:hidden" aria-label="Main">
-      <div className="grid grid-cols-5 h-[54px] max-w-lg mx-auto">
-        {LINKS.map((link) => {
-          const active = pathname.startsWith(link.href);
-          return (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="flex flex-col items-center justify-center gap-[3px]"
-              style={{ color: active ? "var(--bulb)" : "rgba(235,235,245,0.55)" }}
-              aria-current={active ? "page" : undefined}
-            >
-              <span className="relative">
-                <Icon name={link.icon} size={25} strokeWidth={active ? 2 : 1.7} filled={active} />
-                <Badge count={badgeFor(link.href)} className="-top-1.5 -right-2.5" />
-              </span>
-              <span className="text-[10.5px] font-medium leading-none tracking-[0.01em]">
-                {link.label}
-              </span>
-            </Link>
-          );
-        })}
+    <nav className="tabbar md:hidden" aria-label="Main">
+      <div className="tabbar-pill glass">
+        <span
+          aria-hidden
+          className="tab-lens"
+          data-moving={moving}
+          data-pressed={pressed}
+          style={{ ["--i" as string]: Math.max(index, 0), opacity: index < 0 ? 0 : 1 }}
+        >
+          <span />
+        </span>
+        <div className="grid grid-cols-5 h-[54px]">
+          {LINKS.map((link, i) => {
+            const active = i === index;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="flex flex-col items-center justify-center gap-[3px]"
+                style={{ color: active ? "var(--bulb)" : "rgba(235,235,245,0.6)" }}
+                aria-current={active ? "page" : undefined}
+                onPointerDown={() => active && setPressed(true)}
+                onPointerUp={() => setPressed(false)}
+                onPointerLeave={() => setPressed(false)}
+                onPointerCancel={() => setPressed(false)}
+              >
+                <span className="relative">
+                  <Icon name={link.icon} size={24} strokeWidth={active ? 2 : 1.7} filled={active} />
+                  <Badge count={badgeFor(link.href)} className="-top-1.5 -right-2.5" />
+                </span>
+                <span className="text-[10px] font-medium leading-none tracking-[0.01em]">
+                  {link.label}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </nav>
   );
