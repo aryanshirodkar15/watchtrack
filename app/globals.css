@@ -1208,12 +1208,68 @@ a.stat-cell:active {
   }
 }
 
+/* Wide screens: the hero fills the content column like the top bar
+   above it. Text on the left, the stats as a 2x2 card on the right,
+   lined up under the search field and profile button. */
+@media (min-width: 1024px) {
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 56px;
+  }
+  .hero .title-xl {
+    font-size: clamp(56px, 5.6vw, 76px);
+  }
+  .hero .stat-strip {
+    --cols: 2 !important;
+    width: 380px;
+    max-width: none;
+    margin-top: 0;
+    border-radius: calc(var(--r-xl) * var(--g2));
+  }
+  .hero .stat-cell {
+    padding: 22px 12px 20px;
+    gap: 5px;
+  }
+  .hero .stat-value {
+    font-size: 34px;
+  }
+  .hero .stat-label {
+    font-size: 13px;
+  }
+  /* Grid lines for the 2x2: vertical between columns, horizontal
+     between rows. */
+  .hero .stat-cell + .stat-cell::before {
+    display: none;
+  }
+  .hero .stat-cell:nth-child(even)::before {
+    display: block;
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 18%;
+    bottom: 18%;
+    width: 1px;
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .hero .stat-cell:nth-child(n + 3)::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 14%;
+    right: 14%;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+
 /* Desktop top bar search field. */
 .header-search {
   align-items: center;
   gap: 8px;
-  height: 34px;
-  width: 220px;
+  height: 36px;
+  width: 260px;
   padding: 0 6px 0 12px;
   border-radius: 999px;
   font-size: 14px;

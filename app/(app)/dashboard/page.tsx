@@ -70,7 +70,8 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-14 sm:space-y-16">
       {/* Hero: the hours, counting up. */}
-      <section data-reveal className="pt-2 sm:pt-6">
+      <section data-reveal className="hero pt-2 sm:pt-6">
+        <div className="hero-text">
         <p className="text-[15px] font-medium" style={{ color: "var(--muted)" }}>
           <Greeting name={name} />
         </p>
@@ -85,8 +86,11 @@ export default async function DashboardPage() {
           {s.movieCount === 1 ? "film" : "films"} and {s.episodesWatched}{" "}
           {s.episodesWatched === 1 ? "episode" : "episodes"}.
         </p>
+        </div>
 
-        {/* One glass strip, equal columns: number over label. */}
+        {/* Phones: one glass strip of equal columns, number over label.
+            Wide screens: a 2x2 glass card beside the text, so the hero
+            spans the same width as the top bar. */}
         <div className="stat-strip glass-lite mt-6" style={{ ["--cols" as string]: stats.length + (s.avgRating ? 1 : 0) }}>
           {stats.map((stat) => (
             <Link key={stat.label} href={stat.href} className="stat-cell">
