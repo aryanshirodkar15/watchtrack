@@ -1340,6 +1340,10 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+  /* The buttons adapt to the picker's own width: side by side where
+     there is room (the edit sheet), icon over label where it is narrow
+     (the deck's prompt). */
+  container-type: inline-size;
 }
 .verdict-picker > button {
   display: inline-flex;
@@ -1352,6 +1356,9 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--muted);
   background: rgba(255, 255, 255, 0.05);
   box-shadow:
@@ -1387,10 +1394,18 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
 .verdict-picker > button[data-on="true"] svg {
   color: #fff;
 }
-@media (max-width: 380px) {
+.verdict-picker > button svg {
+  flex: none;
+}
+/* Narrow: icon above a smaller label, in a taller rounded button. */
+@container (max-width: 380px) {
   .verdict-picker > button {
-    font-size: 13px;
-    gap: 4px;
+    flex-direction: column;
+    gap: 3px;
+    height: 58px;
+    padding: 0 4px;
+    border-radius: 18px;
+    font-size: 12.5px;
   }
 }
 
