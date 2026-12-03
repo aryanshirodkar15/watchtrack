@@ -92,21 +92,21 @@ export default async function DashboardPage() {
         {/* Phones: one glass strip of equal columns, number over label.
             Wide screens: a 2x2 glass card beside the text, so the hero
             spans the same width as the top bar. */}
-        <div className="stat-strip glass-lite mt-6" style={{ ["--cols" as string]: stats.length + (s.avgRating ? 1 : 0) }}>
+        <div className="stat-strip glass-lite mt-6" style={{ ["--cols" as string]: stats.length + (s.mustWatchCount ? 1 : 0) }}>
           {stats.map((stat) => (
             <Link key={stat.label} href={stat.href} className="stat-cell">
               <span className="stat-value tnum">{stat.value}</span>
               <span className="stat-label">{stat.label}</span>
             </Link>
           ))}
-          {s.avgRating ? (
-            <div className="stat-cell">
+          {s.mustWatchCount ? (
+            <Link href="/library?sort=rating" className="stat-cell">
               <span className="stat-value tnum">
-                <Icon name="star" size={15} filled style={{ color: "var(--bulb)" }} />
-                {s.avgRating.toFixed(1)}
+                <Icon name="heart" size={15} filled style={{ color: "var(--good)" }} />
+                {s.mustWatchCount}
               </span>
-              <span className="stat-label">Average</span>
-            </div>
+              <span className="stat-label">Must watch</span>
+            </Link>
           ) : null}
         </div>
 

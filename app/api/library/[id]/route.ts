@@ -5,6 +5,7 @@ import { libraryItems, seasons, watchedEpisodes } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { setSeasonsWatched } from "@/lib/watched";
 import { syncProgress } from "@/lib/progress";
+import { canonicalRating } from "@/lib/verdict";
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -27,7 +28,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (r !== null && (typeof r !== "number" || r < 0 || r > 10)) {
       return NextResponse.json({ error: "Rating must be 0-10 or null" }, { status: 400 });
     }
-    allowed.rating = r;
+    // Ratings are verdicts: snap to Must (9), Maybe (6) or Don't (3).
+    allowed.rating = canonicalRating(r);
   }
   if ("totalEpisodes" in body) {
     const t = body.totalEpisodes;

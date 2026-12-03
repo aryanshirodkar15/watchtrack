@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import RatingSlider from "@/components/RatingSlider";
+import { verdictText } from "@/components/Verdict";
 import TitleDetailModal from "@/components/TitleDetailModal";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
 import Icon from "@/components/Icon";
@@ -287,7 +288,7 @@ export default function Recommendations({ limit = 12, start = 0 }: Props) {
       name: "added",
       id,
       status,
-      detail: [detail, `★ ${rating}/10`].filter(Boolean).join(" · "),
+      detail: [detail, verdictText(rating)].filter(Boolean).join(" · "),
     });
     await fetch(`/api/library/${id}`, {
       method: "PATCH",

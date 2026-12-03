@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ProviderBadges, { type Provider } from "@/components/ProviderBadges";
 import RatingSlider from "@/components/RatingSlider";
+import { verdictText } from "@/components/Verdict";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
 import Icon from "@/components/Icon";
 
@@ -268,7 +269,7 @@ export default function TitleSearch({
       phase: "added",
       id: st.id,
       status: st.status,
-      detail: [st.detail, `★ ${rating}/10`].filter(Boolean).join(" · "),
+      detail: [st.detail, verdictText(rating)].filter(Boolean).join(" · "),
     });
     await fetch(`/api/library/${st.id}`, {
       method: "PATCH",

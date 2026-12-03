@@ -1305,6 +1305,95 @@ body:has(.topbar:not([data-hidden="true"])) .status-glass {
   }
 }
 
+/* Verdicts: Must watch (green), Maybe watch (amber), Don't watch (red). */
+.verdict-badge {
+  --verdict: var(--good);
+}
+.verdict-badge[data-verdict="maybe"],
+.verdict-picker > [data-verdict="maybe"] {
+  --verdict: #ffd60a;
+}
+.verdict-badge[data-verdict="dont"],
+.verdict-picker > [data-verdict="dont"] {
+  --verdict: var(--bad);
+}
+.verdict-picker > [data-verdict="must"] {
+  --verdict: var(--good);
+}
+.verdict-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.verdict-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--verdict);
+  box-shadow: 0 0 6px var(--verdict);
+}
+/* The three buttons: clear glass pills that fill with their colour when
+   chosen. */
+.verdict-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.verdict-picker > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow:
+    inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.45),
+    inset 0 -1px 1px -1px rgba(255, 255, 255, 0.18),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    transform var(--dur-spring) var(--ease-bounce);
+}
+.verdict-picker > button svg {
+  color: var(--verdict);
+}
+.verdict-picker > button:hover {
+  color: var(--paper);
+}
+.verdict-picker > button:active {
+  transform: scale(0.94);
+}
+.verdict-picker > button[data-on="true"] {
+  color: #fff;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.22), transparent 65%),
+    color-mix(in srgb, var(--verdict) 42%, transparent);
+  box-shadow:
+    inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.75),
+    inset 0 -1px 1px -1px rgba(255, 255, 255, 0.3),
+    inset 0 0 0 0.5px color-mix(in srgb, var(--verdict) 75%, transparent),
+    0 0 18px -4px color-mix(in srgb, var(--verdict) 60%, transparent);
+}
+.verdict-picker > button[data-on="true"] svg {
+  color: #fff;
+}
+@media (max-width: 380px) {
+  .verdict-picker > button {
+    font-size: 13px;
+    gap: 4px;
+  }
+}
+
 /* Edit sheet pieces. */
 .sheet-label {
   font-size: 13px;

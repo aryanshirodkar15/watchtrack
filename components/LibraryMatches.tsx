@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Icon from "@/components/Icon";
 import type { LibraryItem } from "@/components/LibrarySheet";
 import { useLibrarySheet } from "@/components/LibrarySheetHost";
+import { verdictText } from "@/components/Verdict";
 
 const STATUS: Record<string, string> = {
   completed: "Seen",
@@ -98,7 +99,7 @@ export default function LibraryMatches({ query }: { query: string }) {
               <span className="block text-[12.5px] mt-0.5 truncate" style={{ color: "var(--muted)" }}>
                 {[
                   STATUS[i.status],
-                  i.rating != null ? `★ ${i.rating}` : null,
+                  verdictText(i.rating),
                   i.mediaType === "tv" && i.totalEpisodes ? `${i.episodesWatched} of ${i.totalEpisodes} eps` : null,
                 ]
                   .filter(Boolean)

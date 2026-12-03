@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import RatingSlider from "@/components/RatingSlider";
+import { verdictText } from "@/components/Verdict";
 import Icon from "@/components/Icon";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
 import { useLibrarySheet } from "@/components/LibrarySheetHost";
@@ -99,7 +100,7 @@ export default function TitleActions({
       name: "added",
       id,
       status,
-      detail: [detail, `★ ${rating}/10`].filter(Boolean).join(" · "),
+      detail: [detail, verdictText(rating)].filter(Boolean).join(" · "),
     });
     await fetch(`/api/library/${id}`, {
       method: "PATCH",

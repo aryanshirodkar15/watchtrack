@@ -2,6 +2,7 @@ import { db } from "@/db";
 import { libraryItems, recPasses, swipeEvents } from "@/db/schema";
 import { desc, eq, inArray } from "drizzle-orm";
 import { keyOf, type MediaType } from "./features";
+import { verdictOf } from "@/lib/verdict";
 
 // What a user's actions say about their taste.
 //
@@ -35,12 +36,14 @@ type LibRow = typeof libraryItems.$inferSelect;
 function fromLibrary(item: LibRow): { label: 0 | 1; confidence: number } | null {
   const r = item.rating;
   switch (item.status) {
-    case "completed":
-      if (r != null && r <= 4) return { label: 0, confidence: 1.2 };
-      if (r != null && r >= 8) return { label: 1, confidence: 1 + (r - 7) * 0.4 }; // 1.4 .. 2.2
-      if (r != null && r >= 6) return { label: 1, confidence: 0.9 };
-      if (r != null) return { label: 0, confidence: 0.4 }; // a 5: lukewarm
+    case "completed": {
+      // Verdicts: a must is a strong yes, a maybe a mild one, a don't a no.
+      const v = verdictOf(r);
+      if (v === "dont") return { label: 0, confidence: 1.2 };
+      if (v === "must") return { label: 1, confidence: 1.8 + Math.min(item.rewatches, 2) * 0.2 };
+      if (v === "maybe") return { label: 1, confidence: 0.6 };
       return { label: 1, confidence: 0.7 + Math.min(item.rewatches, 3) * 0.3 };
+    }
     case "watching":
       return { label: 1, confidence: 0.8 };
     case "watchlist":

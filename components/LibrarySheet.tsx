@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import Icon from "@/components/Icon";
 import SeasonTracker from "@/components/SeasonTracker";
+import { VerdictPicker } from "@/components/Verdict";
 import ProviderBadges, { type Provider } from "@/components/ProviderBadges";
 import { genreList } from "@/lib/genres";
 
@@ -186,33 +187,10 @@ export default function LibrarySheet({
               </div>
             </div>
 
-            {/* Rating: tap a number, tap it again to clear. */}
+            {/* Verdict: tap one, tap it again to clear. */}
             <div>
-              <p className="sheet-label">
-                Your rating
-                {item.rating != null && (
-                  <span className="ml-2 tnum" style={{ color: "var(--bulb)" }}>
-                    ★ {item.rating}
-                  </span>
-                )}
-              </p>
-              <div className="rating-row" role="radiogroup" aria-label="Your rating">
-                {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => {
-                  const on = item.rating != null && n <= item.rating;
-                  return (
-                    <button
-                      key={n}
-                      role="radio"
-                      aria-checked={item.rating === n}
-                      aria-label={`${n} out of 10`}
-                      data-on={on}
-                      onClick={() => onPatch({ rating: item.rating === n ? null : n })}
-                    >
-                      {n}
-                    </button>
-                  );
-                })}
-              </div>
+              <p className="sheet-label">Your verdict</p>
+              <VerdictPicker rating={item.rating} onPick={(rating) => onPatch({ rating })} />
             </div>
 
             {item.status === "completed" && (

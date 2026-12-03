@@ -176,6 +176,23 @@ CREATE TABLE IF NOT EXISTS provider_cache (
   try {
     await client.execute("ALTER TABLE users ADD COLUMN seen_update TEXT");
   } catch {}
+  // Ratings became verdicts (lib/verdict.ts): Must watch (7 and up, stored
+  // as 9), Maybe watch (stored as 6), Don't watch (4 and below, stored as
+  // 3). Convert every library's 1-10 ratings once, keeping each original
+  // score in rating_before_verdict. Both updates skip rows already
+  // converted, so this is a no-op on every later start.
+  try {
+    await client.execute("ALTER TABLE library_items ADD COLUMN rating_before_verdict REAL");
+  } catch {}
+  try {
+    await client.execute(`
+      UPDATE library_items SET rating_before_verdict = rating
+      WHERE rating IS NOT NULL AND rating NOT IN (9, 6, 3) AND rating_before_verdict IS NULL`);
+    await client.execute(`
+      UPDATE library_items
+      SET rating = CASE WHEN rating >= 7 THEN 9 WHEN rating <= 4 THEN 3 ELSE 6 END
+      WHERE rating IS NOT NULL AND rating NOT IN (9, 6, 3)`);
+  } catch {}
   // Series progress used to count specials (season 0) in "X of Y episodes",
   // so marking a show complete could read "191 of 134". Recount regular
   // episodes only, for rows that are off. Cheap, and a no-op once fixed.

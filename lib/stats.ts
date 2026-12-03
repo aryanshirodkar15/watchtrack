@@ -1,6 +1,7 @@
 import type { InferSelectModel } from "drizzle-orm";
 import type { libraryItems } from "@/db/schema";
 import { genreList } from "@/lib/genres";
+import { verdictOf } from "@/lib/verdict";
 
 export type LibraryItem = InferSelectModel<typeof libraryItems>;
 
@@ -47,11 +48,8 @@ export function summarize(items: LibraryItem[], totals?: WatchedTotals) {
     .slice(0, 6)
     .map(([name, mins]) => ({ name, minutes: Math.round(mins) }));
 
-  const rated = items.filter((i) => i.rating != null);
-  const avgRating =
-    rated.length > 0
-      ? rated.reduce((s, i) => s + (i.rating ?? 0), 0) / rated.length
-      : null;
+  // Ratings are verdicts now; the headline number is how many are musts.
+  const mustWatchCount = items.filter((i) => verdictOf(i.rating) === "must").length;
 
   const longest = [...items]
     .filter((i) => minutesWatched(i, totals) > 0)
@@ -68,7 +66,7 @@ export function summarize(items: LibraryItem[], totals?: WatchedTotals) {
     tvCount: items.filter((i) => i.mediaType === "tv" && episodeCount(i) > 0).length,
     episodesWatched: items.reduce((s, i) => s + episodeCount(i), 0),
     topGenres,
-    avgRating,
+    mustWatchCount,
     longest,
   };
 }

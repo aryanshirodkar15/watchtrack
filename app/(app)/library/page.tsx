@@ -5,6 +5,8 @@ import Link from "next/link";
 import { type Provider } from "@/components/ProviderBadges";
 import LibrarySheet, { type LibraryItem } from "@/components/LibrarySheet";
 import FitSelect from "@/components/FitSelect";
+import { VerdictBadge } from "@/components/Verdict";
+import { verdictOf } from "@/lib/verdict";
 import { LIBRARY_CHANGED } from "@/components/LibrarySheetHost";
 import { useStatsRefresh } from "@/lib/useStatsRefresh";
 import Icon from "@/components/Icon";
@@ -46,16 +48,10 @@ function Tile({ item, showStatus, onOpen }: { item: Item; showStatus: boolean; o
           <span className="flex h-full items-end p-3 text-[13px] font-semibold leading-tight">{item.title}</span>
         )}
         {status && <span className="lib-badge glass-lite left-2">{status}</span>}
-        {(item.rating != null || item.rewatches > 0) && (
-          <span className="lib-badge glass-lite right-2 tnum">
-            {item.rating != null && (
-              <>
-                <Icon name="star" size={10} filled style={{ color: "var(--bulb)" }} />
-                {item.rating}
-              </>
-            )}
-            {item.rating != null && item.rewatches > 0 && <span className="opacity-50">·</span>}
-            {item.rewatches > 0 && <>{item.rewatches + 1}&times;</>}
+        {verdictOf(item.rating) && <VerdictBadge rating={item.rating} className="lib-badge glass-lite right-2" />}
+        {item.rewatches > 0 && (
+          <span className="lib-badge glass-lite tnum right-2" style={verdictOf(item.rating) ? { top: 34 } : undefined}>
+            {item.rewatches + 1}&times;
           </span>
         )}
         {progress != null && (
@@ -85,8 +81,10 @@ export default function LibraryPage() {
 
   // Honor ?filter= links from the dashboard shelves.
   useEffect(() => {
-    const f = new URLSearchParams(window.location.search).get("filter");
+    const params = new URLSearchParams(window.location.search);
+    const f = params.get("filter");
     if (f && FILTERS.includes(f)) setFilter(f);
+    if (params.get("sort") === "rating") setSortBy("rating");
   }, []);
 
   // Edits made in the shared sheet (opened from search) update the grid.
@@ -164,6 +162,7 @@ export default function LibraryPage() {
       return [...filtered].sort((a, b) => a.title.localeCompare(b.title));
     }
     if (sortBy === "rating") {
+      // Must watch, then maybe, then don't, then unrated.
       return [...filtered].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1));
     }
     if (sortBy === "genre") {
@@ -267,7 +266,7 @@ export default function LibraryPage() {
             aria-label="Sort"
           >
             <option value="recent">Recently added</option>
-            <option value="rating">By my rating</option>
+            <option value="rating">Must watch first</option>
             <option value="genre">By genre</option>
             <option value="title">A to Z</option>
           </FitSelect>

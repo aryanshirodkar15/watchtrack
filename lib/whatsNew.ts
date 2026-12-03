@@ -138,6 +138,18 @@ export const RELEASES: Release[] = [
       },
     ],
   },
+  {
+    id: "2026-12-verdicts",
+    date: "December 2026",
+    headline: "Ratings are now verdicts",
+    items: [
+      {
+        tag: "Ratings",
+        title: "Must watch, Maybe watch, Don't watch",
+        body: "Instead of a score out of 10, tell us what you'd tell a friend. Your existing ratings have been converted: 7 and up became Must watch, 4 and below became Don't watch, and everything in between is a Maybe. Change any of them from the title's sheet.",
+      },
+    ],
+  },
 ];
 
 // The latest release id. The app gate shows the What's New screen to anyone

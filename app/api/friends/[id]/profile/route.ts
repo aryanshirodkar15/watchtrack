@@ -6,6 +6,7 @@ import { and, eq, or } from "drizzle-orm";
 import { summarize } from "@/lib/stats";
 import { getWatchedTotals } from "@/lib/progress";
 import { genreList } from "@/lib/genres";
+import { verdictOf } from "@/lib/verdict";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -95,20 +96,16 @@ export async function GET(_req: Request, { params }: Params) {
 
   const match = Math.round((overlap * 0.5 + cosine * 0.5) * 100);
 
-  // Their best titles you haven't got, for one-tap discovery.
+  // Their must-watches you haven't got, for one-tap discovery.
   const forYou = theirs
-    .filter((i) => !mine.has(key(i)))
-    .sort((x, y) => (y.rating ?? 7) - (x.rating ?? 7))
+    .filter((i) => !mine.has(key(i)) && verdictOf(i.rating) === "must")
+    .sort((x, y) => (y.updatedAt ?? "").localeCompare(x.updatedAt ?? ""))
     .slice(0, 12);
 
-  // Their top 10: best-rated watched titles.
+  // Their must-watches: watched titles they marked Must watch, newest first.
   const topRated = theirItems
-    .filter((i) => i.rating != null && watchedStatuses.has(i.status))
-    .sort(
-      (a, b) =>
-        (b.rating ?? 0) - (a.rating ?? 0) ||
-        (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "")
-    )
+    .filter((i) => verdictOf(i.rating) === "must" && watchedStatuses.has(i.status))
+    .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""))
     .slice(0, 10);
 
   return NextResponse.json({

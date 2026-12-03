@@ -9,6 +9,7 @@ import Icon from "@/components/Icon";
 import { useLibrarySheet, LIBRARY_CHANGED } from "@/components/LibrarySheetHost";
 import { moodForGenre } from "@/lib/mood";
 import { formatHours } from "@/lib/stats";
+import { verdictOf, VERDICT_SHORT } from "@/lib/verdict";
 
 type ShelfItem = {
   tmdbId: number;
@@ -89,7 +90,8 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
   // sheet; the rest go to the title page.
   const card = (i: ShelfItem, opts: { rank?: number; showRating?: boolean } = {}) => {
     const mine = myLib[itemKey(i)];
-    const badge = [opts.rank ? `#${opts.rank}` : null, opts.showRating && i.rating != null ? `★ ${i.rating}` : null]
+    const verdict = opts.showRating ? verdictOf(i.rating) : null;
+    const badge = [opts.rank ? `#${opts.rank}` : null, verdict ? VERDICT_SHORT[verdict] : null]
       .filter(Boolean)
       .join(" · ");
     return (
@@ -212,7 +214,7 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
       )}
 
       {blend.forYou.length > 0 && (
-        <Shelf title={`From ${first}'s library, for you`} subtitle="Their highest-rated titles you haven't logged.">
+        <Shelf title={`From ${first}'s library, for you`} subtitle="Their must-watches you haven't logged yet.">
           {blend.forYou.map((i) => card(i, { showRating: true }))}
         </Shelf>
       )}
@@ -220,8 +222,8 @@ export default function FriendProfilePage({ params }: { params: Promise<{ id: st
       <FriendChat friendId={friend.id} friendName={friend.name} />
 
       {topRated.length > 0 && (
-        <Shelf title={`${first}'s top ${topRated.length}`} subtitle="Their highest-rated watches.">
-          {topRated.map((i, idx) => card(i, { rank: idx + 1, showRating: true }))}
+        <Shelf title={`${first}'s must-watches`} subtitle="What they would tell you to watch.">
+          {topRated.map((i) => card(i, { showRating: true }))}
         </Shelf>
       )}
 
